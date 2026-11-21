@@ -89,16 +89,15 @@
   }
   .card.play .thumb { color: #fff; }
   .card.play .tag { background: #ff6a3c; color: #fff; }
-  .card.play.fl { border-color: #8b93a7; background: linear-gradient(160deg, rgba(150,158,176,.26), rgba(70,76,92,.35) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 22px rgba(150,158,176,.16); }
-  .card.play.fl .thumb { color: #c9ceda; }
-  .card.play.fl .tag { background: #6b7280; }
-  .card.play.fl:hover, .card.play.fl:focus-visible { box-shadow: 0 0 36px rgba(170,178,196,.4); }
+  .card.play.fl { border-color: #a78bfa; background: linear-gradient(160deg, rgba(150,110,255,.30), rgba(70,40,140,.35) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 28px rgba(167,139,250,.24); }
+  .card.play.fl .tag { background: #8b5cf6; }
+  .card.play.fl:hover, .card.play.fl:focus-visible { box-shadow: 0 0 40px rgba(167,139,250,.55); }
   .card.play.geo { border-color: #35a7ff; background: linear-gradient(160deg, rgba(40,130,255,.30), rgba(15,60,120,.35) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 28px rgba(53,167,255,.25); }
   .card.play.geo .tag { background: #2f9bff; }
   .card.play.geo:hover, .card.play.geo:focus-visible { box-shadow: 0 0 40px rgba(53,167,255,.5); }
-  .card.play.invaders { border-color: #4ade80; background: linear-gradient(160deg, rgba(60,220,130,.26), rgba(15,90,60,.35) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 28px rgba(74,222,128,.22); }
-  .card.play.invaders .tag { background: #22c55e; }
-  .card.play.invaders:hover, .card.play.invaders:focus-visible { box-shadow: 0 0 40px rgba(74,222,128,.5); }
+  .card.play.invaders { border-color: #f5b53a; background: linear-gradient(160deg, rgba(247,180,50,.30), rgba(120,76,10,.36) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 28px rgba(245,181,58,.24); }
+  .card.play.invaders .tag { background: #e39b12; }
+  .card.play.invaders:hover, .card.play.invaders:focus-visible { box-shadow: 0 0 40px rgba(245,181,58,.52); }
   .card.play:hover, .card.play:focus-visible { transform: translateY(-4px) scale(1.02); box-shadow: 0 0 40px rgba(255,90,50,.5); outline: none; }
   .card.play:active { transform: scale(.98); }
   #ver { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); font-size: 11px; color: rgba(255,255,255,.55); letter-spacing: .05em; z-index: 30; pointer-events: none; }
@@ -327,13 +326,13 @@
     </button>
     <button class="card play fl" id="cardFl" type="button">
       <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-3.5 3.5 3.5 6.5 0 10s3.5 6.5 0 10"/><circle cx="5.5" cy="12" r="2.6" fill="currentColor"/><circle cx="18.5" cy="12" r="2.6"/></svg></span>
-      <span class="tag">IN DEV</span>
+      <span class="tag">SOLO · 1V1</span>
       <span class="name">Frontline</span>
       <span class="desc">Turn-based strategy. Push the line, cut their supply.</span>
     </button>
   </div>
 </div>
-<div id="ver">v1.0-pre2</div>
+<div id="ver">v1.0</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -343,7 +342,7 @@
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -358,7 +357,7 @@
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
 </div>
 <div id="si">
@@ -380,7 +379,7 @@
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -395,7 +394,7 @@
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
 </div>
 <div id="geo">
@@ -418,7 +417,7 @@
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.0-pre2 &middot; needs an internet connection</div>
+    <div class="ccver">v1.0 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -426,7 +425,7 @@
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
 </div>
 <div id="fl">
@@ -449,14 +448,6 @@
     <div id="flLog"></div>
   </aside>
 
-  <div id="flDev" class="ccPanel">
-    <h2>Under development</h2>
-    <p>Frontline is still under development and is locked for now. Enter the developer password to continue.</p>
-    <div><label for="flDevPw">Developer password</label><input id="flDevPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <div id="flDevErr" class="ccErr" role="alert"></div>
-    <div class="ccRow"><button id="flDevOk" class="ccBtn primary" type="button">Unlock</button><button id="flDevCancel" class="ccBtn" type="button">Cancel</button></div>
-    <div class="ccver">v1.0-pre2</div>
-  </div>
   <div id="flStart" class="ccPanel">
     <h2>Frontline</h2>
     <p>A turn-based war on a shifting frontline. Capture the enemy headquarters, or cut their supply lines and starve their army.</p>
@@ -466,7 +457,7 @@
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, S supply overlay</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -568,7 +559,7 @@
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0-pre2</div>
+    <div class="ccver">v1.0</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -581,7 +572,7 @@
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.0-pre2  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.0  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -595,32 +586,36 @@
 const W = 640, H = 400, TEX = 64;
 const PLANE = 0.75, PITCH_MAX = 170;
 const MAP = [
-  "111111111111111111111111",
-  "1......1...........H...1",
-  "1......1.............S.1",
-  "1..22..1...3333....22..1",
-  "1..2.......3..3....2...1",
-  "1..2...1...............1",
-  "1......1.......4.......1",
-  "111.11111111.11111111.11",
-  "1......................1",
-  "1......................1",
-  "1..33...........44...H.1",
-  "1..3............4......1",
-  "1..3....P..............1",
-  "1......................1",
-  "1.A..................S.1",
-  "111.11111111.1111111.111",
-  "1.....1.........1......1",
-  "1.....1....22...1..A...1",
-  "1.....1..........1.....1",
-  "1.....3..........3.....1",
-  "1..................2...1",
-  "1.......3333333........1",
-  "1......................1",
-  "111111111111111111111111",
+  "1111111111111111111111111111",
+  "1......1...........H.......1",
+  "1......1.............S..2..1",
+  "1..22..1...3333....22...22.1",
+  "1..2.......3..3....2.......1",
+  "1..2...1...................1",
+  "1......1.......4........4..1",
+  "1......1.22....4...3....4..1",
+  "111.11111111.11111111.111.11",
+  "1..........................1",
+  "1..........................1",
+  "1.....44........333.......A1",
+  "1..33...........44...H...2.1",
+  "1..3............4..........1",
+  "1..3....P..................1",
+  "1..........................1",
+  "1.........22......H........1",
+  "1.A..................S.....1",
+  "111.11111111.1111111.1111.11",
+  "1.....1.........1..........1",
+  "1.....1....22...1..A.......1",
+  "1.....1..........1.........1",
+  "1.....1.33.......1...2.....1",
+  "1.....3..........3......3..1",
+  "1..................2.......1",
+  "1.......3333333..........441",
+  "1..........................1",
+  "1111111111111111111111111111",
 ];
-const MW = 24, MH = MAP.length;
+const MW = 28, MH = MAP.length;
 const grid = Array.from({ length: MH }, () => new Array(MW).fill(0));
 
 // ------------------------------------------------------------------ canvases
@@ -2759,7 +2754,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.0-pre2  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.0  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3035,7 +3030,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.0-pre2  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.0  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3632,21 +3627,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
 };
 
-// ---- developer lock (same password and remembered unlock as the other in-development game)
-const DEV_HASH = 2740183783595544;
-function cyrb53(str, seed = 0) {
-  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
-  for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-}
-const pwOk = pw => cyrb53('cometcombat:' + pw) === DEV_HASH;
-let unlocked = false;
-try { const sp = sessionStorage.getItem('cc.dev') || ''; if (sp && pwOk(sp)) unlocked = true; } catch (e) { /* ignore */ }
-
 const root = $('fl'), cv = $('flCanvas'), ctx = cv.getContext('2d'), mainEl = $('flMain');
-const panels = { dev: $('flDev'), start: $('flStart'), help: $('flHelp'), over: $('flOver'), warn: $('flWarn'), pass: $('flPass') };
+const panels = { start: $('flStart'), help: $('flHelp'), over: $('flOver'), warn: $('flWarn'), pass: $('flPass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 let g = null, bot = null, duo = false, diff = Math.min(2, Math.max(0, +store.get('fl.diff', 1) || 1)), pickDiff = diff, pickDuo = store.get('fl.duo', '0') === '1', pendingNew = null;
 let ts = 24, ox = 0, oy = 0, dpr = 1, hx = -1, hy = -1, mode = 0, buildType = null, spawn = null, sel = null, selReach = null, showSupply = false;
@@ -4060,12 +4042,6 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-function submitDev() {
-  const v = $('flDevPw').value;
-  if (!pwOk(v)) { $('flDevErr').textContent = 'Incorrect password.'; $('flDevPw').select(); return; }
-  unlocked = true; try { sessionStorage.setItem('cc.dev', v); } catch (e) { /* ignore */ }
-  $('flDevErr').textContent = ''; openStart(false);
-}
 const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income.', 'Weighs objectives, terrain, danger and supply.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, researches, uses air support. +15% income.'];
 function openStart(canCancel) { pickDiff = diff; refreshPick(); $('flStartCancel').style.display = canCancel ? '' : 'none'; showPanel('start'); }
 function refreshPick() {
@@ -4083,8 +4059,6 @@ $('flWarnGo').addEventListener('click', () => { clearSave(); const p = pendingNe
 $('flWarnNo').addEventListener('click', () => openStart(!!g));
 $('flPassGo').addEventListener('click', () => showPanel(null));
 $('flStartCancel').addEventListener('click', () => showPanel(g && g.winner >= 0 ? 'over' : null));
-$('flDevOk').addEventListener('click', submitDev); $('flDevCancel').addEventListener('click', () => exit());
-$('flDevPw').addEventListener('keydown', e => { if (e.code === 'Enter') { e.preventDefault(); submitDev(); } });
 $('flStartMenu').addEventListener('click', () => exit());
 $('flMenu').addEventListener('click', () => exit());
 $('flHelpBtn').addEventListener('click', () => { resumeAfterHelp = anyPanel() ? null : 'game'; showPanel('help'); });
@@ -4126,8 +4100,7 @@ function loop(now) {
 }
 function open() {
   active = true; document.body.classList.add('fl'); resize(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
-  if (!unlocked) { $('flDevPw').value = ''; $('flDevErr').textContent = ''; showPanel('dev'); setTimeout(() => { try { $('flDevPw').focus(); } catch (e) { /* ignore */ } }, 50); }
-  else if (g && g.winner < 0) showPanel(null); else openStart(false);
+  if (g && g.winner < 0) showPanel(null); else openStart(false);
 }
 function exit() {
   active = false;                                                                  // no save here: the checkpoint is the start of the turn
@@ -4136,7 +4109,7 @@ function exit() {
   try { $('cardFl').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { Game, Bot, TERR, UT, NT, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, unlocked: () => unlocked, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
+return { open, exit, api: { Game, Bot, TERR, UT, NT, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
 })();
 
 document.getElementById('cardFl').addEventListener('click', () => {
