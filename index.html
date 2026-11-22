@@ -332,7 +332,7 @@
     </button>
   </div>
 </div>
-<div id="ver">v1.0</div>
+<div id="ver">v1.0.1</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -342,7 +342,7 @@
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -357,7 +357,7 @@
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
 </div>
 <div id="si">
@@ -379,7 +379,7 @@
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -394,7 +394,7 @@
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
 </div>
 <div id="geo">
@@ -417,7 +417,7 @@
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.0 &middot; needs an internet connection</div>
+    <div class="ccver">v1.0.1 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -425,7 +425,7 @@
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
 </div>
 <div id="fl">
@@ -440,11 +440,11 @@
     <div id="flHint"></div>
     <div id="flTerr" class="flBox">&nbsp;</div>
     <div class="flH">Recruit (next to your HQ / supplied cities)</div><div id="flRec" class="flGrp"></div>
-    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button></div>
+    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button><button id="flFort" class="flBtn two" type="button"></button></div>
     <div class="flH">Research</div><div id="flTech" class="flGrp"></div>
     <div class="flH">Selected unit</div><div id="flInfo" class="flBox"></div>
     <button id="flEnd" class="ccBtn primary flEnd" type="button">End turn &middot; Space</button>
-    <div class="flRow"><button id="flNew" class="flBtn sm" type="button">New game</button><button id="flSupply" class="flBtn sm" type="button">Supply [S]</button><button id="flCancel" class="flBtn sm" type="button">Cancel</button></div>
+    <div class="flRow"><button id="flNew" class="flBtn sm" type="button">New game</button><button id="flSupply" class="flBtn sm" type="button">Supply [S]</button><button id="flCancel" class="flBtn sm" type="button">Cancel</button><button id="flSound" class="flBtn sm" type="button">Sound: on</button></div>
     <div id="flLog"></div>
   </aside>
 
@@ -454,10 +454,10 @@
     <div class="siDiffRow"><button class="flMode" data-m="bot" type="button">vs Bot</button><button class="flMode" data-m="duo" type="button">1v1 (same device)</button></div>
     <div id="flDiffRow" class="siDiffRow"><button class="flDiff" data-d="0" type="button">Easy</button><button class="flDiff" data-d="1" type="button">Medium</button><button class="flDiff ev" data-d="2" type="button">Hard</button></div>
     <p id="flDiffDesc"></p>
-    <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, S supply overlay</p>
+    <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -489,7 +489,7 @@
         <ul><li><b>Industry</b> pays for recruiting, research, depots and airstrikes. <b>Manpower</b> pays for recruiting and for healing wounded units.</li>
         <li>At the start of each of your turns you receive income from every <b>supplied</b> structure: Headquarters +5 industry / +4 manpower, City +2 / +3, Factory +5 / +1. Each unit costs 0.3 industry upkeep.</li>
         <li>Your current amounts and income are always shown in the two big cards at the top of the sidebar and on the map.</li></ul>
-        <h4>Taking structures</h4><p>Move a unit onto a structure to capture it. Capturing is not free: the unit <b>loses HP</b> (city 7, factory 8, depot 4), even when nobody defends it. The HQ is the winning prize and costs nothing.</p>
+        <h4>Taking structures</h4><p>Move a unit onto a structure to capture it. Capturing is not free: the unit <b>loses HP</b> (city 7, factory 8, depot 4), even when nobody defends it. The HQ is the winning prize and costs nothing. A <b>fortified</b> city cannot be taken instantly: the capturing unit must hold it for extra rounds (see Combat &amp; supply).</p>
         <h4>Game modes</h4><p><b>vs Bot</b> has three difficulties. <b>1v1 (same device)</b> lets two people take turns; a screen asks you to pass the device between turns. Your game is saved at the start of every turn.</p>
       </div>
       <div id="flHelp_units" class="flHelpPane" style="display:none">
@@ -508,7 +508,7 @@
         <h4>Structures</h4>
         <table class="flTbl"><tr><th>Structure</th><th>Income</th><th>Notes</th></tr>
         <tr><td>Headquarters</td><td>+5 I, +4 M</td><td>Supply range 22. Lose it and you lose the game.</td></tr>
-        <tr><td>City</td><td>+2 I, +3 M</td><td>Supply range 14. You can recruit next to it. Units healing here recover extra HP. Capturing costs 7 HP.</td></tr>
+        <tr><td>City</td><td>+2 I, +3 M</td><td>Supply range 14. You can recruit next to it. Units healing here recover extra HP. Capturing costs 7 HP. Can be fortified (see Combat &amp; supply).</td></tr>
         <tr><td>Factory</td><td>+5 I, +1 M</td><td>No supply range of its own. Capturing costs 8 HP.</td></tr>
         <tr><td>Forward depot</td><td>-</td><td>Costs 12 industry. Select a unit that is supplied, then press Depot. Supply range 12. You may own 4. Capturing one costs 4 HP.</td></tr></table>
         <h4>Movement</h4><p>Units move in 8 directions and pay the terrain cost of every tile. A unit that steps next to an enemy is caught in its <b>zone of control</b> and must stop there. You cannot walk through enemy units.</p>
@@ -526,6 +526,10 @@
         <h4>Retreat, trapped and advancing</h4><p>A badly outmatched defender <b>falls back</b> one tile. If it has no free tile to retreat to it is <b>TRAPPED</b> and takes extra damage. When a melee attacker wins, it <b>advances</b> into the empty tile.</p>
         <h4>Move + attack in one click</h4><p>When a unit is selected, enemies that are just outside its current range but reachable this turn get an <b>orange dashed frame</b>. Click one and the unit moves to the best tile next to it and attacks. Artillery cannot do this because it cannot move and fire.</p>
         <h4>Airstrikes</h4><p>Costs <b>15 industry</b> and has a 4-turn cooldown. Pick an enemy unit: it takes <b>34 damage</b>, enemies on the 8 tiles around it take <b>14</b> and enemies two tiles away take <b>7</b>. Rain and snow weaken it. Great for finishing wounded units or breaking up a cluster.</p>
+        <h4>Fortifying cities</h4>
+        <p>Press <b>F</b> (Orders &rarr; Fortify city) and tap one of your cities with a <b>gold ring</b>. <b>Level I</b> costs 15 industry and <b>level II</b> costs 25. A city can only be fortified while it is <b>on your side of the frontline</b>, with no enemy inside it, so do it before the enemy arrives. A gold badge (I or II) shows the level.</p>
+        <p>An enemy unit that walks into a fortified city does not capture it at once. The city becomes <b>CONTESTED</b>: its border flashes in both sides' colours, the nearby <b>frontline glows orange</b> and a counter shows the rounds left. A level I city falls <b>1 extra round</b> after the enemy arrives, a level II city <b>2 extra rounds</b>.</p>
+        <p>The attacker's unit must stay alive and stay inside for the whole time. Kill it, push it out (it retreats when badly beaten) or bomb it to break the attack and the fortification holds. A city that does fall loses its fortification, and the capturing unit still pays the capture HP cost. A contested city gives its owner no supply or income while the enemy is inside.</p>
         <h4>Supply and encirclement</h4>
         <p>Supply flows out of your HQ, cities and depots along ground <b>you control</b> (blue). Enemy units and the tiles next to them block it. Press <b>S</b> to see the supply overlay.</p>
         <p>A unit with no supply route is <b>CUT OFF</b> (red !). Every turn it loses HP, moves 1 less, fights at -30%, defends at -25% and can neither heal nor dig in. Structures that are cut off give you no income.</p>
@@ -543,13 +547,14 @@
         <li>Put infantry in forest or hills in front and artillery one tile behind. Dig in on defence.</li>
         <li>Attack with several units at the same target: flanking bonuses add up fast.</li>
         <li>Watch for the <b>red !</b>. If your units are cut off, retake the ground behind them or build a depot nearby.</li>
+        <li>Fortify the cities that sit close to the front before the enemy arrives. A level II city buys you two extra rounds to bring reinforcements and cut the intruder down.</li>
         <li>Check your income every turn. If it drops, one of your structures is cut off.</li>
         <li>On Hard, the bot hunts encirclements. Protect your supply lines and your HQ.</li></ul>
         <h4>Controls</h4>
         <table class="flTbl"><tr><th>Action</th><th>Mouse / keyboard</th><th>Touch</th></tr>
         <tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
         <tr><td>End turn</td><td>Space or Enter</td><td>End turn button</td></tr><tr><td>Recruit</td><td>1 2 3 4</td><td>Recruit buttons</td></tr>
-        <tr><td>Airstrike / depot</td><td>A / D</td><td>Order buttons</td></tr><tr><td>Supply overlay</td><td>S</td><td>Supply button</td></tr></table>
+        <tr><td>Airstrike / depot / fortify</td><td>A / D / F</td><td>Order buttons</td></tr><tr><td>Sound on / off</td><td>M</td><td>Sound button</td></tr><tr><td>Supply overlay</td><td>S</td><td>Supply button</td></tr></table>
         <h4>Saving</h4><p>The game saves at the start of every turn. <b>Save &amp; Exit</b> (top of the sidebar) leaves the game; choose <b>Continue</b> on the start screen to resume from the start of that turn. Starting a new game erases the saved one.</p>
       </div>
     </div>
@@ -559,7 +564,7 @@
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0</div>
+    <div class="ccver">v1.0.1</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -572,7 +577,7 @@
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.0  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.0.1  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -2754,7 +2759,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.0  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.0.1  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3030,7 +3035,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.0  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.0.1  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3042,6 +3047,7 @@ const FL = (() => {
 const W = 46, H = 30, RES = 3, P = 0, B = 1, BIG = 1 << 28;
 const AIR_COST = 15, DEPOT_COST = 12;
 const AIR_DMG = 34, AIR_SPLASH1 = 14, AIR_SPLASH2 = 7;           // airstrike: centre / adjacent tiles / two tiles away
+const FORT_COST = [15, 25];                                      // industry to raise a city to fortification level 1 / 2 (each level delays an enemy capture by one round)
 const DIFF = ['Easy', 'Medium', 'Hard'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
 const TECH_DESC = ['+12% attack / level', '+12% defence / level', '+3 supply range, less attrition'];
@@ -3086,7 +3092,7 @@ const grid2 = (fill) => Array.from({ length: W }, () => new Array(H).fill(fill))
 class Unit {
   constructor(t, side, x, y) { this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
 }
-class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.vp = owner === P ? 1 : 0; this.ve = owner === B ? 1 : 0; } }
+class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.vp = owner === P ? 1 : 0; this.ve = owner === B ? 1 : 0; this.fort = 0; this.contest = 0; this.cBy = -1; } }
 
 // ------------------------------------------------------------------ game model
 class Game {
@@ -3100,7 +3106,7 @@ class Game {
     this.ctl = Array.from({ length: W }, () => new Float64Array(H));
     this.sup = [0, 1].map(() => Array.from({ length: W }, () => new Uint8Array(H)));
     this.wx = WX.CLEAR; this.round = 1; this.turn = P; this.winner = -1; this.endReason = '';
-    this.logs = []; this.fx = []; this.fxOn = true;
+    this.logs = []; this.fx = []; this.fxOn = true; this.sfx = null;
     if (sv) { this.load(sv); return; }
     this.genMap(); this.setup(); this.recompute();
     this.say(this.duo ? 'Round 1 begins. Blue (Player 1) moves first. Capture the other HQ, or cut their supply.' : 'Round 1 begins. Capture the enemy HQ - or cut their supply and starve them out.');
@@ -3109,12 +3115,13 @@ class Game {
   sn(s) { return this.duo ? (s === P ? 'Blue' : 'Red') : (s === P ? 'You' : 'Enemy'); }      // "You" / "Enemy"  or  "Blue" / "Red"
   pn(s) { return this.duo ? (s === P ? 'Blue' : 'Red') : (s === P ? 'Your' : 'Enemy'); }     // possessive form: "Your" / "Enemy"
   say(s) { this.logs.push(s); }
+  fire(name, a, b, c, d) { if (this.sfx) this.sfx(name, a, b, c, d); }                         // sound-effect hook (set by the UI)
   serialize() {
     return {
       v: 1, diff: this.diff, duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
-      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner })), logs: this.logs.slice(-40),
+      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy })), logs: this.logs.slice(-40),
     };
   }
   load(sv) {
@@ -3122,7 +3129,7 @@ class Game {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) this.ter[x][y] = TERR_BY_ID[sv.ter[x][y]] || TERR.PLAIN;
     this.ind = sv.ind.slice(); this.man = sv.man.slice(); this.airCd = sv.airCd.slice(); this.tech = sv.tech.map(a => a.slice()); this.incMul = sv.incMul.slice();
     for (const o of sv.units) { const u = new Unit(UTYPES[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
-    for (const o of sv.nodes) this.nodes.push(new Node(NT[o.t], o.x, o.y, o.owner));
+    for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; this.nodes.push(nd); }
     this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
   }
@@ -3268,18 +3275,53 @@ class Game {
     this.grid[u.x][u.y] = null; u.x = x; u.y = y; this.grid[x][y] = u;
     const n = this.nodeAt(x, y);
     if (n && n.owner !== u.side) {
-      n.owner = u.side;
-      const cost = Math.min(n.t.cap, Math.max(0, u.hp - 1));                           // taking a structure costs HP (never fatal), even if nobody defends it
-      if (cost > 0) u.hp -= cost;
-      this.say(this.sn(u.side) + ' captured the ' + n.t.label + (cost > 0 ? ' (' + this.pn(u.side).toLowerCase() + ' ' + u.t.label + ' lost ' + cost + ' HP).' : '.'));
-      this.addFx(0, x + .5, y - .1, 0, 0, 'Captured!' + (cost > 0 ? ' -' + cost : ''), SIDE_COL[u.side], 60);
-      if (n.t === NT.HQ) { this.winner = u.side; this.endReason = this.duo ? (u.side === P ? 'Blue' : 'Red') + ' captured the ' + (u.side === P ? 'Red' : 'Blue') + ' headquarters.' : (u.side === P ? 'You captured the enemy headquarters.' : 'The enemy captured your headquarters.'); }
+      if (n.owner >= 0 && n.fort > 0 && n.t !== NT.HQ) {                              // fortified: the unit must hold the city for 'fort' more rounds
+        if (!(n.contest > 0 && n.cBy === u.side)) {
+          n.contest = n.fort; n.cBy = u.side;
+          this.say(this.pn(u.side) + ' ' + u.t.label + ' entered the fortified ' + n.t.label + ' (level ' + n.fort + '): CONTESTED, it falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') + ' if the unit holds.');
+          this.addFx(0, x + .5, y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 70); this.fire('contest', n, u.side);
+        }
+      } else this.captureNode(n, u);
     }
   }
+  captureNode(n, u) {
+    n.owner = u.side; n.fort = 0; n.contest = 0; n.cBy = -1;                          // taking a structure also destroys its fortification
+    const cost = Math.min(n.t.cap, Math.max(0, u.hp - 1));                           // taking a structure costs HP (never fatal), even if nobody defends it
+    if (cost > 0) u.hp -= cost;
+    this.say(this.sn(u.side) + ' captured the ' + n.t.label + (cost > 0 ? ' (' + this.pn(u.side).toLowerCase() + ' ' + u.t.label + ' lost ' + cost + ' HP).' : '.'));
+    this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Captured!' + (cost > 0 ? ' -' + cost : ''), SIDE_COL[u.side], 60); this.fire('capture', n, u.side);
+    if (n.t === NT.HQ) { this.winner = u.side; this.endReason = this.duo ? (u.side === P ? 'Blue' : 'Red') + ' captured the ' + (u.side === P ? 'Red' : 'Blue') + ' headquarters.' : (u.side === P ? 'You captured the enemy headquarters.' : 'The enemy captured your headquarters.'); }
+  }
+  contestCheck() {                                                                   // a contest only lasts while the capturing unit stays alive on the city
+    for (const n of this.nodes) if (n.contest > 0) {
+      const o = this.grid[n.x][n.y];
+      if (!o || o.side !== n.cBy) { n.contest = 0; n.cBy = -1; this.say('The attack on the ' + n.t.label + ' was broken. The fortification holds.'); }
+    }
+  }
+  // ---- fortifying cities
+  fortReason(s, n) {                                                                 // '' when the city can be fortified now, otherwise the reason it cannot
+    if (!n || n.t !== NT.CITY) return 'Only cities can be fortified.';
+    if (n.owner !== s) return 'You can only fortify your own cities.';
+    if (n.fort >= 2) return 'This city is already fully fortified (level 2).';
+    const o = this.grid[n.x][n.y];
+    if (n.contest > 0 || (o && o.side !== s)) return 'An enemy unit is inside this city.';
+    if (this.ctl[n.x][n.y] * (s === P ? 1 : -1) <= 0) return 'This city is not on your side of the frontline.';
+    if (this.ind[s] < FORT_COST[n.fort]) return 'Fortifying to level ' + (n.fort + 1) + ' needs ' + FORT_COST[n.fort] + ' industry.';
+    return '';
+  }
+  fortify(s, n) {
+    const r = this.fortReason(s, n); if (r) return r;
+    this.ind[s] -= FORT_COST[n.fort]; n.fort++;
+    this.say(this.sn(s) + ' fortified the City to level ' + n.fort + ' (an enemy needs ' + n.fort + ' extra round' + (n.fort > 1 ? 's' : '') + ' to take it).');
+    this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Fortified ' + (n.fort === 1 ? 'I' : 'II'), '#ffe27a', 60); this.fire('fortify', n, s);
+    return true;
+  }
+
   move(u, x, y, cost) {
     if (x !== u.x || y !== u.y) { u.moved = true; u.entr = 0; }
     u.mp -= cost; if (u.mp < 0) u.mp = 0;
-    this.relocate(u, x, y);
+    this.fire('move', u);
+    this.relocate(u, x, y); this.contestCheck();
     if (this.zoc(x, y, u.side)) u.mp = 0;
     this.recompute();
   }
@@ -3318,7 +3360,7 @@ class Game {
   kill(u, why) {
     if (u.dead) return;
     u.dead = true; this.grid[u.x][u.y] = null; this.units.splice(this.units.indexOf(u), 1); this.ghosts.push(u);
-    this.say(this.pn(u.side) + ' ' + u.t.label + ' ' + why + '.');
+    this.say(this.pn(u.side) + ' ' + u.t.label + ' ' + why + '.'); this.fire('kill', u);
     this.addFx(2, u.x + .5, u.y + .5, 0, 0, null, SIDE_COL[u.side], 24);
   }
   attack(a, d) {
@@ -3327,7 +3369,7 @@ class Game {
     const trapped = e[2] >= 1.3 && rt === null;
     const dd = Math.round(e[0] * (0.88 + 0.24 * this.rnd()) * (trapped ? 1.35 : 1)), da = Math.round(e[1] * (0.88 + 0.24 * this.rnd()));
     d.hp -= dd; a.hp -= da; a.attacked = true; a.mp = 0; a.entr = 0; d.entr = Math.max(0, d.entr - 1);
-    this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t === UT.ART ? '#ffc800' : '#ffffff', 14);
+    this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t === UT.ART ? '#ffc800' : '#ffffff', 14); this.fire('attack', a, d, dd, da);
     this.addFx(0, d.x + .5, d.y + .1, 0, 0, '-' + dd + (trapped ? ' TRAPPED' : ''), '#ff4632', 45);
     if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45);
     this.say(this.pn(a.side) + ' ' + a.t.label + ' hits ' + this.pn(d.side).toLowerCase() + ' ' + d.t.label + ' (' + dd + '/' + da + ')');
@@ -3339,14 +3381,14 @@ class Game {
       this.say(this.pn(d.side) + ' ' + d.t.label + ' falls back.'); advance = true;
     }
     if (advance && !a.dead && dist === 1 && a.t !== UT.ART && !this.grid[ox][oy]) { a.moved = true; this.relocate(a, ox, oy); }
-    this.recompute(); this.checkElim();
+    this.contestCheck(); this.recompute(); this.checkElim();
   }
   airStrike(s, x, y) {
     const d = this.grid[x][y];
     if (!d || d.side === s || this.ind[s] < AIR_COST || this.airCd[s] > 0) return false;
     this.ind[s] -= AIR_COST; this.airCd[s] = 4;
     const dmg = Math.round(AIR_DMG * this.wx.air * (0.85 + 0.3 * this.rnd()));
-    this.addFx(3, x + .5, y + .5, 0, 0, null, '#ffc800', 34);
+    this.fire('air'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#ffc800', 34);
     this.addFx(2, x + .5, y + .5, 0, 0, null, '#ffc800', 30);
     this.addFx(0, x + .5, y + .1, 0, 0, 'AIR -' + dmg, '#ffbe3c', 55);
     this.say(this.pn(s) + ' airstrike hits ' + d.t.label + ' (' + dmg + ' + splash within 2 tiles)');
@@ -3360,7 +3402,7 @@ class Game {
     for (const h of hit) { h[0].hp -= h[1]; h[0].entr = 0; this.addFx(0, h[0].x + .5, h[0].y + .1, 0, 0, '-' + h[1], '#ffbe3c', 45); }
     if (d.hp <= 0) this.kill(d, 'is destroyed');
     for (const h of hit) if (h[0].hp <= 0) this.kill(h[0], 'is destroyed');
-    this.recompute(); this.checkElim(); return true;
+    this.contestCheck(); this.recompute(); this.checkElim(); return true;
   }
 
   // ---- "move + attack in one click": best reachable tile from which u can hit d (null if none). Artillery can't move and fire.
@@ -3388,7 +3430,7 @@ class Game {
   research(s, k) {
     if (this.tech[s][k] >= 3 || this.ind[s] < this.techCost(s, k)) return false;
     this.ind[s] -= this.techCost(s, k); this.tech[s][k]++;
-    this.say(this.sn(s) + ' researched ' + TECH[k] + ' ' + this.tech[s][k] + '.');
+    this.say(this.sn(s) + ' researched ' + TECH[k] + ' ' + this.tech[s][k] + '.'); this.fire('research', s);
     return true;
   }
   spawnTiles(s) {
@@ -3402,7 +3444,7 @@ class Game {
     if (this.ind[s] < t.ind || this.man[s] < t.man || !this.spawnTiles(s)[x][y]) return false;
     this.ind[s] -= t.ind; this.man[s] -= t.man;
     const u = new Unit(t, s, x, y); u.fresh = true; u.attacked = true; u.mp = 0;
-    this.addUnit(u, 0); this.recompute(); return true;
+    this.addUnit(u, 0); this.recompute(); this.fire('recruit', s); return true;
   }
   buildDepot(u) {
     if (u.attacked || u.fresh || this.ind[u.side] < DEPOT_COST || this.nodeAt(u.x, u.y) || !this.sup[u.side][u.x][u.y]) return false;
@@ -3411,12 +3453,18 @@ class Game {
     this.ind[u.side] -= DEPOT_COST; this.nodes.push(new Node(NT.DEPOT, u.x, u.y, u.side));
     u.attacked = true; u.mp = 0;
     this.say(this.sn(u.side) + ' built a forward depot.');
-    this.addFx(0, u.x + .5, u.y - .1, 0, 0, 'Depot', '#ffffff', 45);
+    this.addFx(0, u.x + .5, u.y - .1, 0, 0, 'Depot', '#ffffff', 45); this.fire('depot', u);
     this.recompute(); return true;
   }
   startTurn(s) {
     this.turn = s; this.recompute();
-    const inc = this.income(s);
+    for (const n of this.nodes) if (n.contest > 0 && n.cBy === s) {                  // the capturing unit has held the fortified city through another round
+      const o = this.grid[n.x][n.y];
+      if (o && o.side === s) { if (--n.contest <= 0) this.captureNode(n, o); else { this.say(this.pn(s) + ' ' + o.t.label + ' is still contesting the ' + n.t.label + ': ' + n.contest + ' more round' + (n.contest > 1 ? 's' : '') + '.'); this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 60); } }
+      else { n.contest = 0; n.cBy = -1; }
+    }
+    if (this.winner >= 0) return;
+    const inc = this.income(s); let cutOff = false;
     this.ind[s] = Math.max(0, this.ind[s] + inc[0]); this.man[s] += inc[1];
     for (const u of this.units.slice()) {
       if (u.side !== s) continue;
@@ -3431,13 +3479,14 @@ class Game {
         }
       } else {
         u.entr = 0; u.hp -= Math.max(3, 7 - 2 * this.tech[s][2]);
-        this.addFx(0, u.x + .5, u.y + .1, 0, 0, 'CUT OFF', '#ff5a5a', 50);
+        this.addFx(0, u.x + .5, u.y + .1, 0, 0, 'CUT OFF', '#ff5a5a', 50); cutOff = true;
         if (u.hp <= 0) { this.kill(u, 'surrenders, encircled'); continue; }
       }
       u.moved = u.attacked = u.fresh = false;
       u.mp = Math.max(1, u.t.mp - this.wx.pen(u.t)) - (su ? 0 : 1); u.mp = Math.max(1, u.mp);
     }
     if (this.airCd[s] > 0) this.airCd[s]--;
+    if (cutOff) this.fire('cutoff', s);
     this.recompute(); this.checkElim();
   }
   endTurn() {
@@ -3486,6 +3535,14 @@ class Bot {
       let best = -1;
       for (let k = 0; k < 3; k++) if (g.tech[me][k] < 3 && (best < 0 || g.tech[me][k] < g.tech[me][best] || (lvl === 1 && Math.random() < .5 && g.tech[me][k] === g.tech[me][best]))) best = k;
       if (best >= 0 && g.ind[me] >= g.techCost(me, best) + (g.count(me) < 9 ? 40 : 14)) g.research(me, best);
+    }
+    if (lvl >= 1) {                                                                 // fortify the exposed city nearest the enemy, when there is spare industry
+      let bn = null, bd = 99; const fs0 = this.foes();
+      for (const n of g.nodes) if (n.t === NT.CITY && n.owner === me && !g.fortReason(me, n)) {
+        let d = 99; for (const f of fs0) d = Math.min(d, cheb(n.x, n.y, f.x, f.y));
+        if (d <= 9 && d < bd) { bd = d; bn = n; }
+      }
+      if (bn && g.ind[me] >= FORT_COST[bn.fort] + 40) g.fortify(me, bn);                        // only with a comfortable reserve: units come first
     }
     const cap = [12, 18, 22][lvl], reserve = g.count(me) < 8 ? 0 : [0, 6, 6][lvl];
     for (let guard = 0; guard < 6 && g.count(me) < cap; guard++) {
@@ -3538,6 +3595,7 @@ class Bot {
     const near = fd <= 4, n = g.nodeAt(x, y);
     if (near) s += (t.def - 1) * 10;
     if (n && n.owner !== me) s += n.t === NT.HQ ? 60 : 22;
+    if (n && n.contest > 0 && n.cBy === me && x === u.x && y === u.y) s += 40;      // keep holding a contested city
     let fr = 0;
     for (let k = 0; k < 8; k++) { const nx = x + DX8[k], ny = y + DY8[k]; if (inb(nx, ny) && g.grid[nx][ny] && g.grid[nx][ny].side === me && g.grid[nx][ny] !== u) fr++; }
     if (near) s += Math.min(fr, 3) * 2.2 - (fr === 0 ? 6 : 0);
@@ -3550,6 +3608,7 @@ class Bot {
     let v = e[0] * Bot.val(f.t) - e[1] * Bot.val(u.t) * this.riskW;
     if (e[0] >= f.hp) v += 14 * Bot.val(f.t);
     if (!this.g.sup[this.foe][f.x][f.y]) v += 6;
+    const fnode = this.g.nodeAt(f.x, f.y); if (fnode && fnode.contest > 0 && fnode.cBy === this.foe) v += 14;      // dislodge enemies sitting in my fortified cities
     return v;
   }
   metrics() {
@@ -3663,17 +3722,79 @@ function loadSave() {
 const clearSave = () => store.set('fl.save', '');
 const saveLabel = sv => 'Round ' + sv.g.round + ' · ' + (sv.g.duo ? '1v1' : 'vs ' + DIFF[sv.g.diff]);
 
+// ---- sound effects: synthesized with WebAudio on the site's shared audio context (initAudio / actx / soundOn come from the Raycast script)
+let noiseBuf = null; const sndT = {};
+const sOK = () => typeof actx !== 'undefined' && !!actx && soundOn;
+const sGate = (k, ms) => { const n = performance.now(); if (n - (sndT[k] || 0) < ms) return false; sndT[k] = n; return true; };
+function tone(f1, f2, dur, type, vol, delay) {
+  const t0 = actx.currentTime + (delay || 0), o = actx.createOscillator(), gn = actx.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f1, t0); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+  gn.gain.setValueAtTime(vol || .06, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0 + dur + .03);
+}
+function noise(dur, vol, cutoff, delay, kind) {
+  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = actx.currentTime + (delay || 0), src = actx.createBufferSource(), f = actx.createBiquadFilter(), gn = actx.createGain();
+  src.buffer = noiseBuf; f.type = kind || 'lowpass'; f.frequency.value = cutoff || 2000;
+  gn.gain.setValueAtTime(vol || .1, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(f); f.connect(gn); gn.connect(actx.destination); src.start(t0, Math.random() * .5, dur + .05);
+}
+function playSfx(name, a, b, c, d) {
+  if (!sOK()) return;
+  try {
+    switch (name) {
+      case 'select': if (sGate('sel', 40)) tone(520, 680, .05, 'triangle', .05); break;
+      case 'deny': if (sGate('deny', 120)) tone(170, 110, .14, 'square', .05); break;
+      case 'click': tone(320, 210, .06, 'triangle', .05); break;
+      case 'move':                                                                // a = unit
+        if (!sGate('mv', 90)) break;
+        if (a.t === UT.ARMOR) { tone(75, 48, .4, 'sawtooth', .05); noise(.35, .07, 350); }
+        else if (a.t === UT.ART) { tone(95, 60, .3, 'sawtooth', .04); noise(.25, .05, 400); }
+        else if (a.t === UT.RECON) { tone(170, 300, .24, 'sawtooth', .03); noise(.2, .04, 900); }
+        else { noise(.05, .09, 700); noise(.05, .09, 700, .13); noise(.05, .09, 700, .26); }
+        break;
+      case 'attack':                                                              // a = attacker, b = defender, c = damage, d = damage taken
+        if (a.t === UT.ART) { noise(.5, .24, 800); tone(85, 28, .5, 'sawtooth', .13); }
+        else if (a.t === UT.ARMOR) { noise(.22, .2, 1500); tone(140, 45, .3, 'sawtooth', .1); }
+        else if (a.t === UT.RECON) { for (let i = 0; i < 3; i++) noise(.05, .1, 3500, i * .06, 'highpass'); }
+        else { noise(.09, .14, 3200); tone(300, 90, .08, 'square', .045); noise(.07, .1, 3000, .12); }
+        if (d > 0) tone(210, 90, .14, 'square', .045, .1);
+        break;
+      case 'kill': noise(.55, .26, 1300); tone(105, 32, .55, 'sawtooth', .12); break;
+      case 'air': tone(2000, 320, .8, 'sine', .05); noise(.9, .38, 650, .78); tone(62, 24, .9, 'sawtooth', .16, .78); break;
+      case 'capture': tone(523, 523, .11, 'triangle', .07); tone(659, 659, .11, 'triangle', .07, .1); tone(784, 784, .2, 'triangle', .07, .2); break;
+      case 'contest': tone(440, 440, .12, 'square', .045); tone(330, 330, .14, 'square', .045, .15); tone(440, 440, .12, 'square', .045, .32); break;
+      case 'fortify': for (let i = 0; i < 3; i++) { noise(.06, .16, 3800, i * .13, 'highpass'); tone(820, 420, .07, 'triangle', .07, i * .13); } tone(220, 330, .25, 'triangle', .05, .42); break;
+      case 'recruit': tone(330, 660, .16, 'triangle', .07); tone(660, 660, .1, 'triangle', .05, .15); break;
+      case 'depot': noise(.18, .15, 500); tone(180, 110, .2, 'triangle', .07); break;
+      case 'research': [392, 494, 587, 784].forEach((f, i) => tone(f, f, .13, 'triangle', .06, i * .09)); break;
+      case 'cutoff': tone(210, 120, .3, 'sawtooth', .05); tone(210, 120, .3, 'sawtooth', .05, .35); break;
+      case 'endturn': tone(300, 190, .07, 'triangle', .05); break;
+      case 'yourturn': tone(660, 880, .18, 'sine', .07); tone(880, 1100, .22, 'sine', .05, .12); break;
+      case 'enemyturn': tone(240, 170, .22, 'triangle', .05); break;
+      case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .22, 'triangle', .07, i * .14)); break;
+      case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, f * .96, .3, 'sawtooth', .05, i * .2)); break;
+      case 'pass': tone(587, 587, .15, 'sine', .06); tone(740, 740, .2, 'sine', .06, .14); break;
+    }
+  } catch (e) { /* audio unavailable */ }
+}
+function onSfx(name, a, b, c, d) {                                                    // hook from the game model
+  if (name === 'cutoff' && !(duo || a === P)) return;                                 // only alarm the human side
+  if (name === 'contest' || name === 'capture' || name === 'fortify') { playSfx(name); return; }
+  playSfx(name, a, b, c, d);
+}
+
 // ---- game control
 function resetUi() { sel = null; selReach = null; mode = 0; botStarted = false; botQ = null; pendA = pendD = null; dirty = true; terrainK = -1; logShown = 0; overT = 0; $('flLog').textContent = ''; }
 function beginNew(d, isDuo) {
   diff = d; duo = isDuo; store.set('fl.diff', String(d)); store.set('fl.duo', isDuo ? '1' : '0');
-  g = new Game((Math.random() * 4294967295) >>> 0, d, isDuo);
+  g = new Game((Math.random() * 4294967295) >>> 0, d, isDuo); g.sfx = onSfx;
   if (!duo) g.incMul[B] = [0.8, 1.0, 1.15][d];
   bot = duo ? null : new Bot(g, d, B); resetUi(); snapshot(); showPanel(null); refresh(true);
 }
 function continueGame() {
   const sv = loadSave(); if (!sv) return;
-  duo = !!sv.g.duo; diff = sv.g.diff; g = new Game(0, diff, duo, sv.g); g.rng.s = sv.g.rng >>> 0;
+  duo = !!sv.g.duo; diff = sv.g.diff; g = new Game(0, diff, duo, sv.g); g.rng.s = sv.g.rng >>> 0; g.sfx = onSfx;
   bot = duo ? null : new Bot(g, diff, B); resetUi(); showPanel(null); refresh(true);
   if (duo) showPass();
 }
@@ -3692,9 +3813,14 @@ function select(u) { sel = u; selReach = u ? g.reach(u) : null; mode = 0; }
 function click(x, y) {
   if (!inb(x, y) || !humanTurn()) return;
   const s = me(), u = g.grid[x][y];
-  if (mode === 2) { if (g.airStrike(s, x, y)) mode = 0; else g.say('Airstrike: choose a tile with an enemy unit.'); return; }
-  if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } return; }
-  if (u && u.side === s) { select(u); return; }
+  if (mode === 2) { if (g.airStrike(s, x, y)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
+  if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
+  if (mode === 3) {                                                                   // fortify a city
+    const n = g.nodeAt(x, y), r = g.fortify(s, n);
+    if (r === true) { if (!g.nodes.some(c => !g.fortReason(s, c))) mode = 0; } else { g.say(r); playSfx('deny'); }
+    return;
+  }
+  if (u && u.side === s) { select(u); playSfx('select'); return; }
   if (!sel) return;
   if (u && u.side !== s) {
     if (g.canAttack(sel, u)) { g.attack(sel, u); if (sel.dead) cancel(); else select(sel); return; }
@@ -3706,7 +3832,7 @@ function click(x, y) {
 }
 function startBuild(t) {
   if (!humanTurn()) return; const s = me();
-  if (g.ind[s] < t.ind || g.man[s] < t.man) return;
+  if (g.ind[s] < t.ind || g.man[s] < t.man) { playSfx('deny'); return; }
   sel = null; selReach = null; mode = mode === 1 && buildType === t ? 0 : 1; buildType = t; spawn = g.spawnTiles(s);
 }
 function startAir() {
@@ -3715,12 +3841,22 @@ function startAir() {
   if (g.ind[s] < AIR_COST) { g.say('Airstrike needs ' + AIR_COST + ' Industry.'); return; }
   sel = null; selReach = null; mode = mode === 2 ? 0 : 2;
 }
+function startFort() {
+  if (!humanTurn()) return; const s = me();
+  if (mode === 3) { mode = 0; return; }
+  const ok = g.nodes.some(n => !g.fortReason(s, n));
+  if (!ok) {
+    const own = g.nodes.filter(n => n.t === NT.CITY && n.owner === s);
+    g.say(!own.length ? 'You have no cities to fortify.' : g.ind[s] < Math.min(...own.filter(n => n.fort < 2).map(n => FORT_COST[n.fort]), 99) ? 'Fortifying needs ' + FORT_COST[0] + ' industry (level 2: ' + FORT_COST[1] + ').' : 'No city can be fortified right now: it must be yours, on your side of the frontline, free of enemies and below level 2.'); playSfx('deny'); return;
+  }
+  sel = null; selReach = null; mode = 3;
+}
 function depot() { if (humanTurn() && sel && g.buildDepot(sel)) select(sel); }
 function research(k) { if (humanTurn()) g.research(me(), k); }
 function endPlayerTurn() {
   if (!humanTurn()) return;
-  cancel(); g.endTurn(); botStarted = false; botQ = null; botWait = 20;
-  if (duo && g.winner < 0) { snapshot(); showPass(); }
+  cancel(); playSfx('endturn'); g.endTurn(); botStarted = false; botQ = null; botWait = 20;
+  if (duo && g.winner < 0) { snapshot(); playSfx('pass'); showPass(); } else if (!duo && g.winner < 0) playSfx('enemyturn');
 }
 
 // ---- per-tick update (animation + bot sequencing), 40 ticks per second
@@ -3739,13 +3875,13 @@ function tick() {
   for (const u of g.units) ch = animate(u, 1) || ch;
   for (let i = g.ghosts.length - 1; i >= 0; i--) { const u = g.ghosts[i]; animate(u, 0); ch = true; if (u.vis <= 0.01) g.ghosts.splice(i, 1); }
   for (const n of g.nodes) {
-    const tp = n.owner === P ? 1 : 0, te = n.owner === B ? 1 : 0;
+    const sp = n.contest > 0 ? 0.5 : 1, tp = n.owner === P ? sp : (n.contest > 0 && n.cBy === P ? 0.5 : 0), te = n.owner === B ? sp : (n.contest > 0 && n.cBy === B ? 0.5 : 0);   // a contested city splits its influence, so the frontline runs through it
     if (Math.abs(n.vp - tp) > 0.002 || Math.abs(n.ve - te) > 0.002) { n.vp += (tp - n.vp) * 0.1; n.ve += (te - n.ve) * 0.1; ch = true; } else { n.vp = tp; n.ve = te; }
   }
   if (ch) dirty = true;
   for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; if (++f.age > f.life) g.fx.splice(i, 1); }
   if (!duo) botStep(!ch || !movingAny());
-  if (g.winner >= 0 && overT >= 0) { if (overT === 0) clearSave(); if (++overT > 55 && !panels.help.classList.contains('show')) { overT = -1; showOver(); } }
+  if (g.winner >= 0 && overT >= 0) { if (overT === 0) { clearSave(); playSfx(duo || g.winner === P ? 'win' : 'lose'); } if (++overT > 55 && !panels.help.classList.contains('show')) { overT = -1; showOver(); } }
 }
 function botStep(idle) {
   if (g.turn !== B || g.winner >= 0) return;
@@ -3762,7 +3898,7 @@ function botStep(idle) {
     if (p.target) { pendA = u; pendD = p.target; }
     botWait = mv ? 4 : 1; return;
   }
-  g.endTurn(); if (g.winner < 0) snapshot(); if (sel) select(sel);
+  g.endTurn(); if (g.winner < 0) { snapshot(); playSfx('yourturn'); } if (sel) select(sel);
 }
 
 // ---- influence field + the frontline (zero contour via marching squares)
@@ -3843,8 +3979,13 @@ function buildTerrain() {
   }
 }
 function drawNode(n) {
-  const cx = ox + (n.x + .5) * ts, cy = oy + (n.y + .5) * ts, s = ts * 0.86, oc = n.owner < 0 ? '#bebebe' : SIDE_COL[n.owner], u = ts / 24;
-  rr(ctx, cx - s / 2, cy - s / 2, s, s, 6 * u); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill(); ctx.strokeStyle = oc; ctx.lineWidth = 2; ctx.stroke();
+  const cx = ox + (n.x + .5) * ts, cy = oy + (n.y + .5) * ts, s = ts * 0.86, oc = n.owner < 0 ? '#bebebe' : SIDE_COL[n.owner], u = ts / 24, T = performance.now() / 1000;
+  rr(ctx, cx - s / 2, cy - s / 2, s, s, 6 * u); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill();
+  if (n.contest > 0) {                                                              // contested: the border alternates between the two sides' colours
+    ctx.lineWidth = 2.6; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -T * 14; ctx.strokeStyle = oc; ctx.stroke();
+    ctx.lineDashOffset = -T * 14 + 5; ctx.strokeStyle = SIDE_COL[n.cBy]; ctx.stroke(); ctx.setLineDash([]);
+  } else { ctx.strokeStyle = oc; ctx.lineWidth = 2; ctx.stroke(); }
+  if (n.fort > 0) { rr(ctx, cx - s / 2 + 3 * u, cy - s / 2 + 3 * u, s - 6 * u, s - 6 * u, 4 * u); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.4; ctx.stroke(); }
   ctx.fillStyle = n.owner < 0 ? '#e6e6e6' : shade(oc, 1.35);
   if (n.t === NT.HQ) {
     ctx.beginPath();
@@ -3857,6 +3998,15 @@ function drawNode(n) {
   } else if (n.t === NT.DEPOT) {
     ctx.fillRect(cx - 5 * u, cy - 5 * u, 10 * u, 10 * u); ctx.strokeStyle = 'rgb(8,14,36)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - 5 * u, cy - 5 * u); ctx.lineTo(cx + 5 * u, cy + 5 * u); ctx.moveTo(cx + 5 * u, cy - 5 * u); ctx.lineTo(cx - 5 * u, cy + 5 * u); ctx.stroke();
+  }
+  if (n.fort > 0) {                                                                 // fortification level badge
+    const bw = (n.fort === 1 ? 9 : 14) * u, bx = cx + s / 2 - bw + 2 * u, by = cy - s / 2 - 5 * u;
+    rr(ctx, bx, by, bw, 10 * u, 3 * u); ctx.fillStyle = '#ffe27a'; ctx.fill();
+    ctx.fillStyle = '#2a2000'; ctx.font = 'bold ' + Math.max(7, 8 * u) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.fillText(n.fort === 1 ? 'I' : 'II', bx + bw / 2, by + 8 * u);
+  }
+  if (n.contest > 0) {                                                              // rounds left until the city falls
+    ctx.fillStyle = '#ff9d2e'; ctx.beginPath(); ctx.arc(cx + s / 2 - 1 * u, cy + s / 2 - 1 * u, 6 * u, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#2a1400'; ctx.font = 'bold ' + Math.max(8, 9 * u) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.fillText(String(n.contest), cx + s / 2 - 1 * u, cy + s / 2 + 2.2 * u);
   }
 }
 function drawUnit(u, ghost) {
@@ -3907,8 +4057,20 @@ function draw() {
   ctx.save(); ctx.translate(ox, oy); ctx.scale(ts, ts); ctx.lineCap = 'round'; ctx.lineJoin = 'round';           // the frontline
   const strokeFront = (w, col) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); for (let i = 0; i < front.length; i += 4) { ctx.moveTo(front[i], front[i + 1]); ctx.lineTo(front[i + 2], front[i + 3]); } ctx.stroke(); };
   strokeFront(0.50, 'rgba(255,220,90,.13)'); strokeFront(0.26, 'rgba(20,20,24,.78)'); strokeFront(0.11, 'rgb(255,240,150)');
+  { const pulse = .55 + .45 * Math.sin(performance.now() / 180);                       // CONTESTED: the stretch of frontline around a besieged city glows orange
+    for (const n of g.nodes) if (n.contest > 0) {
+      const cx = n.x + .5, cy = n.y + .5;
+      ctx.strokeStyle = 'rgba(255,96,16,' + (.5 + .45 * pulse) + ')'; ctx.lineWidth = 0.4; ctx.beginPath();
+      for (let i = 0; i < front.length; i += 4) if (Math.hypot((front[i] + front[i + 2]) / 2 - cx, (front[i + 1] + front[i + 3]) / 2 - cy) < 2.8) { ctx.moveTo(front[i], front[i + 1]); ctx.lineTo(front[i + 2], front[i + 3]); }
+      ctx.stroke(); ctx.lineWidth = 0.1; ctx.strokeStyle = 'rgba(255,245,200,.95)'; ctx.beginPath(); ctx.arc(cx, cy, 1.05 + .12 * pulse, 0, 6.283); ctx.stroke();
+    } }
   ctx.restore();
+  for (const n of g.nodes) if (n.contest > 0) { ctx.font = 'bold ' + Math.max(9, ts / 2.6) + 'px ' + SANS_; ctx.textAlign = 'center'; outlined('CONTESTED · ' + n.contest, ox + (n.x + .5) * ts, oy + (n.y + 1.9) * ts, '#ffb347'); }
   if (mode === 1 && spawn) for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (spawn[x][y]) tile(x, y, 'rgba(90,255,140,.35)');
+  if (mode === 3 && humanTurn()) for (const n of g.nodes) if (n.t === NT.CITY && n.owner === me()) {   // fortify mode: gold ring = can be fortified now
+    const okc = !g.fortReason(me(), n), px = ox + (n.x + .5) * ts, py = oy + (n.y + .5) * ts;
+    ctx.strokeStyle = okc ? 'rgba(255,226,122,' + (.6 + .4 * Math.sin(performance.now() / 160)) + ')' : 'rgba(255,255,255,.25)'; ctx.lineWidth = okc ? 3 : 1.5; ctx.setLineDash(okc ? [] : [3, 3]); ctx.beginPath(); ctx.arc(px, py, ts * (okc ? 0.85 : 0.7), 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
   if (sel && selReach && !sel.dead) {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (selReach[x][y] < BIG && selReach[x][y] <= sel.mp && !g.grid[x][y]) tile(x, y, 'rgba(255,255,255,.3)');
     ctx.font = 'bold ' + Math.max(9, ts / 3) + 'px ' + SANS_; ctx.textAlign = 'left';
@@ -3942,7 +4104,7 @@ function draw() {
     else if (f.kind === 3) { const r = ts * (0.4 + 2.4 * k); ctx.globalAlpha = .6 * (1 - k); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
     else { const r = ts * (0.3 + 1.6 * k); ctx.globalAlpha = .78 * (1 - k); ctx.strokeStyle = f.c; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
   }
-  const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : null;
+  const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : mode === 3 ? 'FORTIFY: choose a gold-ringed city (Esc cancels)' : null;
   if (msg) {
     ctx.font = 'bold 13px ' + SANS_; ctx.textAlign = 'left'; const sw = ctx.measureText(msg).width;
     rr(ctx, ox + 10, oy + 8, sw + 22, 28, 14); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -3976,6 +4138,7 @@ function hintText(s, pt) {
   if (!pt) return 'The enemy is moving. Watch the frontline and the log below.';
   if (mode === 1) return 'Tap a <b class="grn">green tile</b> next to your HQ or a supplied city to place the ' + buildType.label + '. Esc cancels.';
   if (mode === 2) return 'Tap an <b class="gold">enemy unit</b> to bomb it. Enemies up to 2 tiles away are hit too.';
+  if (mode === 3) return 'Tap a <b class="gold">gold-ringed city</b> to fortify it. Each level makes an enemy take one more round to capture it. Esc cancels.';
   if (sel && !sel.dead) {
     if (sel.attacked) return 'This unit has already acted this turn. Select another one, or press End turn.';
     return '<b class="wht">White tiles</b> = where it can move. <b class="red">Red frame</b> = attack now. <b class="gold">Orange dashed frame</b> = one tap moves in and attacks.';
@@ -4005,6 +4168,10 @@ function refresh() {
   });
   const air = $('flAir'); setHTMLEl(air, '<div class="r1"><span><small>A</small> <b>Airstrike</b></span><span>' + chip(ICON_IND, AIR_COST, g.ind[s] < AIR_COST ? 'lack' : 'ind') + '</span></div><div class="r2">' + AIR_DMG + ' damage, ' + AIR_SPLASH1 + ' / ' + AIR_SPLASH2 + ' splash within 2 tiles</div>');
   air.disabled = !(pt && g.ind[s] >= AIR_COST && g.airCd[s] === 0); air.classList.toggle('on', mode === 2);
+  const fortOk = g.nodes.some(n => !g.fortReason(s, n)), fort = $('flFort'), myCities = g.nodes.filter(n => n.t === NT.CITY && n.owner === s && n.fort < 2), fortMin = myCities.length ? Math.min(...myCities.map(n => FORT_COST[n.fort])) : FORT_COST[0];
+  setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, FORT_COST[0] + ' / ' + FORT_COST[1], g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level I / II: enemies need 1 / 2 extra rounds to take it</div>');
+  fort.disabled = !(pt && fortOk); fort.classList.toggle('on', mode === 3);
+  $('flSound').textContent = soundOn ? 'Sound: on' : 'Sound: off';
   setHTMLEl($('flDepot'), '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, DEPOT_COST, g.ind[s] < DEPOT_COST ? 'lack' : 'ind') + '</span></div><div class="r2">Select a unit, then build a supply point under it</div>');
   $('flDepot').disabled = !(pt && sel && !sel.dead && sel.side === s && g.ind[s] >= DEPOT_COST && !sel.attacked && !g.nodeAt(sel.x, sel.y) && g.sup[s][sel.x][sel.y]);
   TECH.forEach((n, k) => {
@@ -4018,7 +4185,7 @@ function refresh() {
   else setHTML('flInfo', '<i>No unit selected.</i>');
   if (inb(hx, hy)) {
     const t = g.ter[hx][hy], n = g.nodeAt(hx, hy), h = g.grid[hx][hy];
-    setHTML('flTerr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ')' + (n ? ' - ' + (n.owner < 0 ? 'neutral ' : n.owner === P ? 'blue ' : 'red ') + n.t.label.toLowerCase() + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') : '') + (h ? ' - ' + (h.side === P ? 'blue ' : 'red ') + h.t.label + ' ' + h.hp + ' HP' : ''));
+    setHTML('flTerr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ')' + (n ? ' - ' + (n.owner < 0 ? 'neutral ' : n.owner === P ? 'blue ' : 'red ') + (n.fort ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 ? ' - CONTESTED, falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') : '') + (h ? ' - ' + (h.side === P ? 'blue ' : 'red ') + h.t.label + ' ' + h.hp + ' HP' : ''));
   } else setHTML('flTerr', 'Hover or tap a tile for details.');
   const logEl = $('flLog'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); logEl.scrollTop = logEl.scrollHeight; }
 }
@@ -4070,7 +4237,8 @@ for (const b of document.querySelectorAll('#flHelp .flTab')) b.addEventListener(
 });
 $('flNew').addEventListener('click', () => openStart(true));
 $('flSupply').addEventListener('click', () => { showSupply = !showSupply; });
-$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot);
+$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort);
+$('flSound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('flEnd').addEventListener('click', endPlayerTurn); $('flCancel').addEventListener('click', cancel);
 $('flOverNew').addEventListener('click', () => openStart(true)); $('flOverView').addEventListener('click', () => showPanel(null)); $('flOverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
@@ -4086,7 +4254,8 @@ window.addEventListener('keydown', e => {
   }
   if (anyPanel() || !g) return;
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); endPlayerTurn(); }
-  else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot();
+  else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot(); else if (e.code === 'KeyF') startFort();
+  else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
   else if (/^Digit[1-4]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
 });
 
@@ -4099,7 +4268,7 @@ function loop(now) {
   draw(); raf = requestAnimationFrame(loop);
 }
 function open() {
-  active = true; document.body.classList.add('fl'); resize(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  active = true; document.body.classList.add('fl'); resize(); if (typeof initAudio === 'function') initAudio(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   if (g && g.winner < 0) showPanel(null); else openStart(false);
 }
 function exit() {
@@ -4109,7 +4278,7 @@ function exit() {
   try { $('cardFl').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { Game, Bot, TERR, UT, NT, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
+return { open, exit, api: { Game, Bot, TERR, UT, NT, FORT_COST, playSfx, startFort, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
 })();
 
 document.getElementById('cardFl').addEventListener('click', () => {
