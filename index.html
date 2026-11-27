@@ -111,9 +111,9 @@
   .mlRow { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; text-align: left; color: #fff; font: inherit; border-radius: 10px; border: 2px solid #ff6a3c; background: linear-gradient(90deg, rgba(255,90,50,.26), rgba(10,10,30,.4)); -webkit-appearance: none; appearance: none; }
   button.mlRow { cursor: pointer; }
   button.mlRow:hover, button.mlRow:focus-visible { box-shadow: 0 0 22px rgba(255,90,50,.5); outline: none; }
-  .mlRow.dev { border: 2px dashed #f5b53a; background: linear-gradient(90deg, rgba(247,180,50,.26), rgba(10,10,30,.4)); color: #fff; }
-  button.mlRow.dev:hover, button.mlRow.dev:focus-visible { box-shadow: 0 0 22px rgba(245,181,58,.5); outline: none; }
-  .mlRow.dev .mlTag { background: #e39b12; }
+  .mlRow.craft { border: 2px solid #f5b53a; background: linear-gradient(90deg, rgba(247,180,50,.26), rgba(10,10,30,.4)); color: #fff; }
+  button.mlRow.craft:hover, button.mlRow.craft:focus-visible { box-shadow: 0 0 22px rgba(245,181,58,.5); outline: none; }
+  .mlTag.solo.craftTag { background: #e39b12; }
   .mlIco { font-size: 22px; display: flex; flex: none; }
   .mlTxt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
   .mlTxt b { font-size: 16px; letter-spacing: .04em; }
@@ -216,7 +216,11 @@
   #crStage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   #crCanvas { display: block; touch-action: none; background: #04060f; border-radius: 6px; box-shadow: 0 0 40px rgba(245,181,58,.2); cursor: none; -webkit-user-select: none; user-select: none; }
   #cr .ccPanel { z-index: 6; }
-  #crDock { display: none; flex-wrap: wrap; gap: .6vmin; justify-content: center; padding: .8vmin 1vmin calc(.8vmin + env(safe-area-inset-bottom)); }
+  #crDock { display: none; flex-wrap: wrap; gap: .8vmin; justify-content: center; align-items: flex-end; padding: .6vmin 1vmin calc(.8vmin + env(safe-area-inset-bottom)); }
+  .crG { --g: rgba(255,255,255,.35); border: 2px solid var(--g); border-radius: 14px; padding: 2px 6px 5px; background: rgba(255,255,255,.03); }
+  .crG.off { --g: #ffcf5a; background: rgba(255,207,90,.07); } .crG.def { --g: #6fc3ff; background: rgba(111,195,255,.07); }
+  .crGL { text-align: center; font: 800 clamp(8px, 1.4vmin, 11px) -apple-system, system-ui, sans-serif; letter-spacing: .1em; color: var(--g); margin: 1px 0 3px; white-space: nowrap; }
+  .crGR { display: flex; gap: .6vmin; flex-wrap: wrap; justify-content: center; }
   #cr.playing #crDock { display: flex; }
   .crT { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(54px, 7.4vmin, 84px); padding: .6vmin .9vmin; border-radius: 12px; border: 2px solid var(--c, rgba(255,255,255,.3));
     background: rgba(8,14,36,.86); color: #fff; font: 700 clamp(10px, 1.8vmin, 13px) -apple-system, system-ui, sans-serif; line-height: 1.15; touch-action: manipulation; cursor: pointer; }
@@ -328,6 +332,10 @@
   #flHint b { color: #fff; } #flHint .grn { color: #6cf59a; } #flHint .gold { color: #ffbe3c; } #flHint .red { color: #ff7d6e; } #flHint .wht { color: #fff; text-decoration: underline; } #flHint .blue { color: #7fd0ff; }
   #flTerr { min-height: 1.5em; color: #9db4e8; font-weight: 500; font-size: 11.5px; }
   .flH { margin-top: 6px; font: 800 10.5px -apple-system, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8fa5d8; }
+  #flEvalBox { flex: none; font-size: 11.5px; color: #b8c6ea; line-height: 1.35; }
+  #flEvalBox .evh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; font-weight: 800; color: #fff; } #flEvalBox .evh span { font-size: 11px; font-weight: 600; color: #9db4e8; }
+  #flEvalBox .evc { display: flex; flex-wrap: wrap; gap: 3px; } #flEvalBox .evc i { font-style: normal; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); white-space: nowrap; }
+  #flEvalBox .evc i.pos { color: #8fc4ff; border-color: rgba(100,160,255,.5); } #flEvalBox .evc i.neg { color: #ff9a92; border-color: rgba(230,90,80,.5); }
   #flBar { position: relative; flex: none; height: 16px; border-radius: 8px; overflow: hidden; background: #e04c42; }
   #flBarP { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #4084ec; transition: width .3s; }
   #flBarTxt { position: absolute; left: 8px; top: 0; font: 800 10.5px/16px -apple-system, system-ui, sans-serif; color: #fff; }
@@ -393,14 +401,14 @@
       <span class="mlTxt"><b>Raycast Arena</b><i>First-person shooter. Survive endless waves.</i></span>
       <span class="mlTag solo">SOLO</span>
     </button>
-    <button type="button" class="mlRow dev" id="cardCraft">
+    <button type="button" class="mlRow craft" id="cardCraft">
       <span class="mlIco"><svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="14" r="6.2" stroke-dasharray="2.6 1.7" stroke-width="2.6"/><circle cx="9" cy="14" r="3.4"/><circle cx="9" cy="14" r="1" fill="currentColor"/><path d="M13.5 9.5 21 2.5M15.6 12.2 22 7M12.2 6.8 17 1.5" opacity=".8"/><circle cx="14.3" cy="8.8" r="1.5" fill="currentColor"/></svg></span>
-      <span class="mlTxt"><b>CometCraft</b><i>Build comets for the aliens. Under development.</i></span>
-      <span class="mlTag">DEV</span>
+      <span class="mlTxt"><b>CometCraft</b><i>Build comets for the aliens. Defend your station.</i></span>
+      <span class="mlTag solo craftTag">SOLO</span>
     </button>
   </div>
 </div>
-v1.1-pre3</div>
+v1.1</div>
 <div id="cr">
   <div id="crTop"><button id="crExitBtn" class="crBtn" type="button">SAVE &amp; EXIT</button><button id="crPauseBtn" class="crBtn" type="button">&#10074;&#10074; PAUSE</button></div>
   <div id="crStage">
@@ -409,14 +417,6 @@ v1.1-pre3</div>
   </div>
   <div id="crDock"></div>
 
-  <div id="crLock" class="ccPanel">
-    <h2>CometCraft</h2>
-    <p>Under development. Enter the developer password to play.</p>
-    <input id="crPass" type="password" placeholder="Password" autocomplete="off">
-    <div id="crErr" class="ccErr"></div>
-    <div class="ccRow"><button id="crGo" class="ccBtn primary" type="button">Enter</button><button id="crLockBack" class="ccBtn" type="button">Back</button></div>
-    <div class="ccver">v1.1-pre3</div>
-  </div>
   <div id="crStart" class="ccPanel">
     <h2>CometCraft</h2>
     <p>The aliens have hired you to wipe out the Earth. Gather drifting dust, assemble it into comets and asteroids, and fire them at the planet. Earth will send strike missions to stop you: defend your station, or your operations are halted.</p>
@@ -424,12 +424,12 @@ v1.1-pre3</div>
       <button class="crDiff" data-diff="easy" type="button">Easy</button><button class="crDiff" data-diff="medium" type="button">Medium</button><button class="crDiff" data-diff="hard" type="button">Difficult</button><button class="crDiff ev" data-diff="astro" type="button">Astronomical</button>
     </div>
     <p id="crDiffDesc"></p>
-    <div class="tips"><b>Collect</b> &nbsp;press and drag over drifting dust to vacuum it up (click the station to upgrade the vacuum).<br><b>Assemble</b> &nbsp;spend dust on a Comet (C / Space) or Asteroid (V), or build Assemblers and Foundries to do it for you.<br><b>Earn</b> &nbsp;every point of damage to Earth pays credits. Spend them on machines (Drones, Harvesters, Drivers) and combat towers (1-0, then click a slot).<br><b>Manage</b> &nbsp;click any built structure to upgrade or sell it. Earth heals itself, so keep up the pressure.</div>
+    <div class="tips"><b>Collect</b> &nbsp;press and drag over drifting dust to vacuum it up (click the station to upgrade the vacuum).<br><b>Assemble</b> &nbsp;spend dust on a Comet (C / Space) or Asteroid (V), or build Assemblers and Foundries to do it for you.<br><b>Earn</b> &nbsp;every point of damage to Earth pays credits. Spend them in two groups (1-0, then click a slot): <b style="color:#ffcf5a">OFFENSE</b> machines (Drones, Harvesters, Assemblers, Foundries, Drivers) that gather dust and damage Earth, and <b style="color:#6fc3ff">DEFENSE</b> towers (Laser, Plasma, Missiles, Repair, Shield) that only fight Earth's missions. Every structure wears a gold rocket or blue shield badge.<br><b>Manage</b> &nbsp;click any built structure to upgrade or sell it. Earth heals itself, so keep up the pressure.</div>
     <p id="crBest" style="font-size:12px;opacity:.75"></p>
     <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
     <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
     <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
   <div id="crWarn" class="ccPanel">
     <h2>Erase saved contract?</h2>
@@ -447,7 +447,7 @@ v1.1-pre3</div>
     <div class="ccRow"><button id="crAgain" class="ccBtn primary" type="button">Play again</button><button id="crOverMenu" class="ccBtn" type="button">Menu</button></div>
   </div>
 </div>
-<div id="ver">v1.1-pre3</div>
+<div id="ver">v1.1</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -457,7 +457,7 @@ v1.1-pre3</div>
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -472,7 +472,7 @@ v1.1-pre3</div>
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
 </div>
 <div id="si">
@@ -494,7 +494,7 @@ v1.1-pre3</div>
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -509,7 +509,7 @@ v1.1-pre3</div>
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
 </div>
 <div id="geo">
@@ -532,7 +532,7 @@ v1.1-pre3</div>
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.1-pre3 &middot; needs an internet connection</div>
+    <div class="ccver">v1.1 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -540,7 +540,7 @@ v1.1-pre3</div>
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
 </div>
 <div id="fl">
@@ -552,6 +552,7 @@ v1.1-pre3</div>
     <div id="flRes"></div>
     <div id="flMini"></div>
     <div id="flBar"><div id="flBarP"></div><span id="flBarTxt"></span></div>
+    <div id="flEvalBox"></div>
     <div id="flHint"></div>
     <div id="flTerr" class="flBox">&nbsp;</div>
     <div class="flH">Recruit (next to your HQ / supplied cities)</div><div id="flRec" class="flGrp"></div>
@@ -559,7 +560,7 @@ v1.1-pre3</div>
     <div class="flH">Research</div><div id="flTech" class="flGrp"></div>
     <div class="flH">Selected unit</div><div id="flInfo" class="flBox"></div>
     <button id="flEnd" class="ccBtn primary flEnd" type="button">End turn &middot; Space</button>
-    <div class="flRow"><button id="flNew" class="flBtn sm" type="button">New game</button><button id="flSupply" class="flBtn sm" type="button">Supply [S]</button><button id="flCancel" class="flBtn sm" type="button">Cancel</button><button id="flSound" class="flBtn sm" type="button">Sound: on</button></div>
+    <div class="flRow"><button id="flNew" class="flBtn sm" type="button">New game</button><button id="flSupply" class="flBtn sm" type="button">Supply [S]</button><button id="flCancel" class="flBtn sm" type="button">Cancel</button><button id="flSound" class="flBtn sm" type="button">Sound: on</button><button id="flEval" class="flBtn sm" type="button">Eval bar: off [E]</button></div>
     <div id="flLog"></div>
   </aside>
 
@@ -572,7 +573,7 @@ v1.1-pre3</div>
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -670,7 +671,7 @@ v1.1-pre3</div>
         <li>On Hard, the bot hunts encirclements. Protect your supply lines and your HQ.</li></ul>
         <h4>Controls</h4>
         <table class="flTbl"><tr><th>Action</th><th>Mouse / keyboard</th><th>Touch</th></tr>
-        <tr><td>Paratroopers (round 6+)</td><td>P</td><td>Orders &rarr; Paratroopers</td></tr><tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
+        <tr><td>Eval bar on / off</td><td>E</td><td>Eval bar button</td></tr><tr><td>Paratroopers (round 6+)</td><td>P</td><td>Orders &rarr; Paratroopers</td></tr><tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
         <tr><td>End turn</td><td>Space or Enter</td><td>End turn button</td></tr><tr><td>Recruit</td><td>1 2 3 4</td><td>Recruit buttons</td></tr>
         <tr><td>Airstrike / depot / fortify</td><td>A / D / F</td><td>Order buttons</td></tr><tr><td>Sound on / off</td><td>M</td><td>Sound button</td></tr><tr><td>Supply overlay</td><td>S</td><td>Supply button</td></tr></table>
         <h4>Saving</h4><p>The game saves at the start of every turn. <b>Save &amp; Exit</b> (top of the sidebar) leaves the game; choose <b>Continue</b> on the start screen to resume from the start of that turn. Starting a new game erases the saved one.</p>
@@ -682,7 +683,7 @@ v1.1-pre3</div>
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1-pre3</div>
+    <div class="ccver">v1.1</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -695,7 +696,7 @@ v1.1-pre3</div>
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.1-pre3  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.1  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -2883,7 +2884,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.1-pre3  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.1  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3159,7 +3160,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.1-pre3  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.1  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3172,6 +3173,7 @@ const W = 46, H = 30, RES = 3, P = 0, B = 1, BIG = 1 << 28;
 const AIR_COST = 15, DEPOT_COST = 12;
 const AIR_DMG = 34, AIR_SPLASH1 = 14, AIR_SPLASH2 = 7;           // airstrike: centre / adjacent tiles / two tiles away
 const PARA_COST = [22, 10], PARA_ROUND = 6, PARA_HP = 80, PARA_CD = 6, PARA_DEPTH = 1.0, PARA_EASY_HQ = 6;   // paratroopers: industry / manpower, first usable in round 6, landing HP, cooldown (turns), how far behind the front (control strength) a drop must be
+const EVAL_W = [1.64, 0.18, 0.86, 0.83, 0.28, 0.05, 0.98, 0.65];     // logistic weights for Game.evalFeatures, fitted on 74 decided bot-vs-bot games (about 80% accuracy early, 93% mid-game on held-out games)
 const FORT_COST = [15, 25];                                      // industry to raise a city to fortification level 1 / 2 (each level delays an enemy capture by one round)
 const DIFF = ['Easy', 'Medium', 'Hard'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
@@ -3322,6 +3324,38 @@ class Game {
   addUnit(u, vis) { u.vis = vis; this.units.push(u); this.grid[u.x][u.y] = u; }
   nodeAt(x, y) { for (const n of this.nodes) if (n.x === x && n.y === y) return n; return null; }
   count(side) { let c = 0; for (const u of this.units) if (u.side === side) c++; return c; }
+  // ---- position evaluation (the "eval bar"): eight antisymmetric features (Blue minus Red) combined by a logistic model whose weights were fitted on bot-vs-bot games
+  evalFeatures() {
+    const f = new Array(8).fill(0), A = [0, 0], D = [0, 0], val = [0, 0], cut = [0, 0], E = [0, 0], N = [0, 0], T = [0, 0], depth = [0, 0], pr = [0, 0], hq = [null, null];
+    for (const n of this.nodes) if (n.t === NT.HQ) hq[n.vp ? P : B] = n;
+    for (const u of this.units) {                                                   // 0: Lanchester-style army strength: sqrt(attack x durability), adjusted for HP, terrain, tech and supply
+      const s = u.side, h = hpf(u.hp), su = this.sup[s][u.x][u.y] ? 1 : 0.7, v = (u.t.ind + u.t.man * 0.6) * h;
+      A[s] += u.t.atk * h * (1 + 0.12 * this.tech[s][0]) * su;
+      D[s] += (u.t.def * h * (0.6 + 0.4 * this.ter[u.x][u.y].def) * (1 + 0.12 * this.tech[s][1]) + 4 * h) * su;
+      val[s] += v; if (!this.sup[s][u.x][u.y]) cut[s] += v;
+      for (let k = 0; k < 2; k++) if (hq[k] && u.side !== k && cheb(u.x, u.y, hq[k].x, hq[k].y) <= 7) pr[k] += u.t.atk * h;     // enemy firepower close to HQ k
+    }
+    const S = [Math.sqrt((A[0] + 1) * (D[0] + 1)), Math.sqrt((A[1] + 1) * (D[1] + 1))];
+    f[0] = clamp(Math.log(S[0] / S[1]), -2.5, 2.5);
+    for (let s = 0; s < 2; s++) { const inc = this.income(s); E[s] = this.ind[s] + 0.6 * this.man[s] + 4 * (inc[0] + 0.6 * inc[1]); }
+    f[1] = (E[0] - E[1]) / (Math.abs(E[0]) + Math.abs(E[1]) + 30);                  // 1: stockpile + income
+    let pc = 0, bc = 0; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable) { if (this.ctl[x][y] > 0) pc++; else bc++; }
+    f[2] = (pc - bc) / (pc + bc);                                                    // 2: land under control
+    for (const n of this.nodes) if (n.owner >= 0 && n.t !== NT.HQ) { const w = (n.t === NT.CITY ? 3 : n.t === NT.FACTORY ? 4 : 1.5) * (this.sup[n.owner][n.x][n.y] ? 1 : 0.5) * (1 + 0.15 * n.fort); N[n.owner] += w; }
+    f[3] = (N[0] - N[1]) / (N[0] + N[1] + 4);                                        // 3: cities, factories and depots
+    f[4] = (pr[1] - pr[0]) / (pr[0] + pr[1] + 8);                                    // 4: pressure on each HQ (positive = Red's HQ is under more pressure)
+    f[5] = (cut[1] - cut[0]) / (val[0] + val[1] + 10);                               // 5: cut-off (unsupplied) units
+    for (let k = 0; k < 2; k++) if (hq[k]) { let d = 24; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable && this.ctl[x][y] * (k === P ? 1 : -1) < 0) d = Math.min(d, cheb(x, y, hq[k].x, hq[k].y)); depth[k] = d; }
+    f[6] = (depth[0] - depth[1]) / (depth[0] + depth[1] + 4);                        // 6: how far the front is from each HQ (a deep cushion is good)
+    for (let s = 0; s < 2; s++) T[s] = this.tech[s][0] + this.tech[s][1] + this.tech[s][2];
+    f[7] = (T[0] - T[1]) / (T[0] + T[1] + 3);                                        // 7: research
+    return f;
+  }
+  evaluate() {
+    const f = this.evalFeatures(), w = EVAL_W, parts = f.map((v, i) => v * w[i]); let raw = parts.reduce((a, b) => a + b, 0);
+    if (this.winner >= 0) raw = this.winner === P ? 9 : -9;
+    return { raw, p: 1 / (1 + Math.exp(-raw)), f, parts };
+  }
 
   // ---- influence field / control / supply
   fieldL(px, py) {
@@ -3863,6 +3897,9 @@ const root = $('fl'), cv = $('flCanvas'), ctx = cv.getContext('2d'), mainEl = $(
 const panels = { start: $('flStart'), help: $('flHelp'), over: $('flOver'), warn: $('flWarn'), pass: $('flPass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 let g = null, bot = null, duo = false, diff = Math.min(2, Math.max(0, +store.get('fl.diff', 1) || 1)), pickDiff = diff, pickDuo = store.get('fl.duo', '0') === '1', pendingNew = null;
+let showEval = store.get('fl.eval', '0') === '1', evShown = 0, evCache = null, evAt = 0;
+const EV_NAMES = ['Army', 'Economy', 'Land', 'Cities', 'HQ pressure', 'Supply', 'Front depth', 'Research'];
+function evalNow() { const n = performance.now(); if (!g) return null; if (!evCache || n - evAt > 160 || evCache.g !== g) { evCache = Object.assign({ g }, g.evaluate()); evAt = n; } return evCache; }
 let ts = 24, ox = 0, oy = 0, dpr = 1, hx = -1, hy = -1, mode = 0, buildType = null, spawn = null, sel = null, selReach = null, showSupply = false;
 let terrainCv = null, terrainK = -1, dirty = true, logShown = 0, overT = 0;
 let botQ = null, botStarted = false, botWait = 0, pendA = null, pendD = null, resumeAfterHelp = null;
@@ -4314,6 +4351,17 @@ function draw() {
     else if (f.kind === 3) { const r = ts * (0.4 + 2.4 * k); ctx.globalAlpha = .6 * (1 - k); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
     else { const r = ts * (0.3 + 1.6 * k); ctx.globalAlpha = .78 * (1 - k); ctx.strokeStyle = f.c; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
   }
+  if (showEval) {                                                                      // chess-style evaluation bar: blue share grows from the bottom
+    const e = evalNow(), target = Math.max(-9, Math.min(9, e.raw)); evShown += (target - evShown) * 0.12;
+    const bx = ox + 8, by = oy + 46, bw = 16, bh = Math.max(60, H * ts - 62), pb = 1 / (1 + Math.exp(-evShown));
+    ctx.save(); rr(ctx, bx, by, bw, bh, 8); ctx.clip();
+    ctx.fillStyle = '#e04c42'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#4a8cf0'; ctx.fillRect(bx, by + bh * (1 - pb), bw, bh * pb);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(bx, by + bh * (1 - pb) - 1, bw, 2); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 8); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx - 3, by + bh / 2); ctx.lineTo(bx + 3, by + bh / 2); ctx.moveTo(bx + bw - 3, by + bh / 2); ctx.lineTo(bx + bw + 3, by + bh / 2); ctx.stroke();
+    const lead = e.raw >= 0, txt = (lead ? '+' : '-') + Math.abs(e.raw >= 9 || e.raw <= -9 ? 99 : e.raw).toFixed(1);
+    ctx.font = 'bold 11px ' + SANS_; ctx.textAlign = 'center'; outlined(txt, bx + bw / 2, lead ? by + bh - 5 : by + 14, lead ? '#cfe3ff' : '#ffd0cb'); ctx.textAlign = 'left';
+  }
   const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : mode === 3 ? 'FORTIFY: choose a gold-ringed city (Esc cancels)' : mode === 4 ? 'PARADROP: choose a blue tile behind enemy lines (Esc cancels)' : null;
   if (msg) {
     ctx.font = 'bold 13px ' + SANS_; ctx.textAlign = 'left'; const sw = ctx.measureText(msg).width;
@@ -4383,6 +4431,11 @@ function refresh() {
   setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, FORT_COST[0] + ' / ' + FORT_COST[1], g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level I / II: enemies need 1 / 2 extra rounds to take it</div>');
   fort.disabled = !(pt && fortOk); fort.classList.toggle('on', mode === 3);
   { const pr = g.paraReason(s), pb = $('flPara'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b>Paratroopers</b></span><span>' + chip(ICON_IND, PARA_COST[0], g.ind[s] < PARA_COST[0] ? 'lack' : 'ind') + chip(ICON_MAN, PARA_COST[1], g.man[s] < PARA_COST[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < PARA_ROUND ? 'Unlocks in round ' + PARA_ROUND : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.paraCd[s] + ' turn' + (g.paraCd[s] > 1 ? 's' : '') : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
+  { const eb = $('flEvalBox'); eb.style.display = showEval ? '' : 'none'; $('flEval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
+    if (showEval && g) {
+      const e = evalNow(), pct = Math.round(e.p * 100), en = k => duo ? (k === P ? 'Blue' : 'Red') : (k === P ? 'You' : 'Enemy'), who = e.raw >= 0 ? en(P) : en(B), adv = e.raw >= 9 || e.raw <= -9 ? 'decisive' : Math.abs(e.raw) < 0.25 ? 'even' : Math.abs(e.raw) < 0.8 ? 'slight edge' : Math.abs(e.raw) < 1.8 ? 'clear edge' : 'winning';
+      setHTML('flEvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : who + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + sideName(P) + ' ' + pct + '% / ' + sideName(B) + ' ' + (100 - pct) + '%</span></div><div class="evc">' + e.parts.map((v, i) => '<i class="' + (v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (v >= 0 ? sideName(P) : sideName(B)) + ' ahead">' + EV_NAMES[i] + ' ' + (v >= 0 ? '+' : '') + v.toFixed(1) + '</i>').join('') + '</div>');
+    } }
   $('flSound').textContent = soundOn ? 'Sound: on' : 'Sound: off';
   setHTMLEl($('flDepot'), '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, DEPOT_COST, g.ind[s] < DEPOT_COST ? 'lack' : 'ind') + '</span></div><div class="r2">Select a unit, then build a supply point under it</div>');
   $('flDepot').disabled = !(pt && sel && !sel.dead && sel.side === s && g.ind[s] >= DEPOT_COST && !sel.attacked && !g.nodeAt(sel.x, sel.y) && g.sup[s][sel.x][sel.y]);
@@ -4450,6 +4503,7 @@ for (const b of document.querySelectorAll('#flHelp .flTab')) b.addEventListener(
 $('flNew').addEventListener('click', () => openStart(true));
 $('flSupply').addEventListener('click', () => { showSupply = !showSupply; });
 $('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort); $('flPara').addEventListener('click', startPara);
+$('flEval').addEventListener('click', () => { showEval = !showEval; store.set('fl.eval', showEval ? '1' : '0'); });
 $('flSound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('flEnd').addEventListener('click', endPlayerTurn); $('flCancel').addEventListener('click', cancel);
 $('flOverNew').addEventListener('click', () => openStart(true)); $('flOverView').addEventListener('click', () => showPanel(null)); $('flOverMenu').addEventListener('click', () => exit());
@@ -4468,6 +4522,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); endPlayerTurn(); }
   else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot(); else if (e.code === 'KeyF') startFort(); else if (e.code === 'KeyP') startPara();
   else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
+  else if (e.code === 'KeyE') { showEval = !showEval; store.set('fl.eval', showEval ? '1' : '0'); }
   else if (/^Digit[1-4]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
 });
 
@@ -4500,7 +4555,7 @@ document.getElementById('cardFl').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETCRAFT  v1.1-pre3  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ *  COMETCRAFT  v1.1  -  the aliens hired you: gather dust, build comets, wreck the Earth
  * ===================================================================================== */
 const CR = (() => {
 'use strict';
@@ -4556,7 +4611,7 @@ for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + Math.PI / 6 + i * Math.PI
 for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; SLOTS.push({ x: SX + Math.cos(a) * 200, y: SY + Math.sin(a) * 135 }); }
 
 const root = $('cr'), cv = $('crCanvas'), g = cv.getContext('2d'), stage = $('crStage');
-let D = DIFF[store.get('cc.diff')] || DIFF.medium, unlocked = false;
+let D = DIFF[store.get('cc.diff')] || DIFF.medium;
 let state = 'title', active = false, raf = 0, last = 0, speed = 1, time = 0, dpr = 1, scale = 1;
 let dust = 0, cred = 0, earth = 0, earthMax = 1, core, structs = [], specks = [], rocks = [], enemies = [], ebul = [], pbul = [], fx = [], beams = [], scars = [], stars = [];
 let spAcc = 0, missionN = 0, missionT = 0, queue = [], banner = { t: 0, txt: '', col: '#fff' }, vac = false, px = -99, py = -99, vacPt = { x: 0, y: 0 }, vacLv = 1;
@@ -4792,6 +4847,11 @@ function drawStruct(s) {
     case 'shield': g.beginPath(); g.arc(0, 2, 9, Math.PI, 0); g.lineTo(9, 9); g.lineTo(-9, 9); g.closePath(); g.stroke(); break;
   }
   g.restore();
+  { const off = BT[s.t].k === 'm', bc = off ? '#ffd166' : '#6fc3ff';                // category badge: gold rocket = offense (damages Earth), blue shield = defense (fights Earth missions)
+    ring(x, y, 21.5, bc, .5);
+    g.save(); g.translate(x + 15, y - 15); g.fillStyle = '#0c1430'; g.strokeStyle = bc; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 6.5, 0, 7); g.fill(); g.stroke(); g.fillStyle = bc; g.beginPath();
+    if (off) { g.moveTo(0, -4.2); g.lineTo(3.4, 3.2); g.lineTo(-3.4, 3.2); } else { g.moveTo(-3.5, -3.5); g.lineTo(3.5, -3.5); g.lineTo(3.5, .5); g.lineTo(0, 4.2); g.lineTo(-3.5, .5); }
+    g.closePath(); g.fill(); g.restore(); }
   for (let i = 0; i < s.lv; i++) { g.fillStyle = c; g.fillRect(x - s.lv * 3 + i * 6, y + 20, 4, 3); }
   const mh = maxHp(s); if (s.hp < mh - .5) { g.fillStyle = '#300'; g.fillRect(x - 16, y - 25, 32, 4); g.fillStyle = s.hp / mh > .4 ? '#6f6' : '#f55'; g.fillRect(x - 16, y - 25, 32 * s.hp / mh, 4); }
 }
@@ -4855,7 +4915,7 @@ function draw() {
   g.globalAlpha = 1; g.textAlign = 'left';
   // pointer
   if (px > -50) { ring(px, py, vacR(), vac ? '#7fe0c0' : '#9db4e8', vac ? .9 : .4); if (vac) { g.fillStyle = 'rgba(127,224,192,.12)'; g.beginPath(); g.arc(px, py, vacR(), 0, 7); g.fill(); } }
-  if (hoverS >= 0 && structs[hoverS] && !menuFor) { const s = structs[hoverS], n = BT[s.t].n + '  Lv ' + s.lv; g.font = '700 12px -apple-system, system-ui, sans-serif'; const w = g.measureText(n).width + 14; g.fillStyle = 'rgba(8,14,36,.92)'; g.fillRect(s.x - w / 2, s.y - 48, w, 20); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(n, s.x, s.y - 34); g.textAlign = 'left'; }
+  if (hoverS >= 0 && structs[hoverS] && !menuFor) { const s = structs[hoverS], n = BT[s.t].n + '  Lv ' + s.lv + (BT[s.t].k === 'm' ? '  \u00b7 OFFENSE' : '  \u00b7 DEFENSE'); g.font = '700 12px -apple-system, system-ui, sans-serif'; const w = g.measureText(n).width + 14; g.fillStyle = 'rgba(8,14,36,.92)'; g.fillRect(s.x - w / 2, s.y - 48, w, 20); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(n, s.x, s.y - 34); g.textAlign = 'left'; }
   g.restore();
   hud();
 }
@@ -4878,14 +4938,20 @@ function hud() {
 
 // ------------------------------------------------------------------ ui
 const dockEls = {};
-function tile(cls, html, fn, title) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crT ' + cls; b.innerHTML = html; if (title) b.title = title; b.addEventListener('click', e => { e.stopPropagation(); fn(); refreshDock(); }); $('crDock').appendChild(b); return b; }
+function tile(cls, html, fn, title, par) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crT ' + cls; b.innerHTML = html; if (title) b.title = title; b.addEventListener('click', e => { e.stopPropagation(); fn(); refreshDock(); }); (par || $('crDock')).appendChild(b); return b; }
+function grp(label, cls) { const d = document.createElement('div'); d.className = 'crG ' + cls; d.innerHTML = '<div class="crGL">' + label + '</div><div class="crGR"></div>'; $('crDock').appendChild(d); return d.querySelector('.crGR'); }
 function buildDock() {
   const d = $('crDock'); d.innerHTML = '';
-  dockEls.c = tile('man', `Comet<small>C &middot; <span>${COMET.cost}</span> dust</small>`, () => manual(false), 'Assemble a comet by hand');
-  dockEls.a = tile('man', `Asteroid<small>V &middot; <span>${AST.cost}</span> dust</small>`, () => manual(true), 'Assemble an asteroid by hand');
-  ORDER.forEach((t, i) => { dockEls[t] = tile(BT[t].k === 'm' ? 'mach' : 'twr', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n); dockEls[t].style.setProperty('--c', BT[t].col); });
-  dockEls.st = tile('man', 'Stream<small>T <span>0</span>/3 &middot; <span>0</span>&cent;</small>', () => upStream(), 'Upgrade the dust stream: more specks, each worth more');
-  dockEls.sp = tile('ctl', 'Speed<small>F &middot; <span>1&times;</span></small>', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; });
+  let gp = grp('HAND &amp; DUST', 'hand');
+  dockEls.c = tile('man', `Comet<small>C &middot; <span>${COMET.cost}</span> dust</small>`, () => manual(false), 'Assemble a comet by hand', gp);
+  dockEls.a = tile('man', `Asteroid<small>V &middot; <span>${AST.cost}</span> dust</small>`, () => manual(true), 'Assemble an asteroid by hand', gp);
+  dockEls.st = tile('man', 'Stream<small>T <span>0</span>/3 &middot; <span>0</span>&cent;</small>', () => upStream(), 'Upgrade the dust stream: more specks, each worth more', gp);
+  gp = grp('OFFENSE &middot; damages Earth', 'off');
+  ORDER.forEach((t, i) => { if (BT[t].k !== 'm') return; dockEls[t] = tile('mach', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (offense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
+  gp = grp('DEFENSE &middot; stops Earth missions', 'def');
+  ORDER.forEach((t, i) => { if (BT[t].k !== 't') return; dockEls[t] = tile('twr', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (defense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
+  gp = grp('GAME', 'gm');
+  dockEls.sp = tile('ctl', 'Speed<small>F &middot; <span>1&times;</span></small>', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }, '', gp);
 }
 function refreshDock() {
   dockEls.c.classList.toggle('off', dust < COMET.cost || cdC > 0); dockEls.a.classList.toggle('off', dust < AST.cost || cdA > 0);
@@ -4893,7 +4959,7 @@ function refreshDock() {
   dockEls.sp.querySelector('span').innerHTML = speed + '&times;';
   { const sp = dockEls.st.querySelectorAll('span'); sp[0].textContent = streamT; sp[1].textContent = streamT < 3 ? streamCost() : 'MAX'; dockEls.st.classList.toggle('off', streamT >= 3 || cred < streamCost()); }
 }
-function showPanel(w) { for (const p of ['Lock', 'Start', 'Over', 'Pause', 'Warn']) $('cr' + p).classList.toggle('show', w === p); }
+function showPanel(w) { for (const p of ['Start', 'Over', 'Pause', 'Warn']) $('cr' + p).classList.toggle('show', w === p); }
 function closeMenu() { menuFor = null; $('crMenu').classList.remove('show'); }
 function fmt1(v) { return (Math.round(v * 10) / 10).toString(); }
 function describe(s) {
@@ -4929,7 +4995,7 @@ function renderMenu() {
     add(vacLv >= MAXLV ? 'Vacuum maxed' : `Bigger vacuum (Lv ${vacLv + 1}) <span>${vacCost()}&cent;</span>`, upVac, '', vacLv >= MAXLV || cred < vacCost());
     add(core.hp >= core.max - .5 ? 'Station intact' : `Repair station <span>${repCost()}&cent;</span>`, repCore, '', core.hp >= core.max - .5 || cred < repCost());
   } else {
-    head.innerHTML = `<b>${BT[s.t].n}</b><span>Lv ${s.lv}</span>`; note.textContent = describe(s); m.append(head, note);
+    head.innerHTML = `<b>${BT[s.t].n}</b><span>Lv ${s.lv}</span>`; note.textContent = (BT[s.t].k === 'm' ? 'OFFENSE (helps damage Earth). ' : 'DEFENSE (fights Earth missions). ') + describe(s); m.append(head, note);
     const ns = s.lv < MAXLV ? describe({ t: s.t, lv: s.lv + 1 }) : '';
     add(s.lv >= MAXLV ? 'Max level' : `Upgrade to Lv ${s.lv + 1} <span>${upCost(s)}&cent;</span>`, () => upgrade(s), '', s.lv >= MAXLV || cred < upCost(s));
     if (ns) { const n2 = document.createElement('div'); n2.className = 'mn nx'; n2.textContent = 'Next: ' + ns; m.appendChild(n2); }
@@ -4973,7 +5039,7 @@ function openStart() { refreshPick(); showPanel('Start'); root.classList.remove(
 function refreshPick() { const sv = loadSave(); $('crContinue').style.display = sv ? '' : 'none'; $('crPlay').classList.toggle('primary', !sv); $('crSaveInfo').textContent = sv ? 'Saved contract: ' + DIFF[sv.dk].name + ' \u00b7 ' + fmtT(sv.time) + ' \u00b7 mission ' + (sv.missionN + 1) + ' \u00b7 Earth ' + Math.max(0, Math.round(sv.earth / sv.earthMax * 100)) + '%' : ''; for (const b of document.querySelectorAll('.crDiff')) b.classList.toggle('on', b.dataset.diff === D.key); $('crDiffDesc').textContent = D.desc; const t = parseFloat(store.get('cc.best.' + D.key) || '0'); $('crBest').textContent = t ? 'Fastest Earth destruction on ' + D.name + ': ' + fmtT(t) : 'No Earth destroyed on ' + D.name + ' yet.'; }
 function open() {
   active = true; state = 'title'; root.classList.remove('playing'); resize(); speed = 1;
-  if (!unlocked) { $('crPass').value = ''; $('crErr').textContent = ''; showPanel('Lock'); setTimeout(() => { try { $('crPass').focus(); } catch (e) { /* ignore */ } }, 50); } else openStart();
+  openStart();
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 function exit() {
@@ -4981,7 +5047,6 @@ function exit() {
   document.body.classList.remove('cc'); document.body.classList.add('home');
   try { $('cardMore').focus(); } catch (e) { /* ignore */ }
 }
-function tryPass() { if ($('crPass').value === 'banana314') { unlocked = true; $('crErr').textContent = ''; openStart(); } else { $('crErr').textContent = 'Wrong password.'; $('crPass').select(); } }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   scale = Math.min(w / W, h / H); dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -5011,7 +5076,6 @@ for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => {
 cv.addEventListener('pointerleave', () => { vac = false; px = py = -99; hoverS = -1; });
 window.addEventListener('keydown', e => {
   if (!active) return;
-  if ($('crLock').classList.contains('show')) { if (e.key === 'Enter') tryPass(); else if (e.code === 'Escape') exit(); return; }
   if ($('crWarn').classList.contains('show')) { if (e.code === 'Escape') showPanel('Start'); return; }
   if (e.code === 'Escape') { if (placing || menuFor) { placing = null; closeMenu(); } else if (state === 'play') pause(); else exit(); return; }
   if (state === 'pause') { if (e.code === 'KeyP') resume(); return; }
@@ -5036,15 +5100,14 @@ $('crExitBtn').addEventListener('click', e => { e.stopPropagation(); exit(); });
 $('crPauseBtn').addEventListener('click', e => { e.stopPropagation(); pause(); });
 window.addEventListener('pagehide', () => { if (active) saveNow(); });
 $('crResume').addEventListener('click', resume);
-$('crGo').addEventListener('click', tryPass);
-for (const id of ['crLockBack', 'crStartMenu', 'crPauseMenu', 'crOverMenu']) $(id).addEventListener('click', e => { e.stopPropagation(); exit(); });
+for (const id of ['crStartMenu', 'crPauseMenu', 'crOverMenu']) $(id).addEventListener('click', e => { e.stopPropagation(); exit(); });
 reset(D.key);
 buildDock();
 
 const api = {
-  open, exit, start, step, state: () => ({ state, t: time, dust, cred, earth, earthMax, core: core && core.hp, mission: missionN, enemies: enemies.length, specks: specks.length, rocks: rocks.length, stats, unlocked, mul: mulNow(), vacLv, stream: streamT }),
+  open, exit, start, step, state: () => ({ state, t: time, dust, cred, earth, earthMax, core: core && core.hp, mission: missionN, enemies: enemies.length, specks: specks.length, rocks: rocks.length, stats, mul: mulNow(), vacLv, stream: streamT }),
   serialize, restore, saveNow, loadSave, continueRun, upStream, begin, build, upgrade, manual, sell, structs: () => structs, collectAll() { for (const s of specks) collect(s); specks = specks.filter(s => !s.dead); }, setCred(v) { cred = v; }, setDust(v) { dust = v; },
-  collectFrac(f) { for (const s of specks) if (Math.random() < f) collect(s); specks = specks.filter(s => !s.dead); }, upCost, repCore, tryPass, unlock() { unlocked = true; }, upVac, repCore, D: () => D, ST, BT, ORDER, enemiesList: () => enemies, startMission, pause, resume, canBuild
+  collectFrac(f) { for (const s of specks) if (Math.random() < f) collect(s); specks = specks.filter(s => !s.dead); }, upCost, repCore, upVac, repCore, D: () => D, ST, BT, ORDER, enemiesList: () => enemies, startMission, pause, resume, canBuild
 };
 return api;
 })();
