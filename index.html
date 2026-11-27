@@ -100,6 +100,26 @@
   .card.play.invaders:hover, .card.play.invaders:focus-visible { box-shadow: 0 0 40px rgba(245,181,58,.52); }
   .card.play:hover, .card.play:focus-visible { transform: translateY(-4px) scale(1.02); box-shadow: 0 0 40px rgba(255,90,50,.5); outline: none; }
   .card.play:active { transform: scale(.98); }
+  .card.play.more { border-color: #8d97ad; background: linear-gradient(160deg, rgba(160,170,190,.26), rgba(70,76,92,.34) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 24px rgba(160,170,190,.18); }
+  .card.play.more .tag { background: #6b7488; }
+  .card.play.more:hover, .card.play.more:focus-visible { box-shadow: 0 0 40px rgba(180,190,210,.4); }
+  #moreList { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2,4,12,.72); }
+  body.home #moreList.open { display: flex; }
+  .mlBox { width: min(100%, 520px); max-height: 90vh; overflow: auto; border-radius: 14px; border: 2px solid rgba(160,170,190,.45); background: radial-gradient(ellipse at 50% 0%, rgba(30,44,96,.95), rgba(6,9,24,.97) 75%); padding: 14px; box-sizing: border-box; }
+  .mlHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #cfd8f2; }
+  .mlX { background: none; border: 0; color: #cfd8f2; font-size: 28px; line-height: 1; cursor: pointer; padding: 0 6px; }
+  .mlRow { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; text-align: left; color: #fff; font: inherit; border-radius: 10px; border: 2px solid #ff6a3c; background: linear-gradient(90deg, rgba(255,90,50,.26), rgba(10,10,30,.4)); -webkit-appearance: none; appearance: none; }
+  button.mlRow { cursor: pointer; }
+  button.mlRow:hover, button.mlRow:focus-visible { box-shadow: 0 0 22px rgba(255,90,50,.5); outline: none; }
+  .mlRow.dev { border: 2px dashed #f5b53a; background: linear-gradient(90deg, rgba(247,180,50,.26), rgba(10,10,30,.4)); color: #fff; }
+  button.mlRow.dev:hover, button.mlRow.dev:focus-visible { box-shadow: 0 0 22px rgba(245,181,58,.5); outline: none; }
+  .mlRow.dev .mlTag { background: #e39b12; }
+  .mlIco { font-size: 22px; display: flex; flex: none; }
+  .mlTxt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .mlTxt b { font-size: 16px; letter-spacing: .04em; }
+  .mlTxt i { font-style: normal; font-size: 12px; color: #b8c6ea; }
+  .mlTag { font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 3px 9px; border-radius: 99px; background: #6b7488; color: #fff; }
+  .mlTag.solo { background: #ff6a3c; }
   #ver { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); font-size: 11px; color: rgba(255,255,255,.55); letter-spacing: .05em; z-index: 30; pointer-events: none; }
   body:not(.home) #ver { display: none; }
 
@@ -108,7 +128,7 @@
   #rc { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
   #rc .ccPanel { z-index: 3; background: radial-gradient(ellipse at 50% 0%, rgba(24,44,100,.82), rgba(5,8,22,.9) 70%); }
   #rc .ccPanel.show { pointer-events: auto; }
-  body.home #rc, body.si #rc, body.geo #rc, body.fl #rc { display: none; }
+  body.home #rc, body.si #rc, body.geo #rc, body.fl #rc, body.cc #rc { display: none; }
   .rcTouch { display: none; } body.touch .rcTouch { display: block; } body.touch .rcDesk { display: none; }
   #rcOver h2 { background: linear-gradient(180deg, #fff, #ff9a9a 60%, #e5484d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
@@ -185,6 +205,40 @@
   #siMenu button.on { background: #1f6fe0; border-color: #7cc4ff; }
   #siMenu > button { display: block; width: 100%; margin-top: 5px; text-align: left; }
   #siMoney { cursor: default; font-size: clamp(12px, 2.4vmin, 18px); color: #ffe27a; min-width: clamp(58px, 11vmin, 100px); }
+
+  /* ---------- CometCraft ---------- */
+  #cr { display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column; color: #fff; touch-action: none; background: radial-gradient(ellipse at 50% 0%, #3b2a10, #050816 70%); }
+  body.cc #cr { display: flex; }
+  body.cc #wrap, body.cc #touch, body.cc #btnHome { display: none !important; }
+  #crTop { display: none; justify-content: space-between; align-items: center; padding: calc(1vmin + env(safe-area-inset-top)) calc(2vmin + env(safe-area-inset-right)) .4vmin calc(2vmin + env(safe-area-inset-left)); }
+  #cr.playing #crTop { display: flex; }
+  .crBtn { font: 800 clamp(12px, 2.1vmin, 16px) -apple-system, system-ui, sans-serif; letter-spacing: .08em; color: #fff; padding: 1.1vmin 2.2vmin; border-radius: 99px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.5); touch-action: manipulation; cursor: pointer; }
+  #crStage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #crCanvas { display: block; touch-action: none; background: #04060f; border-radius: 6px; box-shadow: 0 0 40px rgba(245,181,58,.2); cursor: none; -webkit-user-select: none; user-select: none; }
+  #cr .ccPanel { z-index: 6; }
+  #crDock { display: none; flex-wrap: wrap; gap: .6vmin; justify-content: center; padding: .8vmin 1vmin calc(.8vmin + env(safe-area-inset-bottom)); }
+  #cr.playing #crDock { display: flex; }
+  .crT { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(54px, 7.4vmin, 84px); padding: .6vmin .9vmin; border-radius: 12px; border: 2px solid var(--c, rgba(255,255,255,.3));
+    background: rgba(8,14,36,.86); color: #fff; font: 700 clamp(10px, 1.8vmin, 13px) -apple-system, system-ui, sans-serif; line-height: 1.15; touch-action: manipulation; cursor: pointer; }
+  .crT small { font-size: .82em; color: #8fa5d8; font-weight: 600; } .crT span { color: #ffe27a; font-weight: 800; }
+  .crT.man { --c: #cdd6e6; } .crT.ctl { --c: rgba(255,255,255,.3); }
+  .crT.off { opacity: .45; } .crT.on { background: rgba(150,100,15,.8); border-color: #ffd98a; }
+  #cr .ccBtn.primary { background: linear-gradient(180deg, #f7b432, #c77d0a); border-color: #ffd98a; box-shadow: 0 0 22px rgba(245,181,58,.4); }
+  #cr .ccPanel input[type=password]:focus { border-color: #f5b53a; }
+  #cr .ccSpin { border-top-color: #f5b53a; }
+  #crMenu { display: none; position: absolute; z-index: 7; width: 220px; padding: 8px; border-radius: 12px; background: rgba(8,14,36,.97); border: 2px solid rgba(255,255,255,.35); box-shadow: 0 8px 30px rgba(0,0,0,.6); font: 700 13px -apple-system, system-ui, sans-serif; color: #fff; touch-action: manipulation; }
+  #crMenu.show { display: block; }
+  #crMenu .mh { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; } #crMenu .mh span { color: #ffe27a; }
+  #crMenu .mn { color: #a9bbe6; font-size: 11px; font-weight: 500; margin-bottom: 6px; } #crMenu .mn.nx { color: #7fe0c0; }
+  #crMenu button { display: flex; justify-content: space-between; width: 100%; margin-top: 5px; text-align: left; font: 700 12px -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.28); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  #crMenu button:hover { background: rgba(255,255,255,.22); } #crMenu button span { color: #ffe27a; } #crMenu button.dis { opacity: .45; } #crMenu button.sell { border-color: #ff9a9a; }
+  .crDiffRow { display: flex; gap: 1vmin; flex-wrap: wrap; justify-content: center; }
+  .crDiff { font: 700 clamp(12px, 2.1vmin, 16px) -apple-system, system-ui, sans-serif; letter-spacing: .05em; color: #cdd8f5; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.28); border-radius: 99px; padding: 1.2vmin 2.4vmin; cursor: pointer; touch-action: manipulation; }
+  .crDiff.on { background: #e39b12; color: #fff; border-color: #ffd98a; } .crDiff.ev.on { background: linear-gradient(180deg, #b3262c, #5b1a6b); border-color: #ff9a9a; }
+  #crOverTitle.win { background: linear-gradient(180deg, #fff, #ffe27a 60%, #ff9f45); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #crOverTitle.lose { background: linear-gradient(180deg, #fff, #ff9a9a 60%, #e5484d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #cr .ccPanel h2 { background: linear-gradient(180deg, #fff 20%, #ffd98a 60%, #f0a020 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #cr .tips { text-align: left; font-size: clamp(11px, 1.9vmin, 14px); color: #a9bbe6; max-width: 560px; line-height: 1.45; }
 
   /* ---------- CometGuessr ---------- */
   #geo { display: none; position: fixed; inset: 0; z-index: 10; background: #050816; color: #fff; overflow: hidden; --crop: 150px; }
@@ -306,12 +360,6 @@
   </h1>
   <div class="sub">Pick a game</div>
   <div class="cards">
-    <button class="card play" id="cardRay" type="button">
-      <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg></span>
-      <span class="tag">SOLO</span>
-      <span class="name">Raycast Arena</span>
-      <span class="desc">First-person shooter. Survive endless waves.</span>
-    </button>
     <button class="card play invaders" id="cardInvaders" type="button">
       <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22.5a15 15 0 0 1 22 0"/><circle cx="17" cy="6" r="2.6" fill="currentColor"/><path d="M15.2 8 8 15.5M17.4 8.8 12.5 16M14.4 6 6.5 9"/></svg></span>
       <span class="tag">SOLO</span>
@@ -330,9 +378,76 @@
       <span class="name">Frontline</span>
       <span class="desc">Turn-based strategy. Push the line, cut their supply.</span>
     </button>
+    <button class="card play more" id="cardMore" type="button">
+      <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+      <span class="name">More Games</span>
+      <span class="desc">Raycast Arena, CometCraft and more.</span>
+    </button>
   </div>
 </div>
-<div id="ver">v1.0.1</div>
+<div id="moreList" role="dialog" aria-label="More games">
+  <div class="mlBox">
+    <div class="mlHead"><span>More Games</span><button type="button" id="mlClose" class="mlX" aria-label="Close">&times;</button></div>
+    <button type="button" class="mlRow" id="cardRay">
+      <span class="mlIco"><svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg></span>
+      <span class="mlTxt"><b>Raycast Arena</b><i>First-person shooter. Survive endless waves.</i></span>
+      <span class="mlTag solo">SOLO</span>
+    </button>
+    <button type="button" class="mlRow dev" id="cardCraft">
+      <span class="mlIco"><svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="14" r="6.2" stroke-dasharray="2.6 1.7" stroke-width="2.6"/><circle cx="9" cy="14" r="3.4"/><circle cx="9" cy="14" r="1" fill="currentColor"/><path d="M13.5 9.5 21 2.5M15.6 12.2 22 7M12.2 6.8 17 1.5" opacity=".8"/><circle cx="14.3" cy="8.8" r="1.5" fill="currentColor"/></svg></span>
+      <span class="mlTxt"><b>CometCraft</b><i>Build comets for the aliens. Under development.</i></span>
+      <span class="mlTag">DEV</span>
+    </button>
+  </div>
+</div>
+v1.1-pre3</div>
+<div id="cr">
+  <div id="crTop"><button id="crExitBtn" class="crBtn" type="button">SAVE &amp; EXIT</button><button id="crPauseBtn" class="crBtn" type="button">&#10074;&#10074; PAUSE</button></div>
+  <div id="crStage">
+    <canvas id="crCanvas"></canvas>
+    <div id="crMenu"></div>
+  </div>
+  <div id="crDock"></div>
+
+  <div id="crLock" class="ccPanel">
+    <h2>CometCraft</h2>
+    <p>Under development. Enter the developer password to play.</p>
+    <input id="crPass" type="password" placeholder="Password" autocomplete="off">
+    <div id="crErr" class="ccErr"></div>
+    <div class="ccRow"><button id="crGo" class="ccBtn primary" type="button">Enter</button><button id="crLockBack" class="ccBtn" type="button">Back</button></div>
+    <div class="ccver">v1.1-pre3</div>
+  </div>
+  <div id="crStart" class="ccPanel">
+    <h2>CometCraft</h2>
+    <p>The aliens have hired you to wipe out the Earth. Gather drifting dust, assemble it into comets and asteroids, and fire them at the planet. Earth will send strike missions to stop you: defend your station, or your operations are halted.</p>
+    <div class="crDiffRow">
+      <button class="crDiff" data-diff="easy" type="button">Easy</button><button class="crDiff" data-diff="medium" type="button">Medium</button><button class="crDiff" data-diff="hard" type="button">Difficult</button><button class="crDiff ev" data-diff="astro" type="button">Astronomical</button>
+    </div>
+    <p id="crDiffDesc"></p>
+    <div class="tips"><b>Collect</b> &nbsp;press and drag over drifting dust to vacuum it up (click the station to upgrade the vacuum).<br><b>Assemble</b> &nbsp;spend dust on a Comet (C / Space) or Asteroid (V), or build Assemblers and Foundries to do it for you.<br><b>Earn</b> &nbsp;every point of damage to Earth pays credits. Spend them on machines (Drones, Harvesters, Drivers) and combat towers (1-0, then click a slot).<br><b>Manage</b> &nbsp;click any built structure to upgrade or sell it. Earth heals itself, so keep up the pressure.</div>
+    <p id="crBest" style="font-size:12px;opacity:.75"></p>
+    <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
+    <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
+    <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
+    <div class="ccver">v1.1-pre3</div>
+  </div>
+  <div id="crWarn" class="ccPanel">
+    <h2>Erase saved contract?</h2>
+    <p id="crWarnMsg"></p>
+    <div class="ccRow"><button id="crWarnGo" class="ccBtn danger" type="button">Erase save &amp; start</button><button id="crWarnNo" class="ccBtn" type="button">Cancel</button></div>
+  </div>
+  <div id="crPause" class="ccPanel">
+    <h2>Paused</h2>
+    <div class="ccRow"><button id="crResume" class="ccBtn primary" type="button">Resume</button><button id="crPauseMenu" class="ccBtn" type="button">Save &amp; exit</button></div>
+  </div>
+  <div id="crOver" class="ccPanel">
+    <h2 id="crOverTitle">Earth destroyed</h2>
+    <p id="crOverMsg"></p>
+    <p id="crOverStats"></p>
+    <div class="ccRow"><button id="crAgain" class="ccBtn primary" type="button">Play again</button><button id="crOverMenu" class="ccBtn" type="button">Menu</button></div>
+  </div>
+</div>
+<div id="ver">v1.1-pre3</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -342,7 +457,7 @@
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -357,7 +472,7 @@
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
 </div>
 <div id="si">
@@ -379,7 +494,7 @@
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -394,7 +509,7 @@
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
 </div>
 <div id="geo">
@@ -417,7 +532,7 @@
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.0.1 &middot; needs an internet connection</div>
+    <div class="ccver">v1.1-pre3 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -425,7 +540,7 @@
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
 </div>
 <div id="fl">
@@ -440,7 +555,7 @@
     <div id="flHint"></div>
     <div id="flTerr" class="flBox">&nbsp;</div>
     <div class="flH">Recruit (next to your HQ / supplied cities)</div><div id="flRec" class="flGrp"></div>
-    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button><button id="flFort" class="flBtn two" type="button"></button></div>
+    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button><button id="flFort" class="flBtn two" type="button"></button><button id="flPara" class="flBtn two" type="button"></button></div>
     <div class="flH">Research</div><div id="flTech" class="flGrp"></div>
     <div class="flH">Selected unit</div><div id="flInfo" class="flBox"></div>
     <button id="flEnd" class="ccBtn primary flEnd" type="button">End turn &middot; Space</button>
@@ -457,7 +572,7 @@
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -530,6 +645,9 @@
         <p>Press <b>F</b> (Orders &rarr; Fortify city) and tap one of your cities with a <b>gold ring</b>. <b>Level I</b> costs 15 industry and <b>level II</b> costs 25. A city can only be fortified while it is <b>on your side of the frontline</b>, with no enemy inside it, so do it before the enemy arrives. A gold badge (I or II) shows the level.</p>
         <p>An enemy unit that walks into a fortified city does not capture it at once. The city becomes <b>CONTESTED</b>: its border flashes in both sides' colours, the nearby <b>frontline glows orange</b> and a counter shows the rounds left. A level I city falls <b>1 extra round</b> after the enemy arrives, a level II city <b>2 extra rounds</b>.</p>
         <p>The attacker's unit must stay alive and stay inside for the whole time. Kill it, push it out (it retreats when badly beaten) or bomb it to break the attack and the fortification holds. A city that does fall loses its fortification, and the capturing unit still pays the capture HP cost. A contested city gives its owner no supply or income while the enemy is inside.</p>
+        <h4>Paratroopers</h4>
+        <p>From <b>round 6</b> you can drop a squad behind the enemy lines. Press <b>P</b> (Orders &rarr; Paratroopers), then tap a <b>light-blue tile</b>: it has to be deep in enemy-held ground, not next to an enemy unit and not on a city, factory or depot. It costs <b>22 industry and 10 manpower</b>, the squad lands as infantry with <b>80 HP</b>, and the ability needs <b>6 turns</b> to rearm.</p>
+        <p>The squad cannot act on the turn it lands, and since it sits on enemy ground it is <b>cut off</b> and loses health every turn. Use it to snatch an undefended city or factory next turn (which also restores supply around it) or to disrupt reinforcements. A lone squad next to the enemy army will not last long. Medium and Hard enemies use paratroopers too, so keep a few units back to guard your cities. On <b>Easy</b> the enemy does not use them, and you cannot drop within 6 tiles of the Easy enemy's HQ.</p>
         <h4>Supply and encirclement</h4>
         <p>Supply flows out of your HQ, cities and depots along ground <b>you control</b> (blue). Enemy units and the tiles next to them block it. Press <b>S</b> to see the supply overlay.</p>
         <p>A unit with no supply route is <b>CUT OFF</b> (red !). Every turn it loses HP, moves 1 less, fights at -30%, defends at -25% and can neither heal nor dig in. Structures that are cut off give you no income.</p>
@@ -552,7 +670,7 @@
         <li>On Hard, the bot hunts encirclements. Protect your supply lines and your HQ.</li></ul>
         <h4>Controls</h4>
         <table class="flTbl"><tr><th>Action</th><th>Mouse / keyboard</th><th>Touch</th></tr>
-        <tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
+        <tr><td>Paratroopers (round 6+)</td><td>P</td><td>Orders &rarr; Paratroopers</td></tr><tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
         <tr><td>End turn</td><td>Space or Enter</td><td>End turn button</td></tr><tr><td>Recruit</td><td>1 2 3 4</td><td>Recruit buttons</td></tr>
         <tr><td>Airstrike / depot / fortify</td><td>A / D / F</td><td>Order buttons</td></tr><tr><td>Sound on / off</td><td>M</td><td>Sound button</td></tr><tr><td>Supply overlay</td><td>S</td><td>Supply button</td></tr></table>
         <h4>Saving</h4><p>The game saves at the start of every turn. <b>Save &amp; Exit</b> (top of the sidebar) leaves the game; choose <b>Continue</b> on the start screen to resume from the start of that turn. Starting a new game erases the saved one.</p>
@@ -564,7 +682,7 @@
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.0.1</div>
+    <div class="ccver">v1.1-pre3</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -577,7 +695,7 @@
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.0.1  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.1-pre3  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -1536,7 +1654,7 @@ function goHome() {
   ptrs.clear(); joyBase.style.display = joyKnob.style.display = 'none'; btnFire.classList.remove('down');
   for (const k in keys) keys[k] = false;
   inHome = true; document.body.classList.add('home'); syncBody();
-  document.getElementById('cardRay').focus();
+  document.getElementById('cardMore').focus();
 }
 
 function activate() {
@@ -1679,7 +1797,13 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-document.getElementById('cardRay').addEventListener('click', showGame);
+const mlEl = document.getElementById('moreList');
+const mlOpen = o => { mlEl.classList.toggle('open', o); try { (o ? document.getElementById('cardRay') : document.getElementById('cardMore')).focus(); } catch (e) { /* ignore */ } };
+document.getElementById('cardMore').addEventListener('click', () => mlOpen(true));
+document.getElementById('mlClose').addEventListener('click', () => mlOpen(false));
+mlEl.addEventListener('click', e => { if (e.target === mlEl) mlOpen(false); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && mlEl.classList.contains('open')) { e.preventDefault(); e.stopImmediatePropagation(); mlOpen(false); } }, true);
+document.getElementById('cardRay').addEventListener('click', () => { mlEl.classList.remove('open'); showGame(); });
 for (const id of ['rcPlay', 'rcResume', 'rcAgain']) document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); activate(); });
 document.getElementById('rcContinue').addEventListener('click', e => { e.stopPropagation(); initAudio(); continueRay(); });
 document.getElementById('rcWarnGo').addEventListener('click', e => { e.stopPropagation(); clearRaySave(); initAudio(); startGame(); });
@@ -1688,7 +1812,7 @@ window.addEventListener('pagehide', () => { if (state === ST_PLAY) saveRay(); })
 for (const id of ['rcStartMenu', 'rcPauseMenu', 'rcOverMenu']) document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); goHome(); });
 reset();
 syncBody();
-document.getElementById('cardRay').focus();
+document.getElementById('cardInvaders').focus();
 requestAnimationFrame(frame);
 </script>
 <script>
@@ -2759,7 +2883,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.0.1  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.1-pre3  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3035,7 +3159,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.0.1  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.1-pre3  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3047,6 +3171,7 @@ const FL = (() => {
 const W = 46, H = 30, RES = 3, P = 0, B = 1, BIG = 1 << 28;
 const AIR_COST = 15, DEPOT_COST = 12;
 const AIR_DMG = 34, AIR_SPLASH1 = 14, AIR_SPLASH2 = 7;           // airstrike: centre / adjacent tiles / two tiles away
+const PARA_COST = [22, 10], PARA_ROUND = 6, PARA_HP = 80, PARA_CD = 6, PARA_DEPTH = 1.0, PARA_EASY_HQ = 6;   // paratroopers: industry / manpower, first usable in round 6, landing HP, cooldown (turns), how far behind the front (control strength) a drop must be
 const FORT_COST = [15, 25];                                      // industry to raise a city to fortification level 1 / 2 (each level delays an enemy capture by one round)
 const DIFF = ['Easy', 'Medium', 'Hard'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
@@ -3102,7 +3227,7 @@ class Game {
     this.diff = diff; this.duo = !!duo;
     this.ter = grid2(TERR.PLAIN); this.grid = grid2(null);
     this.units = []; this.ghosts = []; this.nodes = [];
-    this.ind = [0, 0]; this.man = [0, 0]; this.airCd = [0, 0]; this.tech = [[0, 0, 0], [0, 0, 0]]; this.incMul = [1, 1];
+    this.ind = [0, 0]; this.man = [0, 0]; this.airCd = [0, 0]; this.paraCd = [0, 0]; this.tech = [[0, 0, 0], [0, 0, 0]]; this.incMul = [1, 1];
     this.ctl = Array.from({ length: W }, () => new Float64Array(H));
     this.sup = [0, 1].map(() => Array.from({ length: W }, () => new Uint8Array(H)));
     this.wx = WX.CLEAR; this.round = 1; this.turn = P; this.winner = -1; this.endReason = '';
@@ -3119,7 +3244,7 @@ class Game {
   serialize() {
     return {
       v: 1, diff: this.diff, duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
-      ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(),
+      ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy })), logs: this.logs.slice(-40),
     };
@@ -3127,7 +3252,7 @@ class Game {
   load(sv) {
     this.round = sv.round; this.turn = sv.turn; this.winner = sv.winner; this.endReason = sv.endReason || ''; this.wx = WX[sv.wx] || WX.CLEAR;
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) this.ter[x][y] = TERR_BY_ID[sv.ter[x][y]] || TERR.PLAIN;
-    this.ind = sv.ind.slice(); this.man = sv.man.slice(); this.airCd = sv.airCd.slice(); this.tech = sv.tech.map(a => a.slice()); this.incMul = sv.incMul.slice();
+    this.ind = sv.ind.slice(); this.man = sv.man.slice(); this.airCd = sv.airCd.slice(); this.paraCd = (sv.paraCd || [0, 0]).slice(); this.tech = sv.tech.map(a => a.slice()); this.incMul = sv.incMul.slice();
     for (const o of sv.units) { const u = new Unit(UTYPES[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
     for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; this.nodes.push(nd); }
     this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
@@ -3446,6 +3571,31 @@ class Game {
     const u = new Unit(t, s, x, y); u.fresh = true; u.attacked = true; u.mp = 0;
     this.addUnit(u, 0); this.recompute(); this.fire('recruit', s); return true;
   }
+  // ---- paratroopers: land an infantry squad on enemy-held ground (usable from round 6)
+  paraReason(s) {
+    if (this.round < PARA_ROUND) return 'Paratroopers unlock in round ' + PARA_ROUND + '.';
+    if (this.paraCd[s] > 0) return 'Paratroopers are rearming (' + this.paraCd[s] + ' turn' + (this.paraCd[s] > 1 ? 's' : '') + ').';
+    if (this.ind[s] < PARA_COST[0] || this.man[s] < PARA_COST[1]) return 'A paradrop needs ' + PARA_COST[0] + ' industry and ' + PARA_COST[1] + ' manpower.';
+    return '';
+  }
+  paraTiles(s) {
+    const r = grid2(false), sg = s === P ? 1 : -1;
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
+      if (this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && this.ctl[x][y] * sg <= -PARA_DEPTH && !this.zoc(x, y, s)) r[x][y] = true;
+    if (!this.duo && this.diff === 0 && s === P) {                                  // Easy: the enemy HQ cannot be sniped by a paradrop
+      const hq = this.nodes.find(n => n.t === NT.HQ && n.owner === B);
+      if (hq) for (let x = Math.max(0, hq.x - PARA_EASY_HQ); x <= Math.min(W - 1, hq.x + PARA_EASY_HQ); x++) for (let y = Math.max(0, hq.y - PARA_EASY_HQ); y <= Math.min(H - 1, hq.y + PARA_EASY_HQ); y++) r[x][y] = false;
+    }
+    return r;
+  }
+  paradrop(s, x, y) {
+    if (this.winner >= 0 || this.paraReason(s) || !inb(x, y) || !this.paraTiles(s)[x][y]) return false;
+    this.ind[s] -= PARA_COST[0]; this.man[s] -= PARA_COST[1]; this.paraCd[s] = PARA_CD;
+    const u = new Unit(UT.INF, s, x, y); u.hp = u.vhp = PARA_HP; u.fresh = true; u.attacked = true; u.mp = 0;
+    this.addUnit(u, 0);
+    this.say(this.pn(s) + ' paratroopers land behind the lines.'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#8fd0ff', 30); this.addFx(0, x + .5, y + .1, 0, 0, 'PARADROP', '#8fd0ff', 55);
+    this.fire('para', u); this.recompute(); return true;
+  }
   buildDepot(u) {
     if (u.attacked || u.fresh || this.ind[u.side] < DEPOT_COST || this.nodeAt(u.x, u.y) || !this.sup[u.side][u.x][u.y]) return false;
     let d = 0; for (const n of this.nodes) if (n.t === NT.DEPOT && n.owner === u.side) d++;
@@ -3486,6 +3636,7 @@ class Game {
       u.mp = Math.max(1, u.t.mp - this.wx.pen(u.t)) - (su ? 0 : 1); u.mp = Math.max(1, u.mp);
     }
     if (this.airCd[s] > 0) this.airCd[s]--;
+    if (this.paraCd[s] > 0) this.paraCd[s]--;
     if (cutOff) this.fire('cutoff', s);
     this.recompute(); this.checkElim();
   }
@@ -3556,6 +3707,7 @@ class Bot {
       if (bx < 0) break;
       g.build(me, t, bx, by);
     }
+    if (lvl >= 1) this.para();
     if (lvl >= 1 && g.airCd[me] === 0 && g.ind[me] >= AIR_COST + (lvl === 2 ? 0 : 8)) {
       let best = null, bs = lvl === 2 ? 16 : 24;
       for (const f of this.foes()) {
@@ -3566,6 +3718,27 @@ class Bot {
       }
       if (best) g.airStrike(me, best.x, best.y);
     }
+  }
+  // paratroopers: Medium uses them only now and then against lightly defended cities; Hard also hunts factories and an undefended HQ
+  para() {
+    const g = this.g, me = this.me, lvl = this.lvl;
+    if (g.paraReason(me) || g.count(me) < 6) return;
+    if (g.ind[me] < PARA_COST[0] + (lvl === 1 ? 30 : 8) || g.man[me] < PARA_COST[1] + (lvl === 1 ? 6 : 0)) return;      // the front line comes first
+    if (lvl === 1 && g.round % 3 !== 0) return;
+    const tiles = g.paraTiles(me), fs = this.foes(); let best = null, bs = lvl === 1 ? 12 : 6;
+    for (const n of g.nodes) {
+      if (n.owner !== this.foe || g.grid[n.x][n.y] || g.ter[n.x][n.y].cost > 1) continue;                    // a cut-off trooper has one move point: the target must be on easy ground
+      let near = 0, near5 = 0; for (const f of fs) { const d = cheb(n.x, n.y, f.x, f.y); if (d <= 4) near++; if (d <= 5) near5++; }
+      let v = n.t === NT.HQ ? 0 : n.t === NT.FACTORY ? 16 : n.t === NT.CITY ? 12 : 6;
+      if (n.t === NT.HQ) { if (lvl < 2 || near5 > 0) continue; v = 60; }
+      if (lvl === 1 && n.t === NT.DEPOT) continue;
+      v -= (lvl === 1 ? 7 : 5) * near + 6 * n.fort;
+      if (v <= bs) continue;
+      let tx = -1, ty = -1, tf = 99;
+      for (let k = 0; k < 8; k++) { const x = n.x + DX8[k], y = n.y + DY8[k]; if (!inb(x, y) || !tiles[x][y]) continue; let c = 0; for (const f of fs) if (cheb(x, y, f.x, f.y) <= 3) c++; if (c < tf) { tf = c; tx = x; ty = y; } }
+      if (tx >= 0) { bs = v; best = [tx, ty]; }
+    }
+    if (best) g.paradrop(me, best[0], best[1]);
   }
   chooseType(reserve) {
     const g = this.g, me = this.me, lvl = this.lvl, cnt = [0, 0, 0, 0]; let tot = 0, ft = 0;
@@ -3766,6 +3939,7 @@ function playSfx(name, a, b, c, d) {
       case 'contest': tone(440, 440, .12, 'square', .045); tone(330, 330, .14, 'square', .045, .15); tone(440, 440, .12, 'square', .045, .32); break;
       case 'fortify': for (let i = 0; i < 3; i++) { noise(.06, .16, 3800, i * .13, 'highpass'); tone(820, 420, .07, 'triangle', .07, i * .13); } tone(220, 330, .25, 'triangle', .05, .42); break;
       case 'recruit': tone(330, 660, .16, 'triangle', .07); tone(660, 660, .1, 'triangle', .05, .15); break;
+      case 'para': noise(.55, .16, 1100); tone(900, 240, .55, 'sine', .05); noise(.12, .12, 2200, .55); tone(150, 90, .15, 'triangle', .08, .58); break;
       case 'depot': noise(.18, .15, 500); tone(180, 110, .2, 'triangle', .07); break;
       case 'research': [392, 494, 587, 784].forEach((f, i) => tone(f, f, .13, 'triangle', .06, i * .09)); break;
       case 'cutoff': tone(210, 120, .3, 'sawtooth', .05); tone(210, 120, .3, 'sawtooth', .05, .35); break;
@@ -3815,6 +3989,7 @@ function click(x, y) {
   const s = me(), u = g.grid[x][y];
   if (mode === 2) { if (g.airStrike(s, x, y)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
   if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
+  if (mode === 4) { if (g.paradrop(s, x, y)) mode = 0; else { g.say(g.paraReason(s) || 'Paradrop: choose a highlighted tile deep in enemy territory, away from enemy units' + (!duo && g.diff === 0 ? ' (on Easy, not within ' + PARA_EASY_HQ + ' tiles of the enemy HQ).' : '.')); playSfx('deny'); } return; }
   if (mode === 3) {                                                                   // fortify a city
     const n = g.nodeAt(x, y), r = g.fortify(s, n);
     if (r === true) { if (!g.nodes.some(c => !g.fortReason(s, c))) mode = 0; } else { g.say(r); playSfx('deny'); }
@@ -3850,6 +4025,13 @@ function startFort() {
     g.say(!own.length ? 'You have no cities to fortify.' : g.ind[s] < Math.min(...own.filter(n => n.fort < 2).map(n => FORT_COST[n.fort]), 99) ? 'Fortifying needs ' + FORT_COST[0] + ' industry (level 2: ' + FORT_COST[1] + ').' : 'No city can be fortified right now: it must be yours, on your side of the frontline, free of enemies and below level 2.'); playSfx('deny'); return;
   }
   sel = null; selReach = null; mode = 3;
+}
+function startPara() {
+  if (!humanTurn()) return; const s = me();
+  if (mode === 4) { mode = 0; return; }
+  const why = g.paraReason(s);
+  if (why) { g.say(why); playSfx('deny'); return; }
+  sel = null; selReach = null; mode = 4;
 }
 function depot() { if (humanTurn() && sel && g.buildDepot(sel)) select(sel); }
 function research(k) { if (humanTurn()) g.research(me(), k); }
@@ -4036,6 +4218,34 @@ function outlined(s, x, y, c) {
   ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
 }
 const tile = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x * ts + 1, oy + y * ts + 1, ts - 1, ts - 1); };
+let stripePat = null, stripeS = -1;
+function stripes() {                                                                // blue / red diagonal stripes: ground that both sides claim
+  const S = Math.max(8, Math.round(ts * 0.9)); if (!stripePat || stripeS !== S) {
+    const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    x.fillStyle = '#4a8cf0'; x.fillRect(0, 0, S, S); x.fillStyle = '#e8524a';
+    for (const k of [0, S]) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + S / 2, 0); x.lineTo(0, k + S / 2); x.lineTo(0, k); x.closePath(); x.fill(); }
+    stripePat = ctx.createPattern(c, 'repeat'); stripeS = S;
+  }
+  try { stripePat.setTransform(new DOMMatrix().translate((performance.now() / 45) % stripeS, 0)); } catch (e) { /* ignore */ }
+  return stripePat;
+}
+function drawContested() {                                                          // striped ribbon that follows the frontline where ground is contested
+  const pts = [];
+  for (const n of g.nodes) if (n.contest > 0) pts.push([n.x + .5, n.y + .5]);        // a contested town
+  for (const u of g.units) { if (u.dead) continue; const sg = u.side === P ? 1 : -1; if ((g.ctl[u.x][u.y] - sg * u.t.infl * (0.35 + 0.65 * u.hp / 100) * 1.22) * sg <= -0.8) pts.push([u.x + .5, u.y + .5]); }   // a unit behind enemy lines (enemy-held ground, not counting the unit itself)
+  if (!pts.length || !front.length) return;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = stripes();
+  for (const [w, a] of [[2.3, .28], [1.25, .85]]) {
+    ctx.globalAlpha = a; ctx.lineWidth = w * ts; ctx.beginPath();
+    for (let i = 0; i < front.length; i += 4) {
+      const mx = (front[i] + front[i + 2]) / 2, my = (front[i + 1] + front[i + 3]) / 2; let near = false;
+      for (const q of pts) if (Math.hypot(mx - q[0], my - q[1]) < 3.4) { near = true; break; }
+      if (near) { ctx.moveTo(ox + front[i] * ts, oy + front[i + 1] * ts); ctx.lineTo(ox + front[i + 2] * ts, oy + front[i + 3] * ts); }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   if (!g) return;
@@ -4053,20 +4263,20 @@ function draw() {
     if (g.sup[P][x][y]) tile(x, y, 'rgba(80,200,255,.16)'); else if (g.ctl[x][y] > 0) tile(x, y, 'rgba(255,60,60,.27)');
     if (g.sup[B][x][y]) tile(x, y, 'rgba(255,190,80,.16)'); else if (g.ctl[x][y] < 0) tile(x, y, 'rgba(255,60,60,.27)');
   }
+  drawContested();
   for (const n of g.nodes) drawNode(n);
   ctx.save(); ctx.translate(ox, oy); ctx.scale(ts, ts); ctx.lineCap = 'round'; ctx.lineJoin = 'round';           // the frontline
   const strokeFront = (w, col) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); for (let i = 0; i < front.length; i += 4) { ctx.moveTo(front[i], front[i + 1]); ctx.lineTo(front[i + 2], front[i + 3]); } ctx.stroke(); };
   strokeFront(0.50, 'rgba(255,220,90,.13)'); strokeFront(0.26, 'rgba(20,20,24,.78)'); strokeFront(0.11, 'rgb(255,240,150)');
-  { const pulse = .55 + .45 * Math.sin(performance.now() / 180);                       // CONTESTED: the stretch of frontline around a besieged city glows orange
+  { const pulse = .55 + .45 * Math.sin(performance.now() / 180);                       // CONTESTED: the frontline around a besieged city is striped (see drawContested)
     for (const n of g.nodes) if (n.contest > 0) {
       const cx = n.x + .5, cy = n.y + .5;
-      ctx.strokeStyle = 'rgba(255,96,16,' + (.5 + .45 * pulse) + ')'; ctx.lineWidth = 0.4; ctx.beginPath();
-      for (let i = 0; i < front.length; i += 4) if (Math.hypot((front[i] + front[i + 2]) / 2 - cx, (front[i + 1] + front[i + 3]) / 2 - cy) < 2.8) { ctx.moveTo(front[i], front[i + 1]); ctx.lineTo(front[i + 2], front[i + 3]); }
-      ctx.stroke(); ctx.lineWidth = 0.1; ctx.strokeStyle = 'rgba(255,245,200,.95)'; ctx.beginPath(); ctx.arc(cx, cy, 1.05 + .12 * pulse, 0, 6.283); ctx.stroke();
+      ctx.lineWidth = 0.1; ctx.strokeStyle = 'rgba(255,245,200,.95)'; ctx.beginPath(); ctx.arc(cx, cy, 1.05 + .12 * pulse, 0, 6.283); ctx.stroke();
     } }
   ctx.restore();
   for (const n of g.nodes) if (n.contest > 0) { ctx.font = 'bold ' + Math.max(9, ts / 2.6) + 'px ' + SANS_; ctx.textAlign = 'center'; outlined('CONTESTED · ' + n.contest, ox + (n.x + .5) * ts, oy + (n.y + 1.9) * ts, '#ffb347'); }
   if (mode === 1 && spawn) for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (spawn[x][y]) tile(x, y, 'rgba(90,255,140,.35)');
+  if (mode === 4 && humanTurn()) { const pt4 = g.paraTiles(me()), a4 = .5 + .15 * Math.sin(performance.now() / 200); for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (pt4[x][y]) tile(x, y, 'rgba(30,160,255,' + a4 + ')'); }
   if (mode === 3 && humanTurn()) for (const n of g.nodes) if (n.t === NT.CITY && n.owner === me()) {   // fortify mode: gold ring = can be fortified now
     const okc = !g.fortReason(me(), n), px = ox + (n.x + .5) * ts, py = oy + (n.y + .5) * ts;
     ctx.strokeStyle = okc ? 'rgba(255,226,122,' + (.6 + .4 * Math.sin(performance.now() / 160)) + ')' : 'rgba(255,255,255,.25)'; ctx.lineWidth = okc ? 3 : 1.5; ctx.setLineDash(okc ? [] : [3, 3]); ctx.beginPath(); ctx.arc(px, py, ts * (okc ? 0.85 : 0.7), 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
@@ -4104,7 +4314,7 @@ function draw() {
     else if (f.kind === 3) { const r = ts * (0.4 + 2.4 * k); ctx.globalAlpha = .6 * (1 - k); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
     else { const r = ts * (0.3 + 1.6 * k); ctx.globalAlpha = .78 * (1 - k); ctx.strokeStyle = f.c; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
   }
-  const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : mode === 3 ? 'FORTIFY: choose a gold-ringed city (Esc cancels)' : null;
+  const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : mode === 3 ? 'FORTIFY: choose a gold-ringed city (Esc cancels)' : mode === 4 ? 'PARADROP: choose a blue tile behind enemy lines (Esc cancels)' : null;
   if (msg) {
     ctx.font = 'bold 13px ' + SANS_; ctx.textAlign = 'left'; const sw = ctx.measureText(msg).width;
     rr(ctx, ox + 10, oy + 8, sw + 22, 28, 14); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -4138,6 +4348,7 @@ function hintText(s, pt) {
   if (!pt) return 'The enemy is moving. Watch the frontline and the log below.';
   if (mode === 1) return 'Tap a <b class="grn">green tile</b> next to your HQ or a supplied city to place the ' + buildType.label + '. Esc cancels.';
   if (mode === 2) return 'Tap an <b class="gold">enemy unit</b> to bomb it. Enemies up to 2 tiles away are hit too.';
+  if (mode === 4) return 'Tap a <b class="blue">light-blue tile</b> deep in enemy territory, away from enemy units. The squad lands with ' + PARA_HP + ' HP, is cut off from supply and can act next turn: aim for an undefended city or factory.';
   if (mode === 3) return 'Tap a <b class="gold">gold-ringed city</b> to fortify it. Each level makes an enemy take one more round to capture it. Esc cancels.';
   if (sel && !sel.dead) {
     if (sel.attacked) return 'This unit has already acted this turn. Select another one, or press End turn.';
@@ -4171,6 +4382,7 @@ function refresh() {
   const fortOk = g.nodes.some(n => !g.fortReason(s, n)), fort = $('flFort'), myCities = g.nodes.filter(n => n.t === NT.CITY && n.owner === s && n.fort < 2), fortMin = myCities.length ? Math.min(...myCities.map(n => FORT_COST[n.fort])) : FORT_COST[0];
   setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, FORT_COST[0] + ' / ' + FORT_COST[1], g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level I / II: enemies need 1 / 2 extra rounds to take it</div>');
   fort.disabled = !(pt && fortOk); fort.classList.toggle('on', mode === 3);
+  { const pr = g.paraReason(s), pb = $('flPara'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b>Paratroopers</b></span><span>' + chip(ICON_IND, PARA_COST[0], g.ind[s] < PARA_COST[0] ? 'lack' : 'ind') + chip(ICON_MAN, PARA_COST[1], g.man[s] < PARA_COST[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < PARA_ROUND ? 'Unlocks in round ' + PARA_ROUND : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.paraCd[s] + ' turn' + (g.paraCd[s] > 1 ? 's' : '') : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
   $('flSound').textContent = soundOn ? 'Sound: on' : 'Sound: off';
   setHTMLEl($('flDepot'), '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, DEPOT_COST, g.ind[s] < DEPOT_COST ? 'lack' : 'ind') + '</span></div><div class="r2">Select a unit, then build a supply point under it</div>');
   $('flDepot').disabled = !(pt && sel && !sel.dead && sel.side === s && g.ind[s] >= DEPOT_COST && !sel.attacked && !g.nodeAt(sel.x, sel.y) && g.sup[s][sel.x][sel.y]);
@@ -4237,7 +4449,7 @@ for (const b of document.querySelectorAll('#flHelp .flTab')) b.addEventListener(
 });
 $('flNew').addEventListener('click', () => openStart(true));
 $('flSupply').addEventListener('click', () => { showSupply = !showSupply; });
-$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort);
+$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort); $('flPara').addEventListener('click', startPara);
 $('flSound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('flEnd').addEventListener('click', endPlayerTurn); $('flCancel').addEventListener('click', cancel);
 $('flOverNew').addEventListener('click', () => openStart(true)); $('flOverView').addEventListener('click', () => showPanel(null)); $('flOverMenu').addEventListener('click', () => exit());
@@ -4254,7 +4466,7 @@ window.addEventListener('keydown', e => {
   }
   if (anyPanel() || !g) return;
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); endPlayerTurn(); }
-  else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot(); else if (e.code === 'KeyF') startFort();
+  else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot(); else if (e.code === 'KeyF') startFort(); else if (e.code === 'KeyP') startPara();
   else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
   else if (/^Digit[1-4]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
 });
@@ -4278,12 +4490,569 @@ function exit() {
   try { $('cardFl').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { Game, Bot, TERR, UT, NT, FORT_COST, playSfx, startFort, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
+return { open, exit, api: { Game, Bot, TERR, UT, NT, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: (d, isDuo) => beginNew(d, !!isDuo), state: () => g, bot: () => bot, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; } } };
 })();
 
 document.getElementById('cardFl').addEventListener('click', () => {
   document.body.classList.remove('home'); document.body.classList.add('fl');
   FL.open();
+});
+</script>
+<script>
+/* =====================================================================================
+ *  COMETCRAFT  v1.1-pre3  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ * ===================================================================================== */
+const CR = (() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const W = 960, H = 600, SX = 480, SY = 292, ER = 1400, EY = 1940;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const earthY = x => EY - Math.sqrt(Math.max(1, ER * ER - (x - SX) * (x - SX)));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } } };
+
+const DIFF = {
+  easy:   { key: 'easy',   name: 'Easy',         earth: 2400, regen: .5,  core: 900, dust: 2.4, gap: 62, first: 80, hp: .8,  cnt: .7,  edmg: .8,  cr: 170, pay: 1.15, desc: 'Plenty of dust, small Earth missions, generous alien pay. A relaxed first contract.' },
+  medium: { key: 'medium', name: 'Medium',       earth: 3800, regen: .9, core: 750, dust: 2.0, gap: 52, first: 65, hp: 1,   cnt: 1,   edmg: 1,   cr: 140, pay: 1,    desc: 'The standard contract. Earth hits back on a steady schedule.' },
+  hard:   { key: 'hard',   name: 'Difficult',    earth: 7000, regen: 1.5, core: 650, dust: 1.7, gap: 44, first: 55, hp: 1.25, cnt: 1.2, edmg: 1.1, cr: 120, pay: .9,  desc: 'Tougher Earth, bigger missions, thinner dust and lower pay.' },
+  astro:  { key: 'astro',  name: 'Astronomical', earth: 11000, regen: 2.4, core: 550, dust: 1.4, gap: 36, first: 45, hp: 1.6, cnt: 1.5, edmg: 1.25, cr: 100, pay: .8,  desc: 'Earth heals fast and sends fleets without mercy. Your operation will not survive on luck.' }
+};
+const STREAM = [{ rate: 1, val: 1, cost: 0 }, { rate: 1.4, val: 1.5, cost: 120 }, { rate: 1.9, val: 2, cost: 300 }, { rate: 2.5, val: 3, cost: 700 }];   // dust stream tiers: specks per second x, speck value x, credit cost
+const SAVE_KEY = 'cc.save';
+const COMET = { cost: 12, dmg: 10, cd: .45 }, AST = { cost: 45, dmg: 50, cd: 1.5 };
+const MAXLV = 5, ls = lv => 1 + .6 * (lv - 1);
+const BT = {
+  drone:   { n: 'Collector Drone',  s: 'Drone',    k: 'm', cost: 60,  col: '#5be3c5' },
+  harv:    { n: 'Dust Harvester',   s: 'Harvester', k: 'm', cost: 110, col: '#9be06a' },
+  asm:     { n: 'Comet Assembler',  s: 'Assembler', k: 'm', cost: 100, col: '#ffd166' },
+  fdry:    { n: 'Asteroid Foundry', s: 'Foundry',  k: 'm', cost: 240, col: '#ff9f45' },
+  drv:     { n: 'Mass Driver',      s: 'Driver',   k: 'm', cost: 200, col: '#c792ff' },
+  laser:   { n: 'Laser Turret',     s: 'Laser',    k: 't', cost: 70,  col: '#ff6b7a' },
+  plasma:  { n: 'Plasma Cannon',    s: 'Plasma',   k: 't', cost: 150, col: '#6fb7ff' },
+  missile: { n: 'Missile Pod',      s: 'Missiles', k: 't', cost: 170, col: '#ff8a5c' },
+  repair:  { n: 'Repair Beacon',    s: 'Repair',   k: 't', cost: 90,  col: '#7dff9a' },
+  shield:  { n: 'Shield Generator', s: 'Shield',   k: 't', cost: 130, col: '#8ae6ff' }
+};
+const ORDER = ['drone', 'harv', 'asm', 'fdry', 'drv', 'laser', 'plasma', 'missile', 'repair', 'shield'];
+const ST = {
+  drone:   lv => ({ rng: 120 * (1 + .15 * (lv - 1)), cd: .7 / (1 + .3 * (lv - 1)) }),
+  harv:    lv => ({ rate: .9 * ls(lv) }),
+  asm:     lv => ({ cyc: 4.5 / (1 + .3 * (lv - 1)), dmg: 10 * (1 + .1 * (lv - 1)), cost: 12 }),
+  fdry:    lv => ({ cyc: 11 / (1 + .3 * (lv - 1)), dmg: 50 * (1 + .25 * (lv - 1)), cost: 45 }),
+  drv:     lv => ({ mul: .12 + .05 * (lv - 1) }),
+  laser:   lv => ({ dmg: 7 * ls(lv), rng: 210 + 10 * (lv - 1), rate: .22 }),
+  plasma:  lv => ({ dmg: 55 * ls(lv), rng: 190 + 10 * (lv - 1), rate: 1.5, splash: 46 }),
+  missile: lv => ({ dmg: 30 * ls(lv), rng: 330, rate: 1.1, splash: 30 }),
+  repair:  lv => ({ heal: 5 * ls(lv), rad: 140 + 10 * (lv - 1) }),
+  shield:  lv => ({ red: Math.min(.6, .25 + .07 * (lv - 1)), rad: 130 + 10 * (lv - 1) })
+};
+const ED = {
+  int:  { n: 'Interceptor', hp: 24,   sp: 95, rng: 120, dmg: 3,  rate: .55, bsp: 300, rad: 8,  r: 8,  col: '#ff7a7a', bounty: 4 },
+  gun:  { n: 'Gunship',     hp: 85,   sp: 55, rng: 175, dmg: 9,  rate: .95, bsp: 260, rad: 10, r: 11, col: '#ff9e5e', bounty: 10 },
+  bomb: { n: 'Bomber',      hp: 150,  sp: 48, rng: 30,  dmg: 30, rate: 1.7, bsp: 150, rad: 44, r: 13, col: '#e089ff', bounty: 16 },
+  cru:  { n: 'Cruiser',     hp: 1100, sp: 26, rng: 260, dmg: 26, rate: 3.2, bsp: 170, rad: 40, r: 22, col: '#ff4d5e', bounty: 150 }
+};
+const SLOTS = [];
+for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + Math.PI / 6 + i * Math.PI / 3; SLOTS.push({ x: SX + Math.cos(a) * 88, y: SY + Math.sin(a) * 88 }); }
+for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; SLOTS.push({ x: SX + Math.cos(a) * 200, y: SY + Math.sin(a) * 135 }); }
+
+const root = $('cr'), cv = $('crCanvas'), g = cv.getContext('2d'), stage = $('crStage');
+let D = DIFF[store.get('cc.diff')] || DIFF.medium, unlocked = false;
+let state = 'title', active = false, raf = 0, last = 0, speed = 1, time = 0, dpr = 1, scale = 1;
+let dust = 0, cred = 0, earth = 0, earthMax = 1, core, structs = [], specks = [], rocks = [], enemies = [], ebul = [], pbul = [], fx = [], beams = [], scars = [], stars = [];
+let spAcc = 0, missionN = 0, missionT = 0, queue = [], banner = { t: 0, txt: '', col: '#fff' }, vac = false, px = -99, py = -99, vacPt = { x: 0, y: 0 }, vacLv = 1;
+let streamT = 0, lastSave = 0;
+let placing = null, menuFor = null, cdC = 0, cdA = 0, shake = 0, stats = {}, dockT = 0, hoverS = -1, rockSeq = 0;
+
+function mkStars() { stars = []; for (let i = 0; i < 130; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, s: .3 + Math.random() * 1.2, v: 2 + Math.random() * 10 }); }
+mkStars();
+
+// ------------------------------------------------------------------ game logic
+function reset(dk) {
+  D = DIFF[dk] || D; store.set('cc.diff', D.key);
+  time = 0; dust = 24; cred = D.cr; earth = earthMax = D.earth; core = { x: SX, y: SY, hp: D.core, max: D.core, flash: 0, core: true };
+  structs = SLOTS.map(() => null); specks = []; rocks = []; enemies = []; ebul = []; pbul = []; fx = []; beams = []; scars = []; queue = [];
+  spAcc = 0; missionN = 0; missionT = D.first; vac = false; vacLv = 1; streamT = 0; placing = null; menuFor = null; cdC = cdA = 0; speed = 1; shake = 0; rockSeq = 0;
+  banner = { t: 4, txt: 'Aliens are paying per point of damage. Collect dust!', col: '#9be06a' };
+  stats = { dmg: 0, launched: 0, kills: 0, lost: 0, repelled: 0, built: 0 };
+  for (let i = 0; i < 18; i++) spawnSpeck(rnd(40, W - 40));
+}
+const maxHp = s => 110 + 45 * (s.lv - 1);
+function mulNow() { let m = 1; for (const s of structs) if (s && s.t === 'drv') m += ST.drv(s.lv).mul; return m; }
+function spawnSpeck(x) {
+  const r = Math.random(), t = r < .7 ? 0 : r < .93 ? 1 : 2;
+  specks.push({ x: x === undefined ? W + 8 : x, y: rnd(78, 500), vx: -rnd(28, 70), amp: rnd(0, 16), ph: rnd(0, 6.28), v: Math.round([1, 3, 8][t] * STREAM[streamT].val), t, tgt: null });
+}
+function collect(s) {
+  if (s.dead) return; s.dead = true; dust += s.v;
+  fx.push({ k: 'p', x: s.x, y: s.y, vx: 0, vy: -20, t: 0, max: .4, col: ['#cdd6e6', '#8fe3ff', '#ffd166'][s.t], sz: 2 });
+  if (s.t === 2) fx.push({ k: 'x', x: s.x, y: s.y - 6, t: 0, max: .9, txt: '+' + s.v, col: '#ffd166' });
+}
+function launch(base, ast) {
+  const tx = rnd(150, 810), ty = earthY(tx), ox = SX + rnd(-16, 16), oy = SY + 26, sp = ast ? 150 : 250, d = dist(ox, oy, tx, ty);
+  rocks.push({ id: ++rockSeq, x: ox, y: oy, vx: (tx - ox) / d * sp, vy: (ty - oy) / d * sp, tx, ty, dmg: base * mulNow(), ast, ph: rnd(0, 6) });
+  stats.launched++;
+}
+function manual(ast) {
+  const d = ast ? AST : COMET;
+  if (state !== 'play' || dust < d.cost || (ast ? cdA : cdC) > 0) return false;
+  dust -= d.cost; launch(d.dmg, ast); if (ast) cdA = d.cd; else cdC = d.cd; return true;
+}
+function canBuild(t) { return cred >= BT[t].cost; }
+function build(i, t) {
+  if (state !== 'play' || structs[i] || !canBuild(t)) return false;
+  cred -= BT[t].cost; const s = { t, lv: 1, i, x: SLOTS[i].x, y: SLOTS[i].y, hp: 0, cd: 0, prog: 0, on: false, spent: BT[t].cost, flash: 0, ang: Math.PI / 2, rot: 0 };
+  s.hp = maxHp(s); structs[i] = s; stats.built++;
+  fx.push({ k: 'r', x: s.x, y: s.y, r: 8, r1: 34, t: 0, max: .4, col: BT[t].col });
+  return true;
+}
+const upCost = s => Math.round(BT[s.t].cost * .8 * s.lv);
+function upgrade(s) {
+  if (!s || s.lv >= MAXLV || cred < upCost(s)) return false;
+  cred -= upCost(s); s.spent += upCost(s); s.lv++; s.hp = maxHp(s);
+  fx.push({ k: 'r', x: s.x, y: s.y, r: 8, r1: 40, t: 0, max: .5, col: '#fff' }); return true;
+}
+function sell(s) { if (!s) return; cred += Math.round(s.spent * .6); structs[s.i] = null; fx.push({ k: 'r', x: s.x, y: s.y, r: 6, r1: 26, t: 0, max: .35, col: '#aaa' }); }
+const vacR = () => 36 + 9 * (vacLv - 1), vacCost = () => 60 * vacLv, repCost = () => Math.max(20, Math.ceil((core.max - core.hp) / 100 * 45));
+const streamCost = () => streamT < 3 ? STREAM[streamT + 1].cost : 0;
+function upStream() {
+  if (state !== 'play' || streamT >= 3 || cred < streamCost()) return false;
+  cred -= streamCost(); streamT++; banner = { t: 3, txt: 'Dust stream upgraded to tier ' + streamT + ': dust \u00d7' + STREAM[streamT].rate + ' as frequent, each speck worth \u00d7' + STREAM[streamT].val, col: '#9be06a' };
+  fx.push({ k: 'r', x: SX, y: SY, r: 10, r1: 80, t: 0, max: .6, col: '#cdd6e6' }); return true;
+}
+function upVac() { if (vacLv >= MAXLV || cred < vacCost()) return false; cred -= vacCost(); vacLv++; return true; }
+function repCore() { const c = repCost(); if (core.hp >= core.max - .5 || cred < c) return false; cred -= c; core.hp = core.max; fx.push({ k: 'r', x: SX, y: SY, r: 10, r1: 60, t: 0, max: .5, col: '#7dff9a' }); return true; }
+
+function composeMission(n) {
+  let b = (1.2 + 2 * n) * D.cnt; const list = [];
+  while (b > .5) {
+    const r = Math.random(); let t = 'int', c = 1;
+    if (n >= 4 && r < .22) { t = 'bomb'; c = 4; } else if (n >= 2 && r < .55) { t = 'gun'; c = 3; }
+    if (c > b && t !== 'int') { t = 'int'; c = 1; }
+    list.push(t); b -= c;
+  }
+  if (n % 5 === 0) for (let i = 0; i < 1 + Math.floor(n / 10); i++) list.push('cru');
+  return list;
+}
+function startMission() {
+  missionN++; const list = composeMission(missionN), m = { n: missionN, alive: list.length, left: list.length }; let d = 0;
+  for (const t of list) { d += rnd(.5, 1.4); queue.push({ d, t, m }); }
+  banner = { t: 3.5, txt: 'INCOMING EARTH MISSION #' + missionN + (missionN % 5 === 0 ? ' - CRUISER' : ''), col: '#ff7a7a' };
+  missionT = Math.max(D.gap * .55, D.gap - 1.2 * missionN);
+}
+function spawnEnemy(t, m) {
+  const d = ED[t], n = m.n, hp = d.hp * D.hp * (1 + (t === 'cru' ? .08 : .12) * (n - 1));
+  const e = { t, m, x: rnd(70, 890), y: H + 24, hp, max: hp, sp: d.sp, rng: d.rng, dmg: d.dmg * D.edmg * (1 + .06 * (n - 1)), cd: rnd(.2, d.rate), rate: d.rate, bsp: d.bsp, rad: d.rad, r: d.r, col: d.col, bounty: d.bounty, tg: null, vx: 0, vy: 0, flash: 0, ang: -Math.PI / 2 };
+  enemies.push(e);
+}
+function pickTarget(e) {
+  const list = structs.filter(Boolean);
+  if (e.t === 'bomb') { const ms = list.filter(s => BT[s.t].k === 'm'); if (ms.length) return ms[Math.random() * ms.length | 0]; }
+  if (e.t === 'cru' || !list.length || Math.random() < .1) return core;
+  return list[Math.random() * list.length | 0];
+}
+function hurtEnemy(e, d) { if (e.dead) return; e.hp -= d; e.flash = .08; if (e.hp <= 0) killEnemy(e); }
+function killEnemy(e) {
+  e.dead = true; stats.kills++; cred += e.bounty; e.m.alive--;
+  for (let i = 0; i < 9; i++) fx.push({ k: 'p', x: e.x, y: e.y, vx: rnd(-90, 90), vy: rnd(-90, 90), t: 0, max: rnd(.3, .7), col: e.col, sz: rnd(1.5, 3.5) });
+  fx.push({ k: 'r', x: e.x, y: e.y, r: 4, r1: e.r * 2.4, t: 0, max: .35, col: '#ffd0a0' });
+  fx.push({ k: 'x', x: e.x, y: e.y - 8, t: 0, max: .8, txt: '+' + e.bounty, col: '#9be06a' });
+  if (e.m.alive <= 0) { const bonus = 30 + 8 * e.m.n; cred += bonus; stats.repelled++; banner = { t: 3, txt: 'Mission #' + e.m.n + ' repelled  +' + bonus + ' credits', col: '#9be06a' }; }
+}
+function shieldRed(s) {
+  let r = 0;
+  for (const o of structs) if (o && o.t === 'shield' && o !== s) { const q = ST.shield(o.lv); if (dist(o.x, o.y, s.x, s.y) <= q.rad) r = Math.max(r, q.red); }
+  return r;
+}
+function hurtStruct(s, d) {
+  d *= 1 - shieldRed(s); s.hp -= d; s.flash = .1; shake = Math.min(6, shake + (s.core ? 1.5 : .5));
+  if (s.hp <= 0) {
+    if (s.core) { s.hp = 0; return; }
+    structs[s.i] = null; stats.lost++;
+    for (let i = 0; i < 14; i++) fx.push({ k: 'p', x: s.x, y: s.y, vx: rnd(-120, 120), vy: rnd(-120, 120), t: 0, max: rnd(.4, .9), col: BT[s.t].col, sz: rnd(2, 4) });
+    fx.push({ k: 'r', x: s.x, y: s.y, r: 6, r1: 50, t: 0, max: .5, col: '#ffb070' });
+    fx.push({ k: 'x', x: s.x, y: s.y - 14, t: 0, max: 1.2, txt: BT[s.t].s + ' destroyed', col: '#ff7a7a' });
+    if (menuFor === s) closeMenu();
+  }
+}
+function nearestEnemy(x, y, rng) { let b = null, bd = rng; for (const e of enemies) { if (e.dead) continue; const d = dist(x, y, e.x, e.y); if (d <= bd) { bd = d; b = e; } } return b; }
+
+function step(dt) {
+  time += dt; stats.t = time;
+  if (cdC > 0) cdC -= dt; if (cdA > 0) cdA -= dt;
+  if (banner.t > 0) banner.t -= dt;
+  // missions
+  missionT -= dt; if (missionT <= 0) startMission();
+  for (const q of queue) q.d -= dt;
+  while (queue.length && queue[0].d <= 0) { const q = queue.shift(); spawnEnemy(q.t, q.m); }
+  // dust
+  spAcc += dt * D.dust * STREAM[streamT].rate; while (spAcc >= 1) { spAcc--; spawnSpeck(); }
+  for (const s of specks) {
+    if (s.tgt) { const tx = s.tgt.x, ty = s.tgt.y, d = dist(s.x, s.y, tx, ty), sp = s.tgt === vacPt ? 560 : 300; if (d < 9 || d < sp * dt) { collect(s); continue; } s.x += (tx - s.x) / d * sp * dt; s.y += (ty - s.y) / d * sp * dt; if (s.tgt === vacPt && !vac) s.tgt = null; }
+    else { s.x += s.vx * dt; s.y += Math.sin(time * 1.4 + s.ph) * s.amp * dt; if (vac && dist(s.x, s.y, vacPt.x, vacPt.y) <= vacR()) s.tgt = vacPt; }
+    if (s.x < -12) s.dead = true;
+  }
+  specks = specks.filter(s => !s.dead);
+  if (vac) for (const s of specks) if (!s.tgt && dist(s.x, s.y, vacPt.x, vacPt.y) <= vacR()) s.tgt = vacPt;
+  // structures
+  for (const s of structs) {
+    if (!s) continue; if (s.flash > 0) s.flash -= dt; const q = ST[s.t](s.lv); s.rot += dt;
+    switch (s.t) {
+      case 'drone': s.cd -= dt; if (s.cd <= 0) { let b = null, bd = q.rng; for (const k of specks) if (!k.tgt) { const d = dist(s.x, s.y, k.x, k.y); if (d < bd) { bd = d; b = k; } } if (b) { b.tgt = s; s.cd = q.cd; s.beam = b; } else s.cd = .15; } break;
+      case 'harv': dust += q.rate * dt; break;
+      case 'asm': case 'fdry':
+        if (!s.on && dust >= q.cost) { dust -= q.cost; s.on = true; s.prog = 0; }
+        if (s.on) { s.prog += dt; if (s.prog >= q.cyc) { s.on = false; s.prog = 0; launch(q.dmg, s.t === 'fdry'); } }
+        break;
+      case 'laser': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { hurtEnemy(e, q.dmg); beams.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, t: .09, col: '#ff6b7a' }); s.ang = Math.atan2(e.y - s.y, e.x - s.x); s.cd = q.rate; } else s.cd = .1; } break;
+      case 'plasma': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { const d = dist(s.x, s.y, e.x, e.y), tt = d / 320, ax = e.x + e.vx * tt, ay = e.y + e.vy * tt, dd = dist(s.x, s.y, ax, ay) || 1; pbul.push({ x: s.x, y: s.y, vx: (ax - s.x) / dd * 320, vy: (ay - s.y) / dd * 320, dmg: q.dmg, splash: q.splash, life: 2, col: '#6fb7ff', r: 5, home: null }); s.ang = Math.atan2(ay - s.y, ax - s.x); s.cd = q.rate; } else s.cd = .1; } break;
+      case 'missile': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { s.ang = Math.atan2(e.y - s.y, e.x - s.x); pbul.push({ x: s.x, y: s.y, vx: Math.cos(s.ang + rnd(-.6, .6)) * 150, vy: Math.sin(s.ang + rnd(-.6, .6)) * 150, dmg: q.dmg, splash: q.splash, life: 4, col: '#ffae7c', r: 3.5, home: e }); s.cd = q.rate; } else s.cd = .1; } break;
+      case 'repair': {
+        for (const o of structs) if (o && o.hp < maxHp(o) && dist(o.x, o.y, s.x, s.y) <= q.rad) o.hp = Math.min(maxHp(o), o.hp + q.heal * dt);
+        if (core.hp < core.max && dist(core.x, core.y, s.x, s.y) <= q.rad) core.hp = Math.min(core.max, core.hp + q.heal * dt);
+        break; }
+    }
+  }
+  core.hp = Math.min(core.max, core.hp + .4 * dt); if (core.flash > 0) core.flash -= dt;
+  // rocks
+  for (const r of rocks) {
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (r.y >= r.ty) {
+      r.dead = true; earth -= r.dmg; cred += r.dmg * D.pay; stats.dmg += r.dmg; shake = Math.min(7, shake + (r.ast ? 4 : 1.5));
+      fx.push({ k: 'r', x: r.tx, y: r.ty, r: 4, r1: r.ast ? 56 : 32, t: 0, max: .5, col: r.ast ? '#ffb070' : '#bfe6ff' });
+      fx.push({ k: 'x', x: r.tx, y: r.ty - 14, t: 0, max: 1, txt: '+' + Math.round(r.dmg * D.pay), col: '#ffe27a' });
+      for (let i = 0; i < (r.ast ? 12 : 6); i++) fx.push({ k: 'p', x: r.tx, y: r.ty, vx: rnd(-110, 110), vy: rnd(-150, -20), t: 0, max: rnd(.3, .8), col: '#ffb070', sz: rnd(1.5, 3) });
+      scars.push({ x: r.tx + rnd(-8, 8), y: r.ty + 2, r: r.ast ? rnd(7, 12) : rnd(3, 6) }); if (scars.length > 70) scars.shift();
+    }
+  }
+  rocks = rocks.filter(r => !r.dead);
+  if (earth > 0) earth = Math.min(earthMax, earth + D.regen * dt);
+  // enemies
+  for (const e of enemies) {
+    if (e.dead) continue; if (e.flash > 0) e.flash -= dt;
+    if (!e.tg || e.tg.hp <= 0 || (!e.tg.core && structs[e.tg.i] !== e.tg)) e.tg = pickTarget(e);
+    const dx = e.tg.x - e.x, dy = e.tg.y - e.y, d = Math.hypot(dx, dy) || 1, stop = Math.max(8, e.rng * .85);
+    e.ang = Math.atan2(dy, dx);
+    if (d > stop) { e.vx = dx / d * e.sp; e.vy = dy / d * e.sp; e.x += e.vx * dt; e.y += e.vy * dt; }
+    else { e.vx = e.vy = 0; e.cd -= dt; if (e.cd <= 0) { e.cd = e.rate; ebul.push({ x: e.x, y: e.y, tx: e.tg.x + rnd(-3, 3), ty: e.tg.y + rnd(-3, 3), sp: e.bsp, dmg: e.dmg, rad: e.rad, col: e.col, big: e.rad > 20 }); } }
+  }
+  enemies = enemies.filter(e => !e.dead);
+  for (const b of ebul) {
+    const d = dist(b.x, b.y, b.tx, b.ty);
+    if (d <= b.sp * dt) {
+      b.dead = true; fx.push({ k: 'r', x: b.tx, y: b.ty, r: 3, r1: b.rad + 6, t: 0, max: .3, col: b.col });
+      for (const s of structs) if (s && dist(s.x, s.y, b.tx, b.ty) <= b.rad + 16) hurtStruct(s, b.dmg);
+      if (dist(core.x, core.y, b.tx, b.ty) <= b.rad + 28) hurtStruct(core, b.dmg);
+    } else { b.x += (b.tx - b.x) / d * b.sp * dt; b.y += (b.ty - b.y) / d * b.sp * dt; }
+  }
+  ebul = ebul.filter(b => !b.dead);
+  for (const b of pbul) {
+    b.life -= dt;
+    if (b.home) { if (b.home.dead) b.home = nearestEnemy(b.x, b.y, 220); if (b.home) { const a = Math.atan2(b.home.y - b.y, b.home.x - b.x), c = Math.atan2(b.vy, b.vx); let da = a - c; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const n = c + clamp(da, -5 * dt, 5 * dt); b.vx = Math.cos(n) * 250; b.vy = Math.sin(n) * 250; } }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    let hit = b.life <= 0 && b.splash > 0;
+    for (const e of enemies) if (!e.dead && dist(e.x, e.y, b.x, b.y) <= e.r + b.r + 2) { hit = true; break; }
+    if (hit) { b.dead = true; fx.push({ k: 'r', x: b.x, y: b.y, r: 3, r1: b.splash, t: 0, max: .3, col: b.col }); for (const e of enemies) if (!e.dead && dist(e.x, e.y, b.x, b.y) <= b.splash + e.r) hurtEnemy(e, b.dmg); }
+    else if (b.life <= 0 || b.y < -20 || b.y > H + 40 || b.x < -20 || b.x > W + 20) b.dead = true;
+  }
+  pbul = pbul.filter(b => !b.dead);
+  for (const b of beams) b.t -= dt; beams = beams.filter(b => b.t > 0);
+  for (const f of fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; } }
+  fx = fx.filter(f => f.t < f.max);
+  shake *= Math.pow(.02, dt);
+  for (const s of stars) { s.x -= s.v * dt; if (s.x < 0) { s.x = W; s.y = Math.random() * H; } }
+  if (earth <= 0) end(true); else if (core.hp <= 0) end(false);
+}
+function fmtT(t) { t = Math.floor(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function end(win) {
+  if (state === 'over') return; state = 'over'; clearSave(); vac = false; closeMenu(); placing = null; root.classList.remove('playing');
+  const bk = 'cc.best.' + D.key, prev = parseFloat(store.get(bk) || '0'); let note = '';
+  if (win) { if (!prev || time < prev) { store.set(bk, String(time)); note = 'New best time!'; } else note = 'Best time: ' + fmtT(prev); }
+  const h = $('crOverTitle'); h.textContent = win ? 'Earth destroyed' : 'Operations halted'; h.className = win ? 'win' : 'lose';
+  $('crOverMsg').textContent = win ? 'The aliens are delighted. Your contract is fulfilled.' : 'Earth\'s strike force has crippled your station. The aliens are not paying for this.';
+  $('crOverStats').innerHTML = `<b>${D.name}</b> &middot; time ${fmtT(time)} &middot; Earth integrity ${Math.max(0, Math.round(earth / earthMax * 100))}%<br>${stats.launched} comets &amp; asteroids launched &middot; ${Math.round(stats.dmg)} damage dealt<br>${stats.repelled} missions repelled &middot; ${stats.kills} Earth ships downed &middot; ${stats.lost} structures lost<br>${note}`;
+  showPanel('Over');
+}
+
+// ------------------------------------------------------------------ drawing
+function ring(x, y, r, col, a, dash) { g.save(); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = 1.5; if (dash) g.setLineDash([5, 5]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore(); }
+function drawStruct(s) {
+  const c = BT[s.t].col, x = s.x, y = s.y, q = ST[s.t](s.lv);
+  g.save(); g.translate(x, y);
+  g.fillStyle = s.flash > 0 ? '#fff' : '#0c1430'; g.strokeStyle = c; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 2;
+  switch (s.t) {
+    case 'drone': for (let i = 0; i < 3; i++) { const a = s.rot * 2 + i * 2.094; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); g.stroke(); g.beginPath(); g.arc(Math.cos(a) * 11, Math.sin(a) * 11, 2, 0, 7); g.fill(); } break;
+    case 'harv': { const p = 4 + 3 * Math.sin(time * 3); g.beginPath(); g.arc(0, 0, p, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fill(); g.globalAlpha = .5; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); break; }
+    case 'asm': case 'fdry': { const r = s.t === 'fdry' ? 10 : 7; g.beginPath(); for (let i = 0; i < (s.t === 'fdry' ? 6 : 4); i++) { const a = i * Math.PI * 2 / (s.t === 'fdry' ? 6 : 4) + .4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.stroke();
+      if (s.on) { g.beginPath(); g.arc(0, 0, 14, -Math.PI / 2, -Math.PI / 2 + s.prog / q.cyc * 6.283); g.lineWidth = 3; g.stroke(); } else { g.globalAlpha = .45; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); } break; }
+    case 'drv': g.beginPath(); g.moveTo(-6, -8); g.lineTo(-6, 8); g.moveTo(6, -8); g.lineTo(6, 8); g.moveTo(-6, 4 * Math.sin(time * 6)); g.lineTo(6, 4 * Math.sin(time * 6)); g.stroke(); break;
+    case 'laser': case 'plasma': g.rotate(s.ang); g.fillRect(0, s.t === 'plasma' ? -3.5 : -2, 15, s.t === 'plasma' ? 7 : 4); g.beginPath(); g.arc(0, 0, s.t === 'plasma' ? 6 : 4, 0, 7); g.fill(); break;
+    case 'missile': g.rotate(s.ang); g.fillRect(-4, -7, 15, 4); g.fillRect(-4, 3, 15, 4); break;
+    case 'repair': g.fillRect(-2.5, -9, 5, 18); g.fillRect(-9, -2.5, 18, 5); break;
+    case 'shield': g.beginPath(); g.arc(0, 2, 9, Math.PI, 0); g.lineTo(9, 9); g.lineTo(-9, 9); g.closePath(); g.stroke(); break;
+  }
+  g.restore();
+  for (let i = 0; i < s.lv; i++) { g.fillStyle = c; g.fillRect(x - s.lv * 3 + i * 6, y + 20, 4, 3); }
+  const mh = maxHp(s); if (s.hp < mh - .5) { g.fillStyle = '#300'; g.fillRect(x - 16, y - 25, 32, 4); g.fillStyle = s.hp / mh > .4 ? '#6f6' : '#f55'; g.fillRect(x - 16, y - 25, 32 * s.hp / mh, 4); }
+}
+function draw() {
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H);
+  g.save(); if (shake > .3) g.translate(rnd(-shake, shake), rnd(-shake, shake));
+  for (const s of stars) { g.globalAlpha = .35 + .35 * Math.sin(time * 2 + s.x); g.fillStyle = '#fff'; g.fillRect(s.x, s.y, s.s, s.s); } g.globalAlpha = 1;
+  // earth
+  const hpf = clamp(earth / earthMax, 0, 1);
+  const eg = g.createLinearGradient(0, 520, 0, 620); eg.addColorStop(0, '#2a86d6'); eg.addColorStop(.35, '#154f94'); eg.addColorStop(1, '#0a2347');
+  g.fillStyle = eg; g.beginPath(); g.arc(SX, EY, ER, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(120,190,255,.45)'; g.lineWidth = 8; g.beginPath(); g.arc(SX, EY, ER + 3, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(40,150,70,.55)'; for (let i = 0; i < 5; i++) { const x = 140 + i * 170; g.beginPath(); g.ellipse(x, earthY(x) + 34 + (i % 2) * 10, 42, 9, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 4; i++) { const x = 80 + i * 240 + (time * 4 % 40); g.beginPath(); g.ellipse(x, earthY(x) + 12, 50, 5, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(255,70,20,' + ((1 - hpf) * .35).toFixed(3) + ')'; g.beginPath(); g.arc(SX, EY, ER, 0, 7); g.fill();
+  for (const s of scars) { g.fillStyle = 'rgba(255,120,30,.55)'; g.beginPath(); g.ellipse(s.x, s.y, s.r, s.r * .4, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(30,10,0,.7)'; g.beginPath(); g.ellipse(s.x, s.y, s.r * .6, s.r * .24, 0, 0, 7); g.fill(); }
+  // dust
+  for (const s of specks) { const c = ['#cdd6e6', '#8fe3ff', '#ffd166'][s.t]; g.fillStyle = c; g.globalAlpha = .25; g.beginPath(); g.arc(s.x, s.y, 3 + s.t * 1.6, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(s.x, s.y, 1.6 + s.t * 1.1, 0, 7); g.fill(); }
+  for (const s of structs) if (s && s.t === 'drone' && s.beam && !s.beam.dead && s.beam.tgt === s) { g.strokeStyle = 'rgba(91,227,197,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.beam.x, s.beam.y); g.stroke(); }
+  // station
+  g.save(); g.translate(SX, SY);
+  g.strokeStyle = 'rgba(143,208,255,.35)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.rotate(time * .3); g.beginPath(); g.arc(0, 0, 46, 0, 7); g.stroke(); g.setLineDash([]); g.rotate(-time * .3);
+  const cg = g.createRadialGradient(0, 0, 4, 0, 0, 30); cg.addColorStop(0, core.flash > 0 ? '#fff' : '#cfeaff'); cg.addColorStop(1, '#2b4f9a');
+  g.fillStyle = cg; g.strokeStyle = '#8fd0ff'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .5; g.lineTo(Math.cos(a) * 28, Math.sin(a) * 28); } g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#0a1230'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.fillStyle = '#7fe0c0'; g.beginPath(); g.arc(0, 0, 4 + Math.sin(time * 4), 0, 7); g.fill();
+  g.restore();
+  // slots
+  for (let i = 0; i < SLOTS.length; i++) if (!structs[i]) { const p = SLOTS[i]; ring(p.x, p.y, 17, placing ? '#7fe0c0' : '#8fa5d8', placing ? .35 + .3 * Math.sin(time * 5) : .2, true); }
+  // range preview
+  let ps = hoverS >= 0 ? (structs[hoverS] || (placing ? { t: placing, lv: 1, x: SLOTS[hoverS].x, y: SLOTS[hoverS].y } : null)) : null; if (menuFor && menuFor !== 'core') ps = menuFor;
+  if (ps) { const q = ST[ps.t](ps.lv), r = q.rng || q.rad; if (r) ring(ps.x, ps.y, r, BT[ps.t].col, .5, true); }
+  for (const s of structs) if (s && s.t === 'shield') ring(s.x, s.y, ST.shield(s.lv).rad, '#8ae6ff', .12 + .05 * Math.sin(time * 2));
+  for (const s of structs) if (s && s.t === 'repair') ring(s.x, s.y, ST.repair(s.lv).rad * (.6 + .4 * ((time * .6) % 1)), '#7dff9a', .25);
+  for (const s of structs) if (s) drawStruct(s);
+  // core hp ring
+  g.strokeStyle = core.hp / core.max > .4 ? '#7fe0c0' : '#ff6b6b'; g.lineWidth = 4; g.beginPath(); g.arc(SX, SY, 34, -Math.PI / 2, -Math.PI / 2 + 6.283 * core.hp / core.max); g.stroke();
+  // rocks
+  for (const r of rocks) {
+    const sp = Math.hypot(r.vx, r.vy), nx = -r.vx / sp, ny = -r.vy / sp, L = r.ast ? 34 : 54;
+    g.save(); g.globalCompositeOperation = 'lighter'; const tg = g.createLinearGradient(r.x, r.y, r.x + nx * L, r.y + ny * L); tg.addColorStop(0, r.ast ? 'rgba(255,150,70,.6)' : 'rgba(170,225,255,.75)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.strokeStyle = tg; g.lineWidth = r.ast ? 10 : 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x + nx * L, r.y + ny * L); g.stroke(); g.restore();
+    if (r.ast) { g.fillStyle = '#8a6a4e'; g.strokeStyle = '#d9b48c'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .785 + r.ph + time, rr = 8 + ((i * 37) % 5) * .8; g.lineTo(r.x + Math.cos(a) * rr, r.y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
+    else { g.fillStyle = '#fff'; g.beginPath(); g.arc(r.x, r.y, 4.5, 0, 7); g.fill(); g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(r.x, r.y, 2.6, 0, 7); g.fill(); }
+  }
+  // enemies
+  for (const e of enemies) {
+    g.save(); g.translate(e.x, e.y); g.rotate(e.ang + Math.PI / 2); g.fillStyle = e.flash > 0 ? '#fff' : e.col; g.strokeStyle = '#2a0a10'; g.lineWidth = 1.5;
+    g.beginPath(); if (e.t === 'bomb') { g.moveTo(0, -e.r); g.lineTo(e.r, 0); g.lineTo(e.r * .6, e.r); g.lineTo(-e.r * .6, e.r); g.lineTo(-e.r, 0); } else if (e.t === 'cru') { g.moveTo(0, -e.r * 1.3); g.lineTo(e.r * .9, -e.r * .2); g.lineTo(e.r, e.r); g.lineTo(0, e.r * .6); g.lineTo(-e.r, e.r); g.lineTo(-e.r * .9, -e.r * .2); } else { g.moveTo(0, -e.r); g.lineTo(e.r * .8, e.r); g.lineTo(0, e.r * .5); g.lineTo(-e.r * .8, e.r); } g.closePath(); g.fill(); g.stroke(); g.restore();
+    if (e.hp < e.max) { g.fillStyle = '#300'; g.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2, 3); g.fillStyle = '#f66'; g.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2 * e.hp / e.max, 3); }
+  }
+  for (const b of ebul) { g.fillStyle = b.col; g.beginPath(); g.arc(b.x, b.y, b.big ? 5 : 2.6, 0, 7); g.fill(); }
+  for (const b of pbul) { g.fillStyle = b.col; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+  for (const b of beams) { g.strokeStyle = b.col; g.globalAlpha = clamp(b.t / .09, 0, 1); g.lineWidth = 2.4; g.beginPath(); g.moveTo(b.x1, b.y1); g.lineTo(b.x2, b.y2); g.stroke(); g.globalAlpha = 1; }
+  for (const f of fx) {
+    const a = 1 - f.t / f.max;
+    if (f.k === 'p') { g.globalAlpha = a; g.fillStyle = f.col; g.fillRect(f.x, f.y, f.sz, f.sz); }
+    else if (f.k === 'r') { g.globalAlpha = a; g.strokeStyle = f.col; g.lineWidth = 2.5; g.beginPath(); g.arc(f.x, f.y, f.r + (f.r1 - f.r) * (1 - a), 0, 7); g.stroke(); }
+    else { g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = f.col; g.font = '800 13px -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(f.txt, f.x, f.y - 22 * (1 - a)); }
+  }
+  g.globalAlpha = 1; g.textAlign = 'left';
+  // pointer
+  if (px > -50) { ring(px, py, vacR(), vac ? '#7fe0c0' : '#9db4e8', vac ? .9 : .4); if (vac) { g.fillStyle = 'rgba(127,224,192,.12)'; g.beginPath(); g.arc(px, py, vacR(), 0, 7); g.fill(); } }
+  if (hoverS >= 0 && structs[hoverS] && !menuFor) { const s = structs[hoverS], n = BT[s.t].n + '  Lv ' + s.lv; g.font = '700 12px -apple-system, system-ui, sans-serif'; const w = g.measureText(n).width + 14; g.fillStyle = 'rgba(8,14,36,.92)'; g.fillRect(s.x - w / 2, s.y - 48, w, 20); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(n, s.x, s.y - 34); g.textAlign = 'left'; }
+  g.restore();
+  hud();
+}
+function bar(x, y, w, h, f, col, bg) { g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = col; g.fillRect(x, y, w * clamp(f, 0, 1), h); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+function hud() {
+  g.fillStyle = 'rgba(4,8,24,.72)'; g.fillRect(0, 0, W, 58);
+  g.font = '800 11px -apple-system, system-ui, sans-serif'; g.fillStyle = '#8fa5d8'; g.fillText('DUST', 14, 16); g.fillText('CREDITS', 112, 16);
+  g.font = '800 22px -apple-system, system-ui, sans-serif'; g.fillStyle = '#cdd6e6'; g.fillText(Math.floor(dust), 14, 42); g.fillStyle = '#ffe27a'; g.fillText(Math.floor(cred) + ' ¢', 112, 42);
+  g.font = '700 10px -apple-system, system-ui, sans-serif'; g.fillStyle = '#8fa5d8'; g.fillText('stream tier ' + streamT, 14, 54);
+  g.font = '800 11px -apple-system, system-ui, sans-serif'; g.fillStyle = '#8fa5d8'; g.fillText('EARTH INTEGRITY', 250, 16); g.fillText('YOUR STATION', 640, 16);
+  g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(Math.max(0, Math.ceil(earth)) + ' / ' + earthMax, 600, 16); g.fillText(Math.ceil(core.hp) + ' / ' + core.max, 800, 16); g.textAlign = 'left';
+  bar(250, 24, 350, 14, earth / earthMax, '#ff6b4a', '#2a1210'); bar(640, 24, 160, 14, core.hp / core.max, core.hp / core.max > .4 ? '#59d6b0' : '#ff5b5b', '#0f2a24');
+  g.font = '700 12px -apple-system, system-ui, sans-serif'; g.fillStyle = '#9db4e8';
+  const warn = missionT < 6 && missionT > 0; g.fillStyle = warn && Math.floor(time * 4) % 2 ? '#ff7a7a' : '#9db4e8';
+  g.fillText('Mission ' + (missionN + 1) + ' in ' + Math.ceil(missionT) + 's', 250, 52); g.fillStyle = '#9db4e8';
+  g.textAlign = 'right'; g.fillText(fmtT(time) + (speed > 1 ? '  ×' + speed : ''), W - 14, 18); g.fillText('dmg ×' + mulNow().toFixed(2), W - 14, 38); g.textAlign = 'left';
+  if (banner.t > 0) { g.globalAlpha = clamp(banner.t, 0, 1); g.font = '900 24px -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillText(banner.txt, SX + 1, 98); g.fillStyle = banner.col; g.fillText(banner.txt, SX, 97); g.textAlign = 'left'; g.globalAlpha = 1; }
+  if (placing) { g.font = '700 13px -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7fe0c0'; g.fillText('Placing ' + BT[placing].n + ' - click a glowing slot (Esc / right-click cancels)', SX, 128); g.textAlign = 'left'; }
+}
+
+// ------------------------------------------------------------------ ui
+const dockEls = {};
+function tile(cls, html, fn, title) { const b = document.createElement('button'); b.type = 'button'; b.className = 'crT ' + cls; b.innerHTML = html; if (title) b.title = title; b.addEventListener('click', e => { e.stopPropagation(); fn(); refreshDock(); }); $('crDock').appendChild(b); return b; }
+function buildDock() {
+  const d = $('crDock'); d.innerHTML = '';
+  dockEls.c = tile('man', `Comet<small>C &middot; <span>${COMET.cost}</span> dust</small>`, () => manual(false), 'Assemble a comet by hand');
+  dockEls.a = tile('man', `Asteroid<small>V &middot; <span>${AST.cost}</span> dust</small>`, () => manual(true), 'Assemble an asteroid by hand');
+  ORDER.forEach((t, i) => { dockEls[t] = tile(BT[t].k === 'm' ? 'mach' : 'twr', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n); dockEls[t].style.setProperty('--c', BT[t].col); });
+  dockEls.st = tile('man', 'Stream<small>T <span>0</span>/3 &middot; <span>0</span>&cent;</small>', () => upStream(), 'Upgrade the dust stream: more specks, each worth more');
+  dockEls.sp = tile('ctl', 'Speed<small>F &middot; <span>1&times;</span></small>', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; });
+}
+function refreshDock() {
+  dockEls.c.classList.toggle('off', dust < COMET.cost || cdC > 0); dockEls.a.classList.toggle('off', dust < AST.cost || cdA > 0);
+  for (const t of ORDER) { dockEls[t].classList.toggle('on', placing === t); dockEls[t].classList.toggle('off', cred < BT[t].cost); }
+  dockEls.sp.querySelector('span').innerHTML = speed + '&times;';
+  { const sp = dockEls.st.querySelectorAll('span'); sp[0].textContent = streamT; sp[1].textContent = streamT < 3 ? streamCost() : 'MAX'; dockEls.st.classList.toggle('off', streamT >= 3 || cred < streamCost()); }
+}
+function showPanel(w) { for (const p of ['Lock', 'Start', 'Over', 'Pause', 'Warn']) $('cr' + p).classList.toggle('show', w === p); }
+function closeMenu() { menuFor = null; $('crMenu').classList.remove('show'); }
+function fmt1(v) { return (Math.round(v * 10) / 10).toString(); }
+function describe(s) {
+  const q = ST[s.t](s.lv);
+  switch (s.t) {
+    case 'drone': return `Pulls in a passing speck every ${fmt1(q.cd)}s within ${Math.round(q.rng)}px.`;
+    case 'harv': return `Condenses ${fmt1(q.rate)} dust per second out of thin space.`;
+    case 'asm': return `Spends ${q.cost} dust to build a ${fmt1(q.dmg)}-damage comet every ${fmt1(q.cyc)}s.`;
+    case 'fdry': return `Spends ${q.cost} dust to build a ${fmt1(q.dmg)}-damage asteroid every ${fmt1(q.cyc)}s.`;
+    case 'drv': return `Every launch deals +${Math.round(q.mul * 100)}% damage (stacks).`;
+    case 'laser': return `${fmt1(q.dmg)} dmg beam every ${q.rate}s, range ${q.rng}.`;
+    case 'plasma': return `${fmt1(q.dmg)} dmg splash bolt every ${q.rate}s, range ${q.rng}.`;
+    case 'missile': return `${fmt1(q.dmg)} dmg homing missile every ${q.rate}s, range ${q.rng}.`;
+    case 'repair': return `Heals ${fmt1(q.heal)} HP/s to structures and the station within ${q.rad}px.`;
+    default: return `Cuts damage taken by structures within ${q.rad}px by ${Math.round(q.red * 100)}%.`;
+  }
+}
+function openMenu(s) {
+  menuFor = s; placing = null; renderMenu();
+  const m = $('crMenu'), cr = cv.getBoundingClientRect(), sr = stage.getBoundingClientRect(), x = s === 'core' ? SX : s.x, y = s === 'core' ? SY : s.y;
+  m.classList.add('show'); const mw = m.offsetWidth, mh = m.offsetHeight;
+  const L = clamp(cr.left - sr.left + x * scale + 28, 4, sr.width - mw - 4), T = clamp(cr.top - sr.top + y * scale - mh / 2, 4, sr.height - mh - 4);
+  m.style.left = L + 'px'; m.style.top = T + 'px';
+}
+function renderMenu() {
+  const m = $('crMenu'), s = menuFor; if (!s) return; m.innerHTML = '';
+  const add = (html, fn, cls, dis) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; if (cls) b.className = cls; if (dis) b.classList.add('dis'); b.addEventListener('click', e => { e.stopPropagation(); fn(); if (menuFor === s) renderMenu(); refreshDock(); }); m.appendChild(b); };
+  const head = document.createElement('div'); head.className = 'mh'; const note = document.createElement('div'); note.className = 'mn';
+  if (s === 'core') {
+    head.innerHTML = '<b>Alien Station</b><span>' + Math.ceil(core.hp) + '/' + core.max + ' HP</span>'; note.textContent = 'Your base. If it falls, operations are halted and you lose. Your hand vacuum radius is ' + Math.round(vacR()) + 'px.'; m.append(head, note);
+    add(streamT >= 3 ? 'Dust stream maxed (tier 3)' : `Dust stream tier ${streamT + 1} <span>${streamCost()}&cent;</span>`, upStream, '', streamT >= 3 || cred < streamCost());
+    if (streamT < 3) { const n3 = document.createElement('div'); n3.className = 'mn nx'; n3.textContent = 'Specks x' + STREAM[streamT + 1].rate + ' as frequent, each worth x' + STREAM[streamT + 1].val + '.'; m.appendChild(n3); }
+    add(vacLv >= MAXLV ? 'Vacuum maxed' : `Bigger vacuum (Lv ${vacLv + 1}) <span>${vacCost()}&cent;</span>`, upVac, '', vacLv >= MAXLV || cred < vacCost());
+    add(core.hp >= core.max - .5 ? 'Station intact' : `Repair station <span>${repCost()}&cent;</span>`, repCore, '', core.hp >= core.max - .5 || cred < repCost());
+  } else {
+    head.innerHTML = `<b>${BT[s.t].n}</b><span>Lv ${s.lv}</span>`; note.textContent = describe(s); m.append(head, note);
+    const ns = s.lv < MAXLV ? describe({ t: s.t, lv: s.lv + 1 }) : '';
+    add(s.lv >= MAXLV ? 'Max level' : `Upgrade to Lv ${s.lv + 1} <span>${upCost(s)}&cent;</span>`, () => upgrade(s), '', s.lv >= MAXLV || cred < upCost(s));
+    if (ns) { const n2 = document.createElement('div'); n2.className = 'mn nx'; n2.textContent = 'Next: ' + ns; m.appendChild(n2); }
+    add(`Sell <span>+${Math.round(s.spent * .6)}&cent;</span>`, () => { sell(s); closeMenu(); }, 'sell');
+  }
+}
+function serialize() {
+  const ms = new Map(); for (const e of enemies) ms.set(e.m.n, e.m); for (const q of queue) ms.set(q.m.n, q.m);
+  return {
+    v: 1, dk: D.key, time, dust, cred, earth, earthMax, core: { hp: core.hp, max: core.max }, missionN, missionT, vacLv, streamT, cdC, cdA, speed, stats: Object.assign({}, stats), spAcc,
+    structs: structs.map(s => s && Object.assign({}, s, { beam: null })), specks: specks.map(k => ({ x: k.x, y: k.y, vx: k.vx, amp: k.amp, ph: k.ph, v: k.v, t: k.t })), rocks: rocks.map(r => Object.assign({}, r)),
+    enemies: enemies.map(e => Object.assign({}, e, { m: e.m.n, tg: null })), ebul: ebul.map(b => Object.assign({}, b)), pbul: pbul.map(b => Object.assign({}, b, { home: !!b.home })),
+    queue: queue.map(q => ({ d: q.d, t: q.t, m: q.m.n })), ms: [...ms.values()].map(m => ({ n: m.n, alive: m.alive, left: m.left })), scars: scars.slice(-70)
+  };
+}
+function saveNow() { if (state !== 'play' && state !== 'pause') return; try { store.set(SAVE_KEY, JSON.stringify(serialize())); } catch (e) { /* ignore */ } }
+function loadSave() { try { const o = JSON.parse(store.get(SAVE_KEY) || 'null'); return o && o.v === 1 && DIFF[o.dk] ? o : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
+function restore(o) {
+  reset(o.dk); D = DIFF[o.dk];
+  time = o.time; dust = o.dust; cred = o.cred; earth = o.earth; earthMax = o.earthMax; core.hp = o.core.hp; core.max = o.core.max; missionN = o.missionN; missionT = o.missionT; vacLv = o.vacLv; streamT = o.streamT | 0;
+  cdC = o.cdC; cdA = o.cdA; speed = o.speed || 1; stats = o.stats; spAcc = o.spAcc || 0; scars = o.scars || [];
+  const mm = new Map(); for (const m of o.ms) mm.set(m.n, { n: m.n, alive: m.alive, left: m.left });
+  structs = SLOTS.map((_, i) => o.structs[i] ? Object.assign({}, o.structs[i], { beam: null }) : null);
+  specks = o.specks.map(k => Object.assign({ tgt: null }, k)); rocks = o.rocks; ebul = o.ebul;
+  enemies = o.enemies.map(e => Object.assign({}, e, { m: mm.get(e.m), tg: null }));
+  queue = o.queue.map(q => ({ d: q.d, t: q.t, m: mm.get(q.m) }));
+  pbul = o.pbul.map(b => Object.assign({}, b, { home: b.home ? nearestEnemy(b.x, b.y, 400) : null }));
+  fx = []; beams = []; banner = { t: 3, txt: 'Contract resumed', col: '#9be06a' };
+}
+function pause() { if (state !== 'play') return; saveNow(); state = 'pause'; vac = false; closeMenu(); placing = null; showPanel('Pause'); }
+function resume() { if (state !== 'pause') return; state = 'play'; showPanel(null); last = performance.now(); }
+function begin() { state = 'play'; showPanel(null); root.classList.add('playing'); refreshDock(); last = performance.now(); lastSave = performance.now(); resize(); }
+function start(dk) { clearSave(); reset(dk); state = 'play'; showPanel(null); root.classList.add('playing'); refreshDock(); last = performance.now(); resize(); }
+function continueRun() { const o = loadSave(); if (!o) return; restore(o); begin(); pause(); }
+function requestNew() {
+  const o = loadSave(); if (!o) { start(D.key); return; }
+  $('crWarnMsg').textContent = 'A saved ' + DIFF[o.dk].name + ' contract (' + fmtT(o.time) + ', mission ' + (o.missionN + 1) + ') will be erased if you start a new one.'; showPanel('Warn');
+}
+function openStart() { refreshPick(); showPanel('Start'); root.classList.remove('playing'); }
+function refreshPick() { const sv = loadSave(); $('crContinue').style.display = sv ? '' : 'none'; $('crPlay').classList.toggle('primary', !sv); $('crSaveInfo').textContent = sv ? 'Saved contract: ' + DIFF[sv.dk].name + ' \u00b7 ' + fmtT(sv.time) + ' \u00b7 mission ' + (sv.missionN + 1) + ' \u00b7 Earth ' + Math.max(0, Math.round(sv.earth / sv.earthMax * 100)) + '%' : ''; for (const b of document.querySelectorAll('.crDiff')) b.classList.toggle('on', b.dataset.diff === D.key); $('crDiffDesc').textContent = D.desc; const t = parseFloat(store.get('cc.best.' + D.key) || '0'); $('crBest').textContent = t ? 'Fastest Earth destruction on ' + D.name + ': ' + fmtT(t) : 'No Earth destroyed on ' + D.name + ' yet.'; }
+function open() {
+  active = true; state = 'title'; root.classList.remove('playing'); resize(); speed = 1;
+  if (!unlocked) { $('crPass').value = ''; $('crErr').textContent = ''; showPanel('Lock'); setTimeout(() => { try { $('crPass').focus(); } catch (e) { /* ignore */ } }, 50); } else openStart();
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+}
+function exit() {
+  saveNow(); active = false; state = 'title'; vac = false; cancelAnimationFrame(raf); showPanel(null); root.classList.remove('playing'); closeMenu(); placing = null;
+  document.body.classList.remove('cc'); document.body.classList.add('home');
+  try { $('cardMore').focus(); } catch (e) { /* ignore */ }
+}
+function tryPass() { if ($('crPass').value === 'banana314') { unlocked = true; $('crErr').textContent = ''; openStart(); } else { $('crErr').textContent = 'Wrong password.'; $('crPass').select(); } }
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  scale = Math.min(w / W, h / H); dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+}
+function frame(now) {
+  if (!active) return;
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') { for (let i = 0; i < speed; i++) step(dt); if (now - lastSave > 5000) { lastSave = now; saveNow(); } dockT -= dt; if (dockT <= 0) { dockT = .15; refreshDock(); if (menuFor) renderMenu(); } }
+  draw(); raf = requestAnimationFrame(frame);
+}
+function pt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+function nearSlot(p, r) { let b = -1, bd = r; for (let i = 0; i < SLOTS.length; i++) { const d = dist(p.x, p.y, SLOTS[i].x, SLOTS[i].y); if (d < bd) { bd = d; b = i; } } return b; }
+cv.addEventListener('contextmenu', e => { e.preventDefault(); placing = null; closeMenu(); });
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play' || e.button === 2) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+  const p = pt(e); px = p.x; py = p.y; vacPt.x = p.x; vacPt.y = p.y; const wasMenu = !!menuFor; closeMenu();
+  const i = nearSlot(p, 30);
+  if (placing) { if (i >= 0 && !structs[i]) { build(i, placing); if (!canBuild(placing)) placing = null; refreshDock(); } else if (i >= 0 && structs[i]) { placing = null; openMenu(structs[i]); } return; }
+  if (i >= 0 && structs[i]) { openMenu(structs[i]); return; }
+  if (dist(p.x, p.y, SX, SY) < 36) { openMenu('core'); return; }
+  if (wasMenu) return;
+  vac = true;
+});
+cv.addEventListener('pointermove', e => { const p = pt(e); px = p.x; py = p.y; vacPt.x = p.x; vacPt.y = p.y; hoverS = nearSlot(p, 26); });
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { vac = false; });
+cv.addEventListener('pointerleave', () => { vac = false; px = py = -99; hoverS = -1; });
+window.addEventListener('keydown', e => {
+  if (!active) return;
+  if ($('crLock').classList.contains('show')) { if (e.key === 'Enter') tryPass(); else if (e.code === 'Escape') exit(); return; }
+  if ($('crWarn').classList.contains('show')) { if (e.code === 'Escape') showPanel('Start'); return; }
+  if (e.code === 'Escape') { if (placing || menuFor) { placing = null; closeMenu(); } else if (state === 'play') pause(); else exit(); return; }
+  if (state === 'pause') { if (e.code === 'KeyP') resume(); return; }
+  if (state !== 'play') return;
+  if (e.code === 'KeyC' || e.code === 'Space') { e.preventDefault(); manual(false); }
+  else if (e.code === 'KeyV') manual(true);
+  else if (e.code === 'KeyP') pause();
+  else if (e.code === 'KeyF') speed = speed === 1 ? 2 : speed === 2 ? 3 : 1;
+  else if (/^Digit\d$/.test(e.code)) { const n = (+e.code.slice(5) + 9) % 10; if (ORDER[n]) { placing = placing === ORDER[n] ? null : ORDER[n]; closeMenu(); } }
+  refreshDock();
+});
+document.addEventListener('visibilitychange', () => { if (active && document.hidden) pause(); });
+window.addEventListener('resize', () => { if (active) resize(); });
+if (window.ResizeObserver) new ResizeObserver(() => { if (active) resize(); }).observe(stage);
+for (const b of document.querySelectorAll('.crDiff')) b.addEventListener('click', () => { D = DIFF[b.dataset.diff]; refreshPick(); });
+$('crPlay').addEventListener('click', requestNew);
+$('crContinue').addEventListener('click', continueRun);
+$('crWarnGo').addEventListener('click', () => start(D.key));
+$('crWarnNo').addEventListener('click', () => { showPanel('Start'); });
+$('crAgain').addEventListener('click', () => start(D.key));
+$('crExitBtn').addEventListener('click', e => { e.stopPropagation(); exit(); });
+$('crPauseBtn').addEventListener('click', e => { e.stopPropagation(); pause(); });
+window.addEventListener('pagehide', () => { if (active) saveNow(); });
+$('crResume').addEventListener('click', resume);
+$('crGo').addEventListener('click', tryPass);
+for (const id of ['crLockBack', 'crStartMenu', 'crPauseMenu', 'crOverMenu']) $(id).addEventListener('click', e => { e.stopPropagation(); exit(); });
+reset(D.key);
+buildDock();
+
+const api = {
+  open, exit, start, step, state: () => ({ state, t: time, dust, cred, earth, earthMax, core: core && core.hp, mission: missionN, enemies: enemies.length, specks: specks.length, rocks: rocks.length, stats, unlocked, mul: mulNow(), vacLv, stream: streamT }),
+  serialize, restore, saveNow, loadSave, continueRun, upStream, begin, build, upgrade, manual, sell, structs: () => structs, collectAll() { for (const s of specks) collect(s); specks = specks.filter(s => !s.dead); }, setCred(v) { cred = v; }, setDust(v) { dust = v; },
+  collectFrac(f) { for (const s of specks) if (Math.random() < f) collect(s); specks = specks.filter(s => !s.dead); }, upCost, repCore, tryPass, unlock() { unlocked = true; }, upVac, repCore, D: () => D, ST, BT, ORDER, enemiesList: () => enemies, startMission, pause, resume, canBuild
+};
+return api;
+})();
+
+document.getElementById('cardCraft').addEventListener('click', () => {
+  document.getElementById('moreList').classList.remove('open');
+  document.body.classList.remove('home'); document.body.classList.add('cc');
+  CR.open();
 });
 </script>
 </body>
