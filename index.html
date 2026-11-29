@@ -375,6 +375,7 @@
     border: 2px solid rgba(255,255,255,.28); border-radius: 99px; padding: 1.2vmin 2.4vmin; cursor: pointer; touch-action: manipulation; }
   .flDiff.on, .flMode.on { background: #1f6fe0; color: #fff; border-color: #7cc4ff; }
   .flDiff.ev.on { background: linear-gradient(180deg, #b3262c, #5b1a6b); border-color: #ff9a9a; }
+  .flDiff.ev3 { border-color: rgba(255,110,110,.6); } .flDiff.ev3.on { background: linear-gradient(180deg, #ff3d3d, #6b0f4a); border-color: #ffd0d0; box-shadow: 0 0 14px rgba(255,60,60,.5); }
   #flHelpBody { text-align: left; width: min(94vw, 700px); max-height: 56vh; overflow-y: auto; color: #a9bbe6; font-size: clamp(12px, 2vmin, 15px); line-height: 1.5; padding-right: 8px; touch-action: pan-y; }
   #flHelpBody h4 { margin: 14px 0 3px; color: #ffe27a; font-size: .95em; letter-spacing: .1em; text-transform: uppercase; } #flHelpBody h4:first-child { margin-top: 0; }
   #flHelpBody p, #flHelpBody li { margin: 0 0 6px; max-width: none; } #flHelpBody ul, #flHelpBody ol { margin: 0 0 6px; padding-left: 20px; } #flHelpBody b { color: #fff; }
@@ -436,7 +437,7 @@
     </button>
   </div>
 </div>
-v1.1.3</div>
+v1.1.4</div>
 <div id="cr">
   <div id="crTop"><button id="crExitBtn" class="crBtn" type="button">SAVE &amp; EXIT</button><button id="crPauseBtn" class="crBtn" type="button">&#10074;&#10074; PAUSE</button></div>
   <div id="crStage">
@@ -452,12 +453,12 @@ v1.1.3</div>
       <button class="crDiff" data-diff="easy" type="button">Easy</button><button class="crDiff" data-diff="medium" type="button">Medium</button><button class="crDiff" data-diff="hard" type="button">Difficult</button><button class="crDiff ev" data-diff="astro" type="button">Astronomical</button>
     </div>
     <p id="crDiffDesc"></p>
-    <div class="tips"><b>Collect</b> &nbsp;press and drag over drifting dust to vacuum it up (click the station to upgrade the vacuum).<br><b>Assemble</b> &nbsp;spend dust on a Comet (C / Space) or Asteroid (V), or build Assemblers and Foundries to do it for you.<br><b>Earn</b> &nbsp;every point of damage to Earth pays credits. Spend them in two groups (1-0, then click a slot): <b style="color:#ffcf5a">OFFENSE</b> machines (Drones, Harvesters, Assemblers, Foundries, Drivers) that gather dust and damage Earth, and <b style="color:#6fc3ff">DEFENSE</b> towers (Laser, Plasma, Missiles, Repair, Shield) that only fight Earth's missions. Every structure wears a gold rocket or blue shield badge.<br><b>Manage</b> &nbsp;click any built structure to upgrade or sell it. Earth heals itself, so keep up the pressure.</div>
+    <div class="tips"><b>Collect</b> &nbsp;press and drag over drifting dust to vacuum it up (click the station to upgrade the vacuum).<br><b>Assemble</b> &nbsp;spend dust on a Comet (C / Space) or Asteroid (V), or build Assemblers and Foundries to do it for you.<br><b>Earn</b> &nbsp;every point of damage to Earth pays credits. Spend them in two groups (keys 1-9, 0, - and =, then click a slot): <b style="color:#ffcf5a">OFFENSE</b> machines (Drones, Harvesters, Assemblers, Foundries, Drivers and the Cluster Forge, which fires a fan of fragments) that gather dust and damage Earth, and <b style="color:#6fc3ff">DEFENSE</b> towers (Laser, Plasma, Missiles, Repair, Shield and the EMP Emitter, which stuns ships and wipes out incoming fire) that only fight Earth's missions. Every structure wears a gold rocket or blue shield badge.<br><b>Manage</b> &nbsp;click any built structure to upgrade or sell it. Earth heals itself, so keep up the pressure.</div>
     <p id="crBest" style="font-size:12px;opacity:.75"></p>
     <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
     <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
     <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
   <div id="crWarn" class="ccPanel">
     <h2>Erase saved contract?</h2>
@@ -476,7 +477,7 @@ v1.1.3</div>
   </div>
 </div>
 <div id="rotHint"><svg viewBox="0 0 64 64" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M50 52a22 22 0 0 1-30 6" stroke="#ffe27a"/><path d="M20 58l1-7 6 3" stroke="#ffe27a"/></svg><b>Rotate your phone</b><span>This game is made for landscape. Turn your phone sideways to play full screen.</span><button id="rotBack" class="ccBtn" type="button">Back to menu</button></div>
-<div id="ver">v1.1.3</div>
+<div id="ver">v1.1.4</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -486,7 +487,7 @@ v1.1.3</div>
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -501,7 +502,7 @@ v1.1.3</div>
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
 </div>
 <div id="si">
@@ -523,7 +524,7 @@ v1.1.3</div>
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -538,7 +539,7 @@ v1.1.3</div>
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
 </div>
 <div id="geo">
@@ -561,7 +562,7 @@ v1.1.3</div>
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.1.3 &middot; needs an internet connection</div>
+    <div class="ccver">v1.1.4 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -569,7 +570,7 @@ v1.1.3</div>
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
 </div>
 <div id="fl">
@@ -597,12 +598,12 @@ v1.1.3</div>
     <h2>Frontline</h2>
     <p>A turn-based war on a shifting frontline. Capture the enemy headquarters, or cut their supply lines and starve their army.</p>
     <div class="siDiffRow"><button class="flMode" data-m="bot" type="button">vs Bot</button><button class="flMode" data-m="duo" type="button">1v1 (same device)</button></div>
-    <div id="flDiffRow" class="siDiffRow"><button class="flDiff" data-d="0" type="button">Easy</button><button class="flDiff" data-d="1" type="button">Medium</button><button class="flDiff ev" data-d="2" type="button">Hard</button></div>
+    <div id="flDiffRow" class="siDiffRow"><button class="flDiff" data-d="0" type="button">Easy</button><button class="flDiff" data-d="1" type="button">Medium</button><button class="flDiff ev" data-d="2" type="button">Hard</button><button class="flDiff ev3" data-d="3" type="button">Impossible</button></div>
     <p id="flDiffDesc"></p>
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -677,7 +678,7 @@ v1.1.3</div>
         <p>The attacker's unit must stay alive and stay inside for the whole time. Kill it, push it out (it retreats when badly beaten) or bomb it to break the attack and the fortification holds. A city that does fall loses its fortification, and the capturing unit still pays the capture HP cost. A contested city gives its owner no supply or income while the enemy is inside.</p>
         <h4>Paratroopers</h4>
         <p>From <b>round 6</b> you can drop a squad behind the enemy lines. Press <b>P</b> (Orders &rarr; Paratroopers), then tap a <b>light-blue tile</b>: it has to be deep in enemy-held ground, not next to an enemy unit and not on a city, factory or depot. It costs <b>22 industry and 10 manpower</b>, the squad lands as infantry with <b>80 HP</b>, and the ability needs <b>6 turns</b> to rearm.</p>
-        <p>The squad cannot act on the turn it lands, and since it sits on enemy ground it is <b>cut off</b> and loses health every turn. Use it to snatch an undefended city or factory next turn (which also restores supply around it) or to disrupt reinforcements. A lone squad next to the enemy army will not last long. Medium and Hard enemies use paratroopers too, so keep a few units back to guard your cities. On <b>Easy</b> the enemy does not use them, and you cannot drop within 6 tiles of the Easy enemy's HQ.</p>
+        <p>The squad cannot act on the turn it lands, and since it sits on enemy ground it is <b>cut off</b> and loses health every turn. Use it to snatch an undefended city or factory next turn (which also restores supply around it) or to disrupt reinforcements. A lone squad next to the enemy army will not last long. Medium and Hard enemies use paratroopers too, so keep a few units back to guard your cities. You cannot drop within 6 tiles of an enemy headquarters (for either side), so the HQ can never be sniped. Easy enemies do not use paratroopers.</p>
         <h4>Supply and encirclement</h4>
         <p>Supply flows out of your HQ, cities and depots along ground <b>you control</b> (blue). Enemy units and the tiles next to them block it. Press <b>S</b> to see the supply overlay.</p>
         <p>A unit with no supply route is <b>CUT OFF</b> (red !). Every turn it loses HP, moves 1 less, fights at -30%, defends at -25% and can neither heal nor dig in. Structures that are cut off give you no income.</p>
@@ -712,7 +713,7 @@ v1.1.3</div>
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.3</div>
+    <div class="ccver">v1.1.4</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -725,7 +726,7 @@ v1.1.3</div>
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.1.3  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.1.4  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -3043,7 +3044,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.1.3  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.1.4  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3319,7 +3320,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.1.3  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.1.4  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3333,11 +3334,11 @@ const AIR_COST = 15, DEPOT_COST = 12;
 const AIR_DMG = 40, AIR_SPLASH1 = 16, AIR_SPLASH2 = 8;           // airstrike: centre / adjacent tiles / two tiles away
 const EXCH_MAN = 10, EXCH_IND = 6, EXCH_MAX = 3;                 // trade 10 manpower for 6 industry, at most 3 times per turn
 const HEAL_BASE = 10;                                            // HP restored by the Heal order (+5 if the unit did not move, +5 in a friendly HQ / city); costs 1 manpower per 4 HP
-const PARA_COST = [22, 10], PARA_ROUND = 6, PARA_HP = 80, PARA_CD = 6, PARA_DEPTH = 1.0, PARA_EASY_HQ = 6;   // paratroopers: industry / manpower, first usable in round 6, landing HP, cooldown (turns), how far behind the front (control strength) a drop must be
-const EVAL_N = 16, EVAL_W = [1.88, 0.24, 0.94, 0.85, 0.34, 0.07, 1.23, 0.82, 0, 0.32, 0, 0, 0.78, 0.73, 0.39, 0.54];   // logistic weights fitted on 131 decided bot-vs-bot games (5-fold CV log-loss 0.265 vs 0.305 for the v1.1 model)
-const EVAL_GROUP = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 2, 6], EVAL_GROUP_N = 12;          // which sidebar chip each feature feeds
+const PARA_COST = [22, 10], PARA_ROUND = 6, PARA_HP = 80, PARA_CD = 6, PARA_DEPTH = 1.0, PARA_HQ_SAFE = 6;   // paratroopers: industry / manpower, first usable in round 6, landing HP, cooldown (turns), how far behind the front (control strength) a drop must be
+const EVAL_N = 13, EVAL_W = [1.66, 0.9, 1.04, 0.86, 0.27, 0.06, 1.3, 0.87, 0, 0.41, 0.79, 0.45, 0.55];   // logistic weights fitted on 133 decided bot-vs-bot games (5-fold CV log-loss 0.2725). The stockpile counts inside the army term, so its own weight is 0.
+const EVAL_GROUP = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 2, 6], EVAL_GROUP_N = 9;          // which sidebar chip each feature feeds
 const FORT_COST = [15, 25];                                      // industry to raise a city to fortification level 1 / 2 (each level delays an enemy capture by one round)
-const DIFF = ['Easy', 'Medium', 'Hard'];
+const DIFF = ['Easy', 'Medium', 'Hard', 'Impossible'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
 const TECH_DESC = ['+12% attack / level', '+12% defence / level', '+3 supply range, less attrition'];
 const SIDE_COL = ['#4084ec', '#e04c42'];
@@ -3486,21 +3487,25 @@ class Game {
   addUnit(u, vis) { u.vis = vis; this.units.push(u); this.grid[u.x][u.y] = u; }
   nodeAt(x, y) { for (const n of this.nodes) if (n.x === x && n.y === y) return n; return null; }
   count(side) { let c = 0; for (const u of this.units) if (u.side === side) c++; return c; }
-  // ---- position evaluation (the "eval bar"): eight antisymmetric features (Blue minus Red) combined by a logistic model whose weights were fitted on bot-vs-bot games
+  // ---- position evaluation (the "eval bar"): antisymmetric features (Blue minus Red) combined by a logistic model fitted on bot-vs-bot games.
+  // The army term counts the units on the board AND the units each side could still put down with its stockpile (discounted, because they cannot act yet).
   evalFeatures() {
-    const f = new Array(EVAL_N).fill(0), A = [0, 0], D = [0, 0], val = [0, 0], cut = [0, 0], E = [0, 0], N = [0, 0], T = [0, 0], depth = [0, 0], pr = [0, 0], hq = [null, null];
+    const f = new Array(EVAL_N).fill(0), A = [0, 0], D = [0, 0], val = [0, 0], cut = [0, 0], N = [0, 0], depth = [0, 0], pr = [0, 0], hq = [null, null], pu = [0, 0], I = [0, 0], R = [0, 0];
     for (const n of this.nodes) if (n.t === NT.HQ) hq[n.vp ? P : B] = n;
-    for (const u of this.units) {                                                   // 0: Lanchester-style army strength: sqrt(attack x durability), adjusted for HP, terrain, tech and supply
+    for (const u of this.units) {                                                   // Lanchester-style strength: sqrt(attack x durability), adjusted for HP, terrain, tech and supply
       const s = u.side, h = hpf(u.hp), su = this.sup[s][u.x][u.y] ? 1 : 0.7, v = (u.t.ind + u.t.man * 0.6) * h;
       A[s] += u.t.atk * h * (1 + 0.12 * this.tech[s][0]) * su;
       D[s] += (u.t.def * h * (0.6 + 0.4 * this.ter[u.x][u.y].def) * (1 + 0.12 * this.tech[s][1]) + 4 * h) * su;
       val[s] += v; if (!this.sup[s][u.x][u.y]) cut[s] += v;
       for (let k = 0; k < 2; k++) if (hq[k] && u.side !== k && cheb(u.x, u.y, hq[k].x, hq[k].y) <= 7) pr[k] += u.t.atk * h;     // enemy firepower close to HQ k
     }
-    const S = [Math.sqrt((A[0] + 1) * (D[0] + 1)), Math.sqrt((A[1] + 1) * (D[1] + 1))];
-    f[0] = clamp(Math.log(S[0] / S[1]), -2.5, 2.5);
-    for (let s = 0; s < 2; s++) { const inc = this.income(s); E[s] = this.ind[s] + 0.6 * this.man[s] + 4 * (inc[0] + 0.6 * inc[1]); }
-    f[1] = (E[0] - E[1]) / (Math.abs(E[0]) + Math.abs(E[1]) + 30);                  // 1: stockpile + income
+    for (let s = 0; s < 2; s++) {
+      pu[s] = Math.min(this.ind[s] / 13, this.man[s] / 7);                           // units the stockpile can still buy
+      A[s] += 0.55 * pu[s] * 12 * (1 + 0.12 * this.tech[s][0]); D[s] += 0.55 * pu[s] * (9 * 0.8 + 4) * (1 + 0.12 * this.tech[s][1]);
+      const inc = this.income(s); I[s] = inc[0] + 0.6 * inc[1]; R[s] = this.ind[s] + 0.6 * this.man[s];
+    }
+    f[0] = clamp(Math.log(Math.sqrt((A[0] + 1) * (D[0] + 1)) / Math.sqrt((A[1] + 1) * (D[1] + 1))), -2.5, 2.5);   // 0: army on the board + reserves
+    f[1] = (I[0] - I[1]) / (Math.abs(I[0]) + Math.abs(I[1]) + 8);                    // 1: income per turn
     let pc = 0, bc = 0; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable) { if (this.ctl[x][y] > 0) pc++; else bc++; }
     f[2] = (pc - bc) / (pc + bc);                                                    // 2: land under control
     for (const n of this.nodes) if (n.owner >= 0 && n.t !== NT.HQ) { const w = (n.t === NT.CITY ? 3 : n.t === NT.FACTORY ? 4 : 1.5) * (this.sup[n.owner][n.x][n.y] ? 1 : 0.5) * (1 + 0.15 * n.fort); N[n.owner] += w; }
@@ -3509,16 +3514,11 @@ class Game {
     f[5] = (cut[1] - cut[0]) / (val[0] + val[1] + 10);                               // 5: cut-off (unsupplied) units
     for (let k = 0; k < 2; k++) if (hq[k]) { let d = 24; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable && this.ctl[x][y] * (k === P ? 1 : -1) < 0) d = Math.min(d, cheb(x, y, hq[k].x, hq[k].y)); depth[k] = d; }
     f[6] = (depth[0] - depth[1]) / (depth[0] + depth[1] + 4);                        // 6: how far the front is from each HQ (a deep cushion is good)
-    for (let s = 0; s < 2; s++) T[s] = this.tech[s][0] + this.tech[s][1] + this.tech[s][2];
+    const T = [0, 0]; for (let s = 0; s < 2; s++) T[s] = this.tech[s][0] + this.tech[s][1] + this.tech[s][2];
     f[7] = (T[0] - T[1]) / (T[0] + T[1] + 3);                                        // 7: research
-    f[8] = 0;                                                                         // 8, 10, 11: tactics, forts and air readiness were tested and carry no predictive weight (kept at 0)
-    f[9] = this.turn === P ? 1 : -1;                                                  // 9: tempo
-    let F = [0, 0], cont = 0; for (const n of this.nodes) { if (n.owner >= 0 && n.t === NT.CITY) F[n.owner] += n.fort; if (n.contest > 0) cont += (n.cBy === P ? 1 : -1) / n.contest; }
-    f[10] = (F[0] - F[1]) / (F[0] + F[1] + 3) + 0.5 * cont;                          // 10: fortifications and sieges
-    const rdy = k => (this.airCd[k] === 0 && this.ind[k] >= AIR_COST ? 1 : 0) + (!this.paraReason(k) ? 1 : 0);
-    f[11] = (rdy(P) - rdy(B)) / 2;                                                    // 11: airstrike / paratroopers ready
-    const nU = [this.count(P), this.count(B)]; f[12] = (nU[0] - nU[1]) / (nU[0] + nU[1] + 2);   // 12: unit count
-    const ph = Math.min(1, this.round / 25); f[13] = f[0] * ph; f[14] = f[2] * ph; f[15] = f[6] * ph;   // 13-15: army, land and depth matter more as the game goes on
+    f[8] = (R[0] - R[1]) / (Math.abs(R[0]) + Math.abs(R[1]) + 30);                   // 8: stockpile
+    const nU = [this.count(P) + pu[0], this.count(B) + pu[1]]; f[9] = (nU[0] - nU[1]) / (nU[0] + nU[1] + 2);   // 9: unit count including what the stockpile buys
+    const ph = Math.min(1, this.round / 25); f[10] = f[0] * ph; f[11] = f[2] * ph; f[12] = f[6] * ph;   // 10-12: army, land and depth matter more as the game goes on
     return f;
   }
   evaluate() {
@@ -3787,9 +3787,9 @@ class Game {
     const r = grid2(false), sg = s === P ? 1 : -1;
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
       if (this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && this.ctl[x][y] * sg <= -PARA_DEPTH && !this.zoc(x, y, s)) r[x][y] = true;
-    if (!this.duo && this.diff === 0 && s === P) {                                  // Easy: the enemy HQ cannot be sniped by a paradrop
-      const hq = this.nodes.find(n => n.t === NT.HQ && n.owner === B);
-      if (hq) for (let x = Math.max(0, hq.x - PARA_EASY_HQ); x <= Math.min(W - 1, hq.x + PARA_EASY_HQ); x++) for (let y = Math.max(0, hq.y - PARA_EASY_HQ); y <= Math.min(H - 1, hq.y + PARA_EASY_HQ); y++) r[x][y] = false;
+    {                                                                                 // nobody can snipe an HQ: no drops within PARA_HQ_SAFE tiles of the enemy headquarters
+      const hq = this.nodes.find(n => n.t === NT.HQ && n.owner === 1 - s);
+      if (hq) for (let x = Math.max(0, hq.x - PARA_HQ_SAFE); x <= Math.min(W - 1, hq.x + PARA_HQ_SAFE); x++) for (let y = Math.max(0, hq.y - PARA_HQ_SAFE); y <= Math.min(H - 1, hq.y + PARA_HQ_SAFE); y++) r[x][y] = false;
     }
     return r;
   }
@@ -3911,7 +3911,7 @@ class Bot {
     for (const n of g.nodes) if (n.owner === me && n.t === NT.HQ) { this.hqx = n.x; this.hqy = n.y; }
     this.alert = []; this.paraT = []; this.distPara = null;                                  // Medium / Hard: enemies threatening the HQ; Hard: infiltrators next to my cities and factories
     if (this.lvl >= 1) for (const f of this.foes()) if (cheb(f.x, f.y, this.hqx, this.hqy) <= 6) this.alert.push(f);
-    if (this.lvl === 2) for (const f of this.foes()) {
+    if (this.lvl >= 2) for (const f of this.foes()) {
       if (g.sup[this.foe][f.x][f.y] || this.own(f.x, f.y) + f.t.infl * (0.35 + 0.65 * f.hp / 100) * 1.22 < 1.5) continue;     // only real infiltrators: cut off from their own supply AND standing deep on ground that is mine without them
       for (const n of g.nodes) if (n.owner === me && (n.t === NT.CITY || n.t === NT.FACTORY) && cheb(n.x, n.y, f.x, f.y) <= 4) { this.paraT.push(f); break; }
     }
@@ -4097,6 +4097,7 @@ class Bot {
   exec(u, p) {
     if (!p || u.dead) return;
     if (p.depot) { this.g.buildDepot(u); return; }
+    if (p.heal) { this.g.heal(u); return; }
     if (p.x !== u.x || p.y !== u.y) this.g.move(u, p.x, p.y, p.cost);
     if (p.target && !p.target.dead) this.g.attack(u, p.target);
   }
@@ -4111,6 +4112,222 @@ class Bot {
   playTurn() { this.economy(); for (const u of this.order()) { if (this.g.winner >= 0) return; if (!u.dead && !this.tryHeal(u)) this.exec(u, this.plan(u)); } }
 }
 
+// ------------------------------------------------------------------ Impossible bot ("Elite")
+// No fixed thresholds and no income bonus. Every decision (moves, attacks, recruiting, research, airstrikes, paradrops, fortifying, healing, depots, trading)
+// is scored by the same currency: the change in the evaluation model's logit, after temporarily applying the action's expected result, minus the expected
+// loss from the enemy's reply. Actions are taken whenever their value is positive, in order of value. How much risk it accepts depends smoothly on how well
+// it is doing: gamble when behind, play safe when ahead.
+const ELITE_LAMBDA = 0.075, TUNE = (typeof globalThis !== 'undefined' && globalThis.ELITE_TUNE) || {}, tv = (k, d) => (TUNE[k] !== undefined ? TUNE[k] : d);                                                         // logit worth of one infantry-equivalent of material
+class Elite extends Bot {
+  constructor(g, side) { super(g, 2, side); this.lvl = 3; this.sg = side === P ? 1 : -1; this.rf = 1; }
+  U() { return this.sg * this.g.evaluate().raw; }
+  rfOf() { return tv('rfBase', 0.4) + tv('rfSlope', 1.2) / (1 + Math.exp(-this.U())); }
+  hqNode() { for (const n of this.g.nodes) if (n.t === NT.HQ && (n.vp ? P : B) === this.me) return n; return null; }
+  myNear(f) { let c = 0; const r = f.t.mp + 1; for (const m of this.g.units) if (m.side === this.me && cheb(f.x, f.y, m.x, m.y) <= r) c++; return c; }
+  risk(u) {                                                                         // expected material the enemy can destroy on this unit during its next turn
+    const g = this.g; let dmg = 0;
+    for (const f of this.foes()) {
+      if (f.hp <= 0) continue;
+      const reach = f.t.range > 1 ? f.t.range : f.t.mp + 1, d = cheb(f.x, f.y, u.x, u.y); if (d > reach) continue;
+      dmg += g.est(f, f.x, f.y, u)[0] / (1 + 0.5 * this.myNear(f)) * (d <= 1 ? 1 : 0.85);
+    }
+    return Bot.val(u.t) * (1 - Math.exp(-dmg / Math.max(10, u.hp)));
+  }
+  hqDanger() {                                                                      // smooth measure of how easily the enemy walks onto my HQ next turn
+    const g = this.g, hq = this.hqNode(); if (!hq) return 0;
+    const occ = g.grid[hq.x][hq.y]; let s = 0;
+    for (const f of this.foes()) if (f.hp > 0) s += clamp(f.t.mp - cheb(f.x, f.y, hq.x, hq.y) + 1, 0, 1);
+    return Math.min(1, s) * (occ && occ.side === this.me ? 0.2 : 1);
+  }
+  paraGuard() {                                                                     // the enemy may drop troopers beside my HQ: keep enough units close enough to kill them before they can capture it
+    const g = this.g, hq = this.hqNode(), f = this.foe; if (!hq) return 0;
+    const ready = g.round >= PARA_ROUND - 1 && g.paraCd[f] <= 1 ? 1 / (1 + Math.exp(-(g.ind[f] + g.income(f)[0] - PARA_COST[0]) / 4)) * (g.man[f] + g.income(f)[1] >= PARA_COST[1] ? 1 : 0.3) : 0;
+    if (ready < 0.02) return 0;
+    let d = 0; for (const u of g.units) if (u.side === this.me && cheb(u.x, u.y, hq.x, hq.y) <= 4) d += hpf(u.hp) * (u.t.atk / 12);
+    const on = g.grid[hq.x][hq.y]; if (on && on.side === this.me) d += 3;                  // a unit standing on the HQ tile makes a snipe impossible until it is killed
+    return 2 * ready * Math.exp(-d / 1.2);
+  }
+  nodeThreat() {                                                                    // structures each side could walk onto next turn (net, from my point of view)
+    const g = this.g, me = this.me; let mine = 0, theirs = 0;
+    for (const n of g.nodes) {
+      if (n.t === NT.HQ || n.owner < 0) continue;
+      const worth = (n.t === NT.CITY ? 0.25 : n.t === NT.FACTORY ? 0.35 : 0.08) * (n.fort > 0 ? 0.5 : 1), occ = g.grid[n.x][n.y];
+      let reach = 0; const att = n.owner === me ? 1 - me : me;
+      for (const u of g.units) if (u.side === att) reach += clamp(u.t.mp - cheb(u.x, u.y, n.x, n.y) + 1, 0, 1);
+      reach = Math.min(1, reach) * (occ && occ.side === n.owner ? 0.25 : 1);
+      if (n.owner === me) mine += worth * reach; else theirs += worth * reach;
+    }
+    return 0.35 * theirs - mine;
+  }
+  cutValue() {                                                                      // units cut off from supply lose HP every turn and fight badly
+    const g = this.g, me = this.me; let own = 0, foe = 0;
+    for (const u of g.units) if (!g.sup[u.side][u.x][u.y]) { if (u.side === me) own += Bot.val(u.t) * hpf(u.hp); else foe += Bot.val(u.t) * hpf(u.hp); }
+    return 0.06 * foe - 0.08 * own;
+  }
+  upkeep() { let a = 0, b = 0; for (const u of this.g.units) { if (u.side === this.me) a++; else b++; } return -ELITE_LAMBDA * (0.3 * 18 / 14) * (a - b) * 0.5; }   // each unit costs 0.3 industry per turn for the rest of the game
+  score(u, bonus) { return this.U() - this.rf * ELITE_LAMBDA * tv('risk', 0.25) * (u ? this.risk(u) : 0) - 4 * this.hqDanger() - tv('guard', 0) * this.paraGuard() + tv('node', 1) * this.nodeThreat() + tv('cut', 1) * this.cutValue() + tv('upk', 1) * this.upkeep() + (bonus || 0); }
+
+  // ---- one candidate for a unit (move / attack / heal / depot): apply its expected result, score it, undo it
+  trial(u, p) {
+    const g = this.g, me = this.me, ox = u.x, oy = u.y, uh = u.hp; let bonus = 0, V;
+    if (p.heal) {
+      const amt = g.healAmount(u), cost = Math.ceil(amt / 4); u.hp += amt; g.man[me] -= cost; V = this.score(u, 0); u.hp = uh; g.man[me] += cost; return V;
+    }
+    if (p.depot) {
+      const node = new Node(NT.DEPOT, u.x, u.y, me); g.nodes.push(node); g.ind[me] -= DEPOT_COST; g.recompute(); V = this.score(u, 0); g.nodes.pop(); g.ind[me] += DEPOT_COST; g.recompute(); return V;
+    }
+    const ue = u.entr, moved = p.x !== ox || p.y !== oy; if (moved) u.entr = 0;
+    g.grid[ox][oy] = null; u.x = p.x; u.y = p.y; g.grid[p.x][p.y] = u;
+    let t = p.target, th = 0, idx = -1, killed = false, tx = 0, ty = 0, ex = p.x, ey = p.y;
+    if (t) {
+      const e = g.est(u, p.x, p.y, t); th = t.hp; tx = t.x; ty = t.y; t.hp -= e[0]; u.hp = Math.max(1, u.hp - e[1]); u.entr = 0;
+      bonus += tv('atk', 0.35) * (0.7 + 0.6 * (1 - 1 / (1 + Math.exp(-this.U())))) * (Bot.val(t.t) * (Math.min(th, e[0]) / 100 + (t.hp <= 0 ? 0.5 : 0)) - Bot.val(u.t) * e[1] / 100);   // damage traded: dealing it compounds, and it matters most when behind       // the attacker takes the counter-fire even when it kills
+      if (t.hp <= 0) { killed = true; idx = g.units.indexOf(t); g.units.splice(idx, 1); g.grid[tx][ty] = null; if (cheb(p.x, p.y, tx, ty) === 1 && u.t !== UT.ART) { g.grid[p.x][p.y] = null; ex = tx; ey = ty; u.x = ex; u.y = ey; g.grid[ex][ey] = u; } }   // a melee kill advances into the empty tile
+    }
+    const n = g.nodeAt(ex, ey); let prevOwner = null, flipped = false;
+    if (n && n.owner !== me) {
+      if (n.t === NT.HQ) bonus += 40;
+      else if (n.fort > 0 && n.owner >= 0) bonus += 0.05 * n.fort;                  // a fortified city is only contested, not taken
+      else { prevOwner = n.owner; n.owner = me; flipped = true; u.hp = Math.max(1, u.hp - n.t.cap); }
+    }
+    g.recompute(); V = this.score(u, bonus);
+    if (t) { if (killed) { g.units.splice(idx, 0, t); g.grid[tx][ty] = t; } t.hp = th; }
+    u.hp = uh; u.entr = ue; if (flipped) n.owner = prevOwner;
+    g.grid[ex][ey] = (killed && ex === tx && ey === ty) ? t : null; u.x = ox; u.y = oy; g.grid[ox][oy] = u;
+    if (!killed || !(ex === tx && ey === ty)) g.grid[p.x][p.y] = null;
+    return V;
+  }
+
+  plan(u) {
+    const g = this.g, me = this.me;
+    this.prepare(); g.recompute();
+    const fs = this.foes(); if (!fs.length) return null;
+    this.rf = this.rfOf();                                 // risk appetite: high when ahead, low when behind
+    const cost = g.reach(u), cands = [];
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+      if (cost[x][y] >= BIG) continue;
+      const o = g.grid[x][y]; if (o && o !== u) continue;
+      const base = this.cheap(u, x, y, fs, false);
+      cands.push({ x, y, cost: cost[x][y], target: null, score: base });
+      if (!u.attacked && !(u.t === UT.ART && (x !== u.x || y !== u.y))) {
+        for (const f of fs) {
+          const d = cheb(x, y, f.x, f.y); if (d < 1 || d > u.t.range) continue;
+          const e = g.est(u, x, y, f), v = this.attackValue(u, f, e);
+          cands.push({ x, y, cost: cost[x][y], target: f, score: base + v + 4 });
+        }
+      }
+    }
+    cands.sort((a, b) => b.score - a.score);
+    const pick = [], seen = new Set();
+    const add = c => { const k = c.x + ',' + c.y + ',' + (c.target ? c.target.x + ':' + c.target.y : '') + (c.heal ? 'h' : '') + (c.depot ? 'd' : ''); if (!seen.has(k)) { seen.add(k); pick.push(c); } };
+    for (let i = 0; i < Math.min(8, cands.length); i++) add(cands[i]);
+    add({ x: u.x, y: u.y, cost: 0, target: null, score: this.cheap(u, u.x, u.y, fs, false) });                                  // staying put is always an option
+    const tg = new Set(); for (const c of cands) if (c.target && !tg.has(c.target) && tg.size < 3) { tg.add(c.target); add(c); }   // best way to hit each of the top targets
+    if (!g.healReason(u)) add({ x: u.x, y: u.y, cost: 0, target: null, heal: true, score: this.cheap(u, u.x, u.y, fs, false) });
+    if (!u.attacked && !u.fresh && g.ind[me] >= DEPOT_COST && !g.nodeAt(u.x, u.y) && g.sup[me][u.x][u.y]) { let d = 0; for (const n of g.nodes) if (n.t === NT.DEPOT && n.owner === me) d++; if (d < 4) add({ x: u.x, y: u.y, cost: 0, target: null, depot: true, score: this.cheap(u, u.x, u.y, fs, false) }); }
+    let best = null, bv = -1e18;
+    for (const c of pick) { const v = this.trial(u, c) + (c.score === undefined ? 0 : c.score / tv('hs', 50)); if (v > bv) { bv = v; best = c; } }      // position model + the tactical score (terrain, formation, objectives, exchange value)
+    g.recompute();
+    return best;
+  }
+  order() { return new EliteQueue(this); }
+  exec(u, p) { if (p && p.heal) { if (!u.dead) this.g.heal(u); return; } super.exec(u, p); }
+  playTurn() { this.economy(); const q = this.order(); while (q.length) { if (this.g.winner >= 0) return; const u = q.shift(); if (u && !u.dead) this.exec(u, this.plan(u)); } }
+
+  // ---- economy and special actions: every tool competes on the same score
+  economy() {
+    const g = this.g, me = this.me; this.prepare(); g.recompute();
+    for (let iter = 0; iter < 9 && g.winner < 0; iter++) {
+      const base = this.score(null, 0); this.rf = this.rfOf();
+      const acts = [], fs = this.foes();
+      if (!g.exchReason(me)) acts.push({ k: 'trade', v: this.tryTrade() });
+      for (let k = 0; k < 3; k++) if (g.tech[me][k] < 3 && g.ind[me] >= g.techCost(me, k)) acts.push({ k: 'research', a: k, v: this.tryResearch(k) });
+      const sp = g.spawnTiles(me), tiles = []; let nearT = null, nd = 1e9, homeT = null, hd = 1e9; const hq = this.hqNode();
+      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (sp[x][y]) {
+        let d = 1e9; for (const f of fs) d = Math.min(d, Math.hypot(f.x - x, f.y - y));
+        if (d < nd) { nd = d; nearT = [x, y]; } const dh = hq ? Math.hypot(hq.x - x, hq.y - y) : 0; if (dh < hd) { hd = dh; homeT = [x, y]; }
+      }
+      if (nearT) tiles.push(nearT); if (homeT && (!nearT || homeT[0] !== nearT[0] || homeT[1] !== nearT[1])) tiles.push(homeT);
+      for (const t of UTYPES) if (g.ind[me] >= t.ind && g.man[me] >= t.man) for (const tl of tiles) acts.push({ k: 'build', a: t, x: tl[0], y: tl[1], v: this.tryBuild(t, tl[0], tl[1]) });
+      if (g.airCd[me] === 0 && g.ind[me] >= AIR_COST) {
+        const ranked = fs.map(f => [this.airGain(f), f]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+        for (const [, f] of ranked) acts.push({ k: 'air', a: f, v: this.tryAir(f) });
+      }
+        if (!g.paraReason(me) && tv('para', 1) > 0) for (const c of this.paraSpots().slice(0, 5)) acts.push({ k: 'para', x: c[0], y: c[1], v: this.tryPara(c) });
+      for (const n of g.nodes) if (n.t === NT.CITY && n.owner === me && !g.fortReason(me, n)) acts.push({ k: 'fort', a: n, v: this.tryFort(n) });
+      let best = null, bv = base + 0.004; for (const a of acts) if (a.v > bv) { bv = a.v; best = a; }     // act whenever it is worth more than doing nothing
+      if (!best) break;
+      if (best.k === 'trade') g.exchange(me); else if (best.k === 'research') g.research(me, best.a); else if (best.k === 'build') g.build(me, best.a, best.x, best.y);
+      else if (best.k === 'air') g.airStrike(me, best.a.x, best.a.y); else if (best.k === 'para') g.paradrop(me, best.x, best.y); else if (best.k === 'fort') g.fortify(me, best.a);
+      g.recompute();
+    }
+  }
+  tryTrade() { const g = this.g, me = this.me; g.man[me] -= EXCH_MAN; g.ind[me] += EXCH_IND; const v = this.score(null, 0); g.man[me] += EXCH_MAN; g.ind[me] -= EXCH_IND; return v; }
+  tryResearch(k) { const g = this.g, me = this.me, c = g.techCost(me, k); g.ind[me] -= c; g.tech[me][k]++; const v = this.score(null, 0); g.tech[me][k]--; g.ind[me] += c; return v; }
+  tryBuild(t, x, y) {
+    const g = this.g, me = this.me, u = new Unit(t, me, x, y); u.fresh = true; u.attacked = true; u.mp = 0;
+    g.ind[me] -= t.ind; g.man[me] -= t.man; g.units.push(u); g.grid[x][y] = u; g.recompute();
+    const v = this.score(u, 0);
+    g.units.pop(); g.grid[x][y] = null; g.ind[me] += t.ind; g.man[me] += t.man; g.recompute(); return v;
+  }
+  airGain(f) {
+    const g = this.g; let gain = 0, dmg = AIR_DMG * g.wx.air;
+    for (const o of g.units) { if (o.side === this.me) continue; const d = cheb(o.x, o.y, f.x, f.y); if (d > 2) continue; const q = d === 0 ? dmg : (d === 1 ? AIR_SPLASH1 : AIR_SPLASH2) * g.wx.air; gain += Bot.val(o.t) * Math.min(o.hp, q) / 100 * (1 + 0.8 / (1 + Math.exp(-(q - o.hp) / 5))); }
+    return gain;
+  }
+  tryAir(f) {
+    const g = this.g, me = this.me, hit = [], dmg = AIR_DMG * g.wx.air;
+    for (const o of g.units) { if (o.side === me) continue; const d = cheb(o.x, o.y, f.x, f.y); if (d > 2) continue; hit.push([o, o.hp, d === 0 ? dmg : (d === 1 ? AIR_SPLASH1 : AIR_SPLASH2) * g.wx.air]); }
+    const removed = []; for (const h of hit) { h[0].hp -= h[2]; if (h[0].hp <= 0) removed.push([h[0], g.units.indexOf(h[0])]); }
+    for (const [o] of removed) { g.units.splice(g.units.indexOf(o), 1); g.grid[o.x][o.y] = null; }
+    g.ind[me] -= AIR_COST; g.recompute(); const v = this.score(null, -0.015);                               // small cost for using up the 4-turn cooldown
+    g.ind[me] += AIR_COST; for (const [o, i] of removed.reverse()) { g.units.splice(i, 0, o); g.grid[o.x][o.y] = o; } for (const h of hit) h[0].hp = h[1]; g.recompute();
+    return v;
+  }
+  paraSpots() {                                                                     // landing tiles next to enemy structures that a lone trooper could take
+    const g = this.g, me = this.me, tiles = g.paraTiles(me), out = [];
+    for (const n of g.nodes) {
+      if (n.owner !== this.foe || g.grid[n.x][n.y] || g.ter[n.x][n.y].cost > 1) continue;
+      let bt = null, bs = 1e9;
+      for (let k = 0; k < 8; k++) { const x = n.x + DX8[k], y = n.y + DY8[k]; if (!inb(x, y) || !tiles[x][y]) continue; let c = 0; for (const f of this.foes()) c += Math.exp(-cheb(x, y, f.x, f.y) / 2.5); if (c < bs) { bs = c; bt = [x, y]; } }
+      if (bt) out.push([bt[0], bt[1], n, bs]);
+    }
+    return out.sort((a, b) => ((b[2].t === NT.HQ ? 50 : b[2].t.ind) - 3 * b[3]) - ((a[2].t === NT.HQ ? 50 : a[2].t.ind) - 3 * a[3]));
+  }
+  tryPara(c) {
+    const g = this.g, me = this.me, u = new Unit(UT.INF, me, c[0], c[1]); u.hp = PARA_HP; u.fresh = true; u.attacked = true; u.mp = 0;
+    g.ind[me] -= PARA_COST[0]; g.man[me] -= PARA_COST[1]; g.units.push(u); g.grid[c[0]][c[1]] = u; g.recompute();
+    const n = c[2], worth = n.t === NT.HQ ? 6 : n.t === NT.FACTORY ? 0.35 : n.t === NT.CITY ? 0.25 : 0.08, surv = Math.exp(-this.risk(u) / 0.8);          // chance the trooper lives to take it
+    const v = this.score(u, worth * surv * (n.fort > 0 ? 0.4 : 1) - 0.02);
+    g.units.pop(); g.grid[c[0]][c[1]] = null; g.ind[me] += PARA_COST[0]; g.man[me] += PARA_COST[1]; g.recompute(); return v;
+  }
+  tryFort(n) {
+    const g = this.g, me = this.me, c = FORT_COST[n.fort]; let expo = 0; for (const f of this.foes()) expo += Math.exp(-cheb(f.x, f.y, n.x, n.y) / 4) * f.t.atk * hpf(f.hp) / 12;
+    g.ind[me] -= c; n.fort++; const v = this.score(null, 0.12 * (1 - Math.exp(-expo)) * (n.t === NT.CITY ? 1 : 0.5)); n.fort--; g.ind[me] += c; return v;
+  }
+}
+// picks the next unit to act: units that can destroy something go first (artillery before the rest), then the ones nearest the enemy
+class EliteQueue {
+  constructor(bot) { this.b = bot; this.list = bot.g.units.filter(u => u.side === bot.me && !u.fresh && !u.dead); }
+  get length() { return this.list.length; }
+  key(u) {
+    const g = this.b.g, fs = this.b.foes(); let v = 0, d = 99;
+    for (const f of fs) {
+      const dd = cheb(u.x, u.y, f.x, f.y); d = Math.min(d, dd);
+      if (!u.attacked && dd <= u.t.mp + u.t.range + 1) { const e = g.est(u, u.x, u.y, f); v = Math.max(v, Math.min(e[0], f.hp) / 100 * Bot.val(f.t) * 14 + (e[0] >= f.hp ? 8 : 0) + (u.t === UT.ART ? 6 : 0)); }
+    }
+    return v * 10 - d;
+  }
+  shift() {
+    this.list = this.list.filter(u => !u.dead);
+    if (!this.list.length) return undefined;
+    let bi = 0, bk = -1e9;
+    for (let i = 0; i < this.list.length; i++) { const k = this.key(this.list[i]); if (k > bk) { bk = k; bi = i; } }
+    return this.list.splice(bi, 1)[0];
+  }
+}
+const makeBot = (g, d, side) => d === 3 ? new Elite(g, side) : new Bot(g, d, side);
+
 // ------------------------------------------------------------------ UI: canvas rendering + site-styled sidebar
 const $ = id => document.getElementById(id);
 const SANS_ = typeof SANS !== 'undefined' ? SANS : '-apple-system, system-ui, sans-serif';
@@ -4122,10 +4339,10 @@ const store = {
 const root = $('fl'), cv = $('flCanvas'), ctx = cv.getContext('2d'), mainEl = $('flMain');
 const panels = { start: $('flStart'), help: $('flHelp'), over: $('flOver'), warn: $('flWarn'), pass: $('flPass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
-let g = null, bot = null, duo = false, diff = Math.min(2, Math.max(0, +store.get('fl.diff', 1) || 1)), pickDiff = diff, pickDuo = store.get('fl.duo', '0') === '1', pendingNew = null;
+let g = null, bot = null, duo = false, diff = Math.min(3, Math.max(0, +store.get('fl.diff', 1) || 1)), pickDiff = diff, pickDuo = store.get('fl.duo', '0') === '1', pendingNew = null;
 let zoom = 1, camX = W / 2, camY = H / 2, fitTs = 16, cssW = 0, cssH = 0;
 let showEval = store.get('fl.eval', '0') === '1', evShown = 0, evCache = null, evAt = 0;
-const EV_NAMES = ['Army', 'Economy', 'Land', 'Cities', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Tactics', 'Tempo', 'Forts & sieges', 'Air & paras'];
+const EV_NAMES = ['Army + reserves', 'Income', 'Land', 'Cities', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Stockpile'];
 function evalNow() { const n = performance.now(); if (!g) return null; if (!evCache || n - evAt > 160 || evCache.g !== g) { evCache = Object.assign({ g }, g.evaluate()); evAt = n; } return evCache; }
 let ts = 24, ox = 0, oy = 0, dpr = 1, hx = -1, hy = -1, mode = 0, buildType = null, spawn = null, sel = null, selReach = null, showSupply = false;
 let terrainCv = null, terrainK = -1, dirty = true, logShown = 0, overT = 0;
@@ -4229,13 +4446,13 @@ function resetUi() { sel = null; selReach = null; mode = 0; botStarted = false; 
 function beginNew(d, isDuo) {
   diff = d; duo = isDuo; store.set('fl.diff', String(d)); store.set('fl.duo', isDuo ? '1' : '0');
   g = new Game((Math.random() * 4294967295) >>> 0, d, isDuo); g.sfx = onSfx;
-  if (!duo) g.incMul[B] = [0.8, 1.0, 1.15][d];
-  bot = duo ? null : new Bot(g, d, B); resetUi(); snapshot(); showPanel(null); refresh(true); resize(); defaultView();
+  if (!duo) g.incMul[B] = [0.8, 1.0, 1.15, 1.0][d];
+  bot = duo ? null : makeBot(g, d, B); resetUi(); snapshot(); showPanel(null); refresh(true); resize(); defaultView();
 }
 function continueGame() {
   const sv = loadSave(); if (!sv) return;
   duo = !!sv.g.duo; diff = sv.g.diff; g = new Game(0, diff, duo, sv.g); g.rng.s = sv.g.rng >>> 0; g.sfx = onSfx;
-  bot = duo ? null : new Bot(g, diff, B); resetUi(); showPanel(null); refresh(true); resize(); defaultView();
+  bot = duo ? null : makeBot(g, diff, B); resetUi(); showPanel(null); refresh(true); resize(); defaultView();
   if (duo) showPass();
 }
 function requestNew(d, isDuo) {                                                       // a new game erases the save, so ask first
@@ -4255,7 +4472,7 @@ function click(x, y) {
   const s = me(), u = g.grid[x][y];
   if (mode === 2) { if (g.airStrike(s, x, y)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
   if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
-  if (mode === 4) { if (g.paradrop(s, x, y)) mode = 0; else { g.say(g.paraReason(s) || 'Paradrop: choose a highlighted tile deep in enemy territory, away from enemy units' + (!duo && g.diff === 0 ? ' (on Easy, not within ' + PARA_EASY_HQ + ' tiles of the enemy HQ).' : '.')); playSfx('deny'); } return; }
+  if (mode === 4) { if (g.paradrop(s, x, y)) mode = 0; else { g.say(g.paraReason(s) || 'Paradrop: choose a highlighted tile deep in enemy territory, away from enemy units' + ' (not within ' + PARA_HQ_SAFE + ' tiles of the enemy HQ).'); playSfx('deny'); } return; }
   if (mode === 3) {                                                                   // fortify a city
     const n = g.nodeAt(x, y), r = g.fortify(s, n);
     if (r === true) { if (!g.nodes.some(c => !g.fortReason(s, c))) mode = 0; } else { g.say(r); playSfx('deny'); }
@@ -4343,6 +4560,7 @@ function botStep(idle) {
     const u = botQ.shift(); if (u.dead) continue;
     const p = bot.plan(u); if (!p) continue;
     if (p.depot) { g.buildDepot(u); botWait = 10; return; }
+    if (p.heal) { g.heal(u); botWait = 10; return; }
     const mv = p.x !== u.x || p.y !== u.y;
     if (mv) g.move(u, p.x, p.y, p.cost);
     if (p.target) { pendA = u; pendD = p.target; }
@@ -4710,7 +4928,7 @@ function refresh() {
   { const eb = $('flEvalBox'); eb.style.display = showEval ? '' : 'none'; $('flEval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
     if (showEval && g) {
       const e = evalNow(), pct = Math.round(e.p * 100), en = k => duo ? (k === P ? 'Blue' : 'Red') : (k === P ? 'You' : 'Enemy'), who = e.raw >= 0 ? en(P) : en(B), adv = e.raw >= 9 || e.raw <= -9 ? 'decisive' : Math.abs(e.raw) < 0.25 ? 'even' : Math.abs(e.raw) < 0.8 ? 'slight edge' : Math.abs(e.raw) < 1.8 ? 'clear edge' : 'winning';
-      setHTML('flEvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : who + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + sideName(P) + ' ' + pct + '% / ' + sideName(B) + ' ' + (100 - pct) + '%</span></div><div class="evc">' + e.parts.map((v, i) => [8, 10, 11].includes(i) ? '' : '<i class="' + (v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (v >= 0 ? sideName(P) : sideName(B)) + ' ahead">' + EV_NAMES[i] + ' ' + (v >= 0 ? '+' : '') + v.toFixed(1) + '</i>').join('') + '</div>');
+      setHTML('flEvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : who + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + sideName(P) + ' ' + pct + '% / ' + sideName(B) + ' ' + (100 - pct) + '%</span></div><div class="evc">' + e.parts.map((v, i) => '<i class="' + (v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (v >= 0 ? sideName(P) : sideName(B)) + ' ahead">' + EV_NAMES[i] + ' ' + (v >= 0 ? '+' : '') + v.toFixed(1) + '</i>').join('') + '</div>');
     } }
   $('flSound').textContent = soundOn ? 'Sound: on' : 'Sound: off';
   setHTMLEl($('flDepot'), '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, DEPOT_COST, g.ind[s] < DEPOT_COST ? 'lack' : 'ind') + '</span></div><div class="r2">Select a unit, then build a supply point under it</div>');
@@ -4773,7 +4991,7 @@ cv.addEventListener('wheel', e => { if (!active || !g || anyPanel()) return; e.p
 $('flZin').addEventListener('click', () => zoomAt(1.35)); $('flZout').addEventListener('click', () => zoomAt(1 / 1.35)); $('flZfit').addEventListener('click', () => { zoom = 1; applyView(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income.', 'Weighs objectives, terrain, danger and supply.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, researches, uses air support. +15% income.'];
+const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income.', 'Weighs objectives, terrain, danger and supply.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, researches, uses air support. +15% income.', 'No income bonus and no thresholds: every move, attack, recruit, research, airstrike, paradrop, fortification, treatment and trade is scored with the same position model, including what the enemy can do in reply. Aggressive when it pays, patient when it does not, and it defends its HQ and cities before anything else.'];
 function openStart(canCancel) { pickDiff = diff; refreshPick(); $('flStartCancel').style.display = canCancel ? '' : 'none'; showPanel('start'); }
 function refreshPick() {
   for (const b of document.querySelectorAll('#flStart .flDiff')) b.classList.toggle('on', +b.dataset.d === pickDiff);
@@ -4857,7 +5075,7 @@ document.getElementById('cardFl').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETCRAFT  v1.1.3  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ *  COMETCRAFT  v1.1.4  -  the aliens hired you: gather dust, build comets, wreck the Earth
  * ===================================================================================== */
 const CR = (() => {
 'use strict';
@@ -4887,9 +5105,12 @@ const BT = {
   plasma:  { n: 'Plasma Cannon',    s: 'Plasma',   k: 't', cost: 150, col: '#6fb7ff' },
   missile: { n: 'Missile Pod',      s: 'Missiles', k: 't', cost: 170, col: '#ff8a5c' },
   repair:  { n: 'Repair Beacon',    s: 'Repair',   k: 't', cost: 90,  col: '#7dff9a' },
-  shield:  { n: 'Shield Generator', s: 'Shield',   k: 't', cost: 130, col: '#8ae6ff' }
+  shield:  { n: 'Shield Generator', s: 'Shield',   k: 't', cost: 130, col: '#8ae6ff' },
+  clus:    { n: 'Cluster Forge',    s: 'Cluster',  k: 'm', cost: 180, col: '#ff8fc7' },
+  emp:     { n: 'EMP Emitter',      s: 'EMP',      k: 't', cost: 140, col: '#f2f6ff' }
 };
-const ORDER = ['drone', 'harv', 'asm', 'fdry', 'drv', 'laser', 'plasma', 'missile', 'repair', 'shield'];
+const ORDER = ['drone', 'harv', 'asm', 'fdry', 'drv', 'clus', 'laser', 'plasma', 'missile', 'repair', 'shield', 'emp'];
+const KEYLAB = i => i < 9 ? String(i + 1) : i === 9 ? '0' : i === 10 ? '-' : '=';        // build hotkeys: 1-9, 0, minus, equals
 const ST = {
   drone:   lv => ({ rng: 120 * (1 + .15 * (lv - 1)), cd: .7 / (1 + .3 * (lv - 1)) }),
   harv:    lv => ({ rate: .9 * ls(lv) }),
@@ -4900,7 +5121,9 @@ const ST = {
   plasma:  lv => ({ dmg: 55 * ls(lv), rng: 190 + 10 * (lv - 1), rate: 1.5, splash: 46 }),
   missile: lv => ({ dmg: 30 * ls(lv), rng: 330, rate: 1.1, splash: 30 }),
   repair:  lv => ({ heal: 5 * ls(lv), rad: 140 + 10 * (lv - 1) }),
-  shield:  lv => ({ red: Math.min(.6, .25 + .07 * (lv - 1)), rad: 130 + 10 * (lv - 1) })
+  shield:  lv => ({ red: Math.min(.6, .25 + .07 * (lv - 1)), rad: 130 + 10 * (lv - 1) }),
+  clus:    lv => ({ cyc: 8 / (1 + .3 * (lv - 1)), cost: 30, frag: 5 + (lv >= 3 ? 1 : 0) + (lv >= 5 ? 1 : 0), dmg: 5 * (1 + .15 * (lv - 1)) }),
+  emp:     lv => ({ rad: 150 + 12 * (lv - 1), cd: 10 / (1 + .15 * (lv - 1)), stun: 1.8 + .4 * (lv - 1) })
 };
 const ED = {
   int:  { n: 'Interceptor', hp: 24,   sp: 95, rng: 120, dmg: 3,  rate: .55, bsp: 300, rad: 8,  r: 8,  col: '#ff7a7a', bounty: 4 },
@@ -4944,10 +5167,14 @@ function collect(s) {
   fx.push({ k: 'p', x: s.x, y: s.y, vx: 0, vy: -20, t: 0, max: .4, col: ['#cdd6e6', '#8fe3ff', '#ffd166'][s.t], sz: 2 });
   if (s.t === 2) fx.push({ k: 'x', x: s.x, y: s.y - 6, t: 0, max: .9, txt: '+' + s.v, col: '#ffd166' });
 }
-function launch(base, ast) {
-  const tx = rnd(150, 810), ty = earthY(tx), ox = SX + rnd(-16, 16), oy = SY + 26, sp = ast ? 150 : 250, d = dist(ox, oy, tx, ty);
-  rocks.push({ id: ++rockSeq, x: ox, y: oy, vx: (tx - ox) / d * sp, vy: (ty - oy) / d * sp, tx, ty, dmg: base * mulNow(), ast, ph: rnd(0, 6) });
+function launch(base, ast, opt) {
+  const o = opt || {}, tx = o.tx !== undefined ? clamp(o.tx, 120, 840) : rnd(150, 810), ty = earthY(tx), ox = SX + rnd(-16, 16), oy = SY + 26, sp = ast ? 150 : o.small ? 285 : 250, d = dist(ox, oy, tx, ty);
+  rocks.push({ id: ++rockSeq, x: ox, y: oy, vx: (tx - ox) / d * sp, vy: (ty - oy) / d * sp, tx, ty, dmg: base * mulNow(), ast, small: !!o.small, ph: rnd(0, 6) });
   stats.launched++;
+}
+function launchCluster(q) {                                                         // Cluster Forge: a fan of fragments that rakes a wide stretch of Earth
+  const cx = rnd(260, 700), span = 70 + 9 * q.frag;
+  for (let i = 0; i < q.frag; i++) launch(q.dmg, false, { small: true, tx: cx + (i / (q.frag - 1) - .5) * span * 2 + rnd(-8, 8) });
 }
 function manual(ast) {
   const d = ast ? AST : COMET;
@@ -5056,10 +5283,23 @@ function step(dt) {
     switch (s.t) {
       case 'drone': s.cd -= dt; if (s.cd <= 0) { let b = null, bd = q.rng; for (const k of specks) if (!k.tgt) { const d = dist(s.x, s.y, k.x, k.y); if (d < bd) { bd = d; b = k; } } if (b) { b.tgt = s; s.cd = q.cd; s.beam = b; } else s.cd = .15; } break;
       case 'harv': dust += q.rate * dt; break;
-      case 'asm': case 'fdry':
+      case 'asm': case 'fdry': case 'clus':
         if (!s.on && dust >= q.cost) { dust -= q.cost; s.on = true; s.prog = 0; }
-        if (s.on) { s.prog += dt; if (s.prog >= q.cyc) { s.on = false; s.prog = 0; launch(q.dmg, s.t === 'fdry'); } }
+        if (s.on) { s.prog += dt; if (s.prog >= q.cyc) { s.on = false; s.prog = 0; if (s.t === 'clus') launchCluster(q); else launch(q.dmg, s.t === 'fdry'); } }
         break;
+      case 'emp': {                                                                  // EMP Emitter: stuns nearby Earth ships and wipes out incoming fire
+        s.cd -= dt; let any = false;
+        if (s.cd <= 0) {
+          for (const e of enemies) if (!e.dead && dist(e.x, e.y, s.x, s.y) <= q.rad) { any = true; break; }
+          if (!any) for (const b of ebul) if (dist(b.x, b.y, s.x, s.y) <= q.rad) { any = true; break; }
+          if (any) {
+            for (const e of enemies) if (!e.dead && dist(e.x, e.y, s.x, s.y) <= q.rad) { e.stun = Math.max(e.stun || 0, q.stun); fx.push({ k: 'r', x: e.x, y: e.y, r: 4, r1: e.r * 2.2, t: 0, max: .45, col: '#bff3ff' }); }
+            for (const b of ebul) if (dist(b.x, b.y, s.x, s.y) <= q.rad) { b.dead = true; fx.push({ k: 'r', x: b.x, y: b.y, r: 2, r1: 14, t: 0, max: .3, col: '#ffffff' }); }
+            fx.push({ k: 'r', x: s.x, y: s.y, r: 12, r1: q.rad, t: 0, max: .6, col: '#e6f4ff' }); fx.push({ k: 'r', x: s.x, y: s.y, r: 6, r1: q.rad * .7, t: 0, max: .45, col: '#9fe8ff' });
+            s.cd = q.cd;
+          } else s.cd = .2;
+        }
+        s.charge = clamp(1 - s.cd / q.cd, 0, 1); break; }
       case 'laser': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { hurtEnemy(e, q.dmg); beams.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, t: .09, col: '#ff6b7a' }); s.ang = Math.atan2(e.y - s.y, e.x - s.x); s.cd = q.rate; } else s.cd = .1; } break;
       case 'plasma': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { const d = dist(s.x, s.y, e.x, e.y), tt = d / 320, ax = e.x + e.vx * tt, ay = e.y + e.vy * tt, dd = dist(s.x, s.y, ax, ay) || 1; pbul.push({ x: s.x, y: s.y, vx: (ax - s.x) / dd * 320, vy: (ay - s.y) / dd * 320, dmg: q.dmg, splash: q.splash, life: 2, col: '#6fb7ff', r: 5, home: null }); s.ang = Math.atan2(ay - s.y, ax - s.x); s.cd = q.rate; } else s.cd = .1; } break;
       case 'missile': s.cd -= dt; if (s.cd <= 0) { const e = nearestEnemy(s.x, s.y, q.rng); if (e) { s.ang = Math.atan2(e.y - s.y, e.x - s.x); pbul.push({ x: s.x, y: s.y, vx: Math.cos(s.ang + rnd(-.6, .6)) * 150, vy: Math.sin(s.ang + rnd(-.6, .6)) * 150, dmg: q.dmg, splash: q.splash, life: 4, col: '#ffae7c', r: 3.5, home: e }); s.cd = q.rate; } else s.cd = .1; } break;
@@ -5086,6 +5326,7 @@ function step(dt) {
   // enemies
   for (const e of enemies) {
     if (e.dead) continue; if (e.flash > 0) e.flash -= dt;
+    if (e.stun > 0) { e.stun -= dt; e.vx = e.vy = 0; continue; }                           // stunned by an EMP: no movement, no shooting
     if (!e.tg || e.tg.hp <= 0 || (!e.tg.core && structs[e.tg.i] !== e.tg)) e.tg = pickTarget(e);
     const dx = e.tg.x - e.x, dy = e.tg.y - e.y, d = Math.hypot(dx, dy) || 1, stop = Math.max(8, e.rng * .85);
     e.ang = Math.atan2(dy, dx);
@@ -5140,6 +5381,10 @@ function drawStruct(s) {
   switch (s.t) {
     case 'drone': for (let i = 0; i < 3; i++) { const a = s.rot * 2 + i * 2.094; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); g.stroke(); g.beginPath(); g.arc(Math.cos(a) * 11, Math.sin(a) * 11, 2, 0, 7); g.fill(); } break;
     case 'harv': { const p = 4 + 3 * Math.sin(time * 3); g.beginPath(); g.arc(0, 0, p, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fill(); g.globalAlpha = .5; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); break; }
+    case 'clus': { for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094; g.beginPath(); g.arc(Math.cos(a) * 6, Math.sin(a) * 6, 3, 0, 7); g.fill(); }
+      if (s.on) { g.beginPath(); g.arc(0, 0, 14, -Math.PI / 2, -Math.PI / 2 + s.prog / q.cyc * 6.283); g.lineWidth = 3; g.stroke(); } else { g.globalAlpha = .45; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.stroke(); } break; }
+    case 'emp': { const ch = s.charge || 0; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); g.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = i * 1.047 + s.rot * .6; g.beginPath(); g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * (7 + 4 * ch), Math.sin(a) * (7 + 4 * ch)); g.stroke(); }
+      g.globalAlpha = .35 + .65 * ch; g.beginPath(); g.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + ch * 6.283); g.lineWidth = 3; g.stroke(); break; }
     case 'asm': case 'fdry': { const r = s.t === 'fdry' ? 10 : 7; g.beginPath(); for (let i = 0; i < (s.t === 'fdry' ? 6 : 4); i++) { const a = i * Math.PI * 2 / (s.t === 'fdry' ? 6 : 4) + .4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.stroke();
       if (s.on) { g.beginPath(); g.arc(0, 0, 14, -Math.PI / 2, -Math.PI / 2 + s.prog / q.cyc * 6.283); g.lineWidth = 3; g.stroke(); } else { g.globalAlpha = .45; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); } break; }
     case 'drv': g.beginPath(); g.moveTo(-6, -8); g.lineTo(-6, 8); g.moveTo(6, -8); g.lineTo(6, 8); g.moveTo(-6, 4 * Math.sin(time * 6)); g.lineTo(6, 4 * Math.sin(time * 6)); g.stroke(); break;
@@ -5193,16 +5438,18 @@ function draw() {
   g.strokeStyle = core.hp / core.max > .4 ? '#7fe0c0' : '#ff6b6b'; g.lineWidth = 4; g.beginPath(); g.arc(SX, SY, 34, -Math.PI / 2, -Math.PI / 2 + 6.283 * core.hp / core.max); g.stroke();
   // rocks
   for (const r of rocks) {
-    const sp = Math.hypot(r.vx, r.vy), nx = -r.vx / sp, ny = -r.vy / sp, L = r.ast ? 34 : 54;
+    const sp = Math.hypot(r.vx, r.vy), nx = -r.vx / sp, ny = -r.vy / sp, L = r.ast ? 34 : r.small ? 28 : 54;
     g.save(); g.globalCompositeOperation = 'lighter'; const tg = g.createLinearGradient(r.x, r.y, r.x + nx * L, r.y + ny * L); tg.addColorStop(0, r.ast ? 'rgba(255,150,70,.6)' : 'rgba(170,225,255,.75)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.strokeStyle = tg; g.lineWidth = r.ast ? 10 : 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x + nx * L, r.y + ny * L); g.stroke(); g.restore();
+    g.strokeStyle = tg; g.lineWidth = r.ast ? 10 : r.small ? 3.5 : 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x + nx * L, r.y + ny * L); g.stroke(); g.restore();
     if (r.ast) { g.fillStyle = '#8a6a4e'; g.strokeStyle = '#d9b48c'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .785 + r.ph + time, rr = 8 + ((i * 37) % 5) * .8; g.lineTo(r.x + Math.cos(a) * rr, r.y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
+    else if (r.small) { g.fillStyle = '#ffd6ec'; g.beginPath(); g.arc(r.x, r.y, 2.6, 0, 7); g.fill(); }
     else { g.fillStyle = '#fff'; g.beginPath(); g.arc(r.x, r.y, 4.5, 0, 7); g.fill(); g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(r.x, r.y, 2.6, 0, 7); g.fill(); }
   }
   // enemies
   for (const e of enemies) {
     g.save(); g.translate(e.x, e.y); g.rotate(e.ang + Math.PI / 2); g.fillStyle = e.flash > 0 ? '#fff' : e.col; g.strokeStyle = '#2a0a10'; g.lineWidth = 1.5;
     g.beginPath(); if (e.t === 'bomb') { g.moveTo(0, -e.r); g.lineTo(e.r, 0); g.lineTo(e.r * .6, e.r); g.lineTo(-e.r * .6, e.r); g.lineTo(-e.r, 0); } else if (e.t === 'cru') { g.moveTo(0, -e.r * 1.3); g.lineTo(e.r * .9, -e.r * .2); g.lineTo(e.r, e.r); g.lineTo(0, e.r * .6); g.lineTo(-e.r, e.r); g.lineTo(-e.r * .9, -e.r * .2); } else { g.moveTo(0, -e.r); g.lineTo(e.r * .8, e.r); g.lineTo(0, e.r * .5); g.lineTo(-e.r * .8, e.r); } g.closePath(); g.fill(); g.stroke(); g.restore();
+    if (e.stun > 0) { g.strokeStyle = 'rgba(190,240,255,' + (.5 + .4 * Math.sin(time * 30)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, e.r + 5, 0, 7); g.stroke(); g.fillStyle = '#bff3ff'; g.font = '800 10px -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('STUN', e.x, e.y - e.r - 12); g.textAlign = 'left'; }
     if (e.hp < e.max) { g.fillStyle = '#300'; g.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2, 3); g.fillStyle = '#f66'; g.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2 * e.hp / e.max, 3); }
   }
   for (const b of ebul) { g.fillStyle = b.col; g.beginPath(); g.arc(b.x, b.y, b.big ? 5 : 2.6, 0, 7); g.fill(); }
@@ -5249,9 +5496,9 @@ function buildDock() {
   dockEls.a = tile('man', `Asteroid<small>V &middot; <span>${AST.cost}</span> dust</small>`, () => manual(true), 'Assemble an asteroid by hand', gp);
   dockEls.st = tile('man', 'Stream<small>T <span>0</span>/3 &middot; <span>0</span>&cent;</small>', () => upStream(), 'Upgrade the dust stream: more specks, each worth more', gp);
   gp = grp('OFFENSE &middot; damages Earth', 'off');
-  ORDER.forEach((t, i) => { if (BT[t].k !== 'm') return; dockEls[t] = tile('mach', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (offense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
+  ORDER.forEach((t, i) => { if (BT[t].k !== 'm') return; dockEls[t] = tile('mach', `${BT[t].s}<small>${KEYLAB(i)} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (offense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
   gp = grp('DEFENSE &middot; stops Earth missions', 'def');
-  ORDER.forEach((t, i) => { if (BT[t].k !== 't') return; dockEls[t] = tile('twr', `${BT[t].s}<small>${(i + 1) % 10} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (defense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
+  ORDER.forEach((t, i) => { if (BT[t].k !== 't') return; dockEls[t] = tile('twr', `${BT[t].s}<small>${KEYLAB(i)} &middot; <span>${BT[t].cost}</span>&cent;</small>`, () => { placing = placing === t ? null : t; closeMenu(); }, BT[t].n + ' (defense)', gp); dockEls[t].style.setProperty('--c', BT[t].col); });
   gp = grp('GAME', 'gm');
   dockEls.sp = tile('ctl', 'Speed<small>F &middot; <span>1&times;</span></small>', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }, '', gp);
 }
@@ -5275,6 +5522,8 @@ function describe(s) {
     case 'laser': return `${fmt1(q.dmg)} dmg beam every ${q.rate}s, range ${q.rng}.`;
     case 'plasma': return `${fmt1(q.dmg)} dmg splash bolt every ${q.rate}s, range ${q.rng}.`;
     case 'missile': return `${fmt1(q.dmg)} dmg homing missile every ${q.rate}s, range ${q.rng}.`;
+    case 'clus': return `Spends ${q.cost} dust on a ${q.frag}-fragment salvo (${fmt1(q.dmg)} dmg each) every ${fmt1(q.cyc)}s that rakes a wide stretch of Earth.`;
+    case 'emp': return `Every ${fmt1(q.cd)}s a pulse stuns Earth ships within ${q.rad}px for ${fmt1(q.stun)}s and wipes out incoming enemy fire.`;
     case 'repair': return `Heals ${fmt1(q.heal)} HP/s to structures and the station within ${q.rad}px.`;
     default: return `Cuts damage taken by structures within ${q.rad}px by ${Math.round(q.red * 100)}%.`;
   }
@@ -5386,7 +5635,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyV') manual(true);
   else if (e.code === 'KeyP') pause();
   else if (e.code === 'KeyF') speed = speed === 1 ? 2 : speed === 2 ? 3 : 1;
-  else if (/^Digit\d$/.test(e.code)) { const n = (+e.code.slice(5) + 9) % 10; if (ORDER[n]) { placing = placing === ORDER[n] ? null : ORDER[n]; closeMenu(); } }
+  else if (/^Digit\d$/.test(e.code) || e.code === 'Minus' || e.code === 'Equal') { const n = e.code === 'Minus' ? 10 : e.code === 'Equal' ? 11 : (+e.code.slice(5) + 9) % 10; if (ORDER[n]) { placing = placing === ORDER[n] ? null : ORDER[n]; closeMenu(); } }
   refreshDock();
 });
 document.addEventListener('visibilitychange', () => { if (active && document.hidden) pause(); });
