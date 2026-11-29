@@ -139,6 +139,16 @@
     background: radial-gradient(ellipse at 50% 0%, rgba(24,44,100,.92), rgba(5,8,22,.96) 70%); overflow-y: auto; touch-action: pan-y;
   }
   .ccPanel.show { display: flex; }
+  .ccPanel { justify-content: flex-start; } .ccPanel::before, .ccPanel::after { content: ''; margin: auto 0; flex: none; }   /* centred, but scrolls from the top when too tall */
+  @media (max-height: 520px) { .ccPanel { gap: 1.2vmin; } .ccPanel h2 { font-size: clamp(24px, 8vmin, 44px); } .ccPanel p { font-size: clamp(11px, 3.2vmin, 15px); } .ccBtn { padding: 1.4vmin 3.4vmin; } }
+  /* rotate hint for the landscape-only games on phones held upright */
+  #rotHint { display: none; position: fixed; inset: 0; z-index: 60; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; color: #fff;
+    background: radial-gradient(ellipse at 50% 0%, #14224f, #050816 70%); font: 600 15px -apple-system, system-ui, sans-serif; }
+  #rotHint b { font-size: 22px; letter-spacing: .06em; } #rotHint span { color: #9db4e8; max-width: 280px; }
+  #rotHint svg { width: 84px; height: 84px; animation: rotph 2.4s ease-in-out infinite; }
+  @keyframes rotph { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  #rotHint button { margin-top: 8px; }
+  @media (orientation: portrait) and (max-width: 640px) { body.cc #rotHint, body.ray #rotHint { display: flex; } }
   .ccPanel h2 { margin: 0; font-size: clamp(28px, 7vmin, 64px); font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
     background: linear-gradient(180deg, #fff 20%, #7fe0c0 60%, #35a7ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .ccPanel p { margin: 0; color: #a9bbe6; font-size: clamp(12px, 2.2vmin, 18px); max-width: 520px; }
@@ -187,6 +197,11 @@
   #siDock { display: none; position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(.8vmin + env(safe-area-inset-bottom)); gap: .6vmin; flex-wrap: wrap; justify-content: center; padding: 0 1vmin; pointer-events: none; }
   #siDock > * { pointer-events: auto; }
   #si.playing #siDock { display: flex; }
+  #si.side #siDock { left: calc(4px + env(safe-area-inset-left)); right: auto; top: calc(86px + env(safe-area-inset-top)); bottom: calc(4px + env(safe-area-inset-bottom)); width: calc(var(--dockw) - 8px);
+    justify-content: flex-start; align-content: flex-start; overflow-y: auto; touch-action: pan-y; padding: 0; }
+  #si.side .siT { min-width: 0; flex: 1 1 22%; padding: .4vmin .3vmin; }
+  @media (orientation: portrait) and (max-width: 640px) { .siT { min-width: 46px; padding: 1.1vmin .8vmin; font-size: 11px; } }
+  #si.side #siPauseBtn { left: calc(2vmin + env(safe-area-inset-left)); right: auto; top: calc(44px + env(safe-area-inset-top)); }
   .siT { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(42px, 6.6vmin, 76px); padding: .6vmin .9vmin; border-radius: 12px; border: 2px solid rgba(255,255,255,.3);
     background: rgba(8,14,36,.86); color: #fff; font: 700 clamp(9px, 1.7vmin, 13px) -apple-system, system-ui, sans-serif; line-height: 1.15; touch-action: manipulation; cursor: pointer; }
   .siT small { font-size: .8em; color: #8fa5d8; font-weight: 600; }
@@ -222,6 +237,15 @@
   .crGL { text-align: center; font: 800 clamp(8px, 1.4vmin, 11px) -apple-system, system-ui, sans-serif; letter-spacing: .1em; color: var(--g); margin: 1px 0 3px; white-space: nowrap; }
   .crGR { display: flex; gap: .6vmin; flex-wrap: wrap; justify-content: center; }
   #cr.playing #crDock { display: flex; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    body.cc #cr.playing { display: grid; grid-template-columns: minmax(0, 1fr) clamp(176px, 27vw, 236px); grid-template-rows: auto minmax(0, 1fr); }
+    #cr.playing #crStage { grid-column: 1; grid-row: 1 / span 2; }
+    #cr.playing #crTop { grid-column: 2; grid-row: 1; flex-wrap: wrap; gap: 6px; justify-content: space-between; padding: calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 4px 4px; }
+    #cr.playing #crDock { grid-column: 2; grid-row: 2; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; padding: 0 calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) 4px; }
+    #cr .crBtn { font-size: 11px; padding: 6px 9px; }
+    .crG { padding: 1px 4px 4px; } .crGR { justify-content: flex-start; }
+    .crT { min-width: 0; flex: 1 1 30%; padding: 3px 4px; font-size: 10.5px; }
+  }
   .crT { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(54px, 7.4vmin, 84px); padding: .6vmin .9vmin; border-radius: 12px; border: 2px solid var(--c, rgba(255,255,255,.3));
     background: rgba(8,14,36,.86); color: #fff; font: 700 clamp(10px, 1.8vmin, 13px) -apple-system, system-ui, sans-serif; line-height: 1.15; touch-action: manipulation; cursor: pointer; }
   .crT small { font-size: .82em; color: #8fa5d8; font-weight: 600; } .crT span { color: #ffe27a; font-weight: 800; }
@@ -290,6 +314,10 @@
   body.fl #wrap, body.fl #touch, body.fl #btnHome { display: none !important; }
   #flMain { position: relative; flex: 1; min-width: 0; min-height: 0; }
   #flCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #flZoom { position: absolute; z-index: 2; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+  #flZoom button { width: 40px; height: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: rgba(8,14,36,.86); color: #fff; font: 800 20px -apple-system, system-ui, sans-serif; line-height: 1; cursor: pointer; touch-action: manipulation; padding: 0; }
+  #flZoom button:active { background: rgba(31,111,224,.8); }
+  @media (max-width: 700px), (max-height: 500px) { #flHud { display: none !important; } .flHead { gap: 4px; } .flHead h3 { font-size: 13px; letter-spacing: .03em; } .flHead .flBtn.sm { padding-left: 7px; padding-right: 7px; font-size: 10px; } #flSide { width: clamp(220px, 34vw, 300px); font-size: 13px; } }
   #flHud { position: absolute; z-index: 2; top: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 16px); pointer-events: none; }
   .hp { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: rgba(8,14,36,.86); border: 2px solid rgba(255,255,255,.3); font: 800 13px -apple-system, system-ui, sans-serif; color: #fff; white-space: nowrap; }
   .hp i { font-style: normal; font-weight: 700; opacity: .75; font-size: 11px; }
@@ -408,7 +436,7 @@
     </button>
   </div>
 </div>
-v1.1.2</div>
+v1.1.3</div>
 <div id="cr">
   <div id="crTop"><button id="crExitBtn" class="crBtn" type="button">SAVE &amp; EXIT</button><button id="crPauseBtn" class="crBtn" type="button">&#10074;&#10074; PAUSE</button></div>
   <div id="crStage">
@@ -429,7 +457,7 @@ v1.1.2</div>
     <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
     <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
     <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
   <div id="crWarn" class="ccPanel">
     <h2>Erase saved contract?</h2>
@@ -447,17 +475,18 @@ v1.1.2</div>
     <div class="ccRow"><button id="crAgain" class="ccBtn primary" type="button">Play again</button><button id="crOverMenu" class="ccBtn" type="button">Menu</button></div>
   </div>
 </div>
-<div id="ver">v1.1.2</div>
+<div id="rotHint"><svg viewBox="0 0 64 64" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M50 52a22 22 0 0 1-30 6" stroke="#ffe27a"/><path d="M20 58l1-7 6 3" stroke="#ffe27a"/></svg><b>Rotate your phone</b><span>This game is made for landscape. Turn your phone sideways to play full screen.</span><button id="rotBack" class="ccBtn" type="button">Back to menu</button></div>
+<div id="ver">v1.1.3</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
-    <p>First-person shooter. Survive endless waves of demons: loot is dropped by the fallen, a boss arrives every 5th wave, and the rocket launcher unlocks on wave 3.</p>
-    <p class="rcDesk"><b>Move</b> WASD &nbsp;·&nbsp; <b>Run</b> Shift &nbsp;·&nbsp; <b>Look</b> mouse<br><b>Fire</b> click or Space &nbsp;·&nbsp; <b>Weapons</b> 1 / 2 / 3 / Q / wheel<br><b>Pause</b> Esc &nbsp;·&nbsp; <b>Mute</b> M &nbsp;·&nbsp; <b>Sensitivity</b> [ ] &nbsp;·&nbsp; <b>Invert Y</b> I</p>
+    <p>First-person shooter in a nine-room arena. Survive endless waves of demons: loot is dropped by the fallen, orange chargers rush you from wave 4, a boss arrives every 5th wave, red barrels explode when shot, and a Quad Damage orb appears every 4th wave. The rocket launcher unlocks on wave 3 and the chaingun on wave 5.</p>
+    <p class="rcDesk"><b>Move</b> WASD &nbsp;·&nbsp; <b>Run</b> Shift &nbsp;·&nbsp; <b>Look</b> mouse<br><b>Fire</b> click or Space &nbsp;·&nbsp; <b>Weapons</b> 1 / 2 / 3 / 4 / Q / wheel<br><b>Pause</b> Esc &nbsp;·&nbsp; <b>Mute</b> M &nbsp;·&nbsp; <b>Sensitivity</b> [ ] &nbsp;·&nbsp; <b>Invert Y</b> I</p>
     <p class="rcTouch"><b>Left thumb</b> move (push to the edge to run)<br><b>Right thumb</b> drag to look up, down and around<br><b>FIRE</b> shoot (drag while holding to aim) &nbsp;·&nbsp; <b>SWAP</b> weapon &nbsp;·&nbsp; <b>II</b> pause<br>Tip: Share, then Add to Home Screen for full screen</p>
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -472,7 +501,7 @@ v1.1.2</div>
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
 </div>
 <div id="si">
@@ -494,7 +523,7 @@ v1.1.2</div>
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -509,7 +538,7 @@ v1.1.2</div>
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
 </div>
 <div id="geo">
@@ -532,7 +561,7 @@ v1.1.2</div>
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.1.2 &middot; needs an internet connection</div>
+    <div class="ccver">v1.1.3 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -540,11 +569,11 @@ v1.1.2</div>
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
 </div>
 <div id="fl">
-  <div id="flMain"><canvas id="flCanvas"></canvas><div id="flHud"></div></div>
+  <div id="flMain"><canvas id="flCanvas"></canvas><div id="flHud"></div><div id="flZoom"><button id="flZin" type="button" title="Zoom in (+)">+</button><button id="flZout" type="button" title="Zoom out (-)">&minus;</button><button id="flZfit" type="button" title="Show the whole map (0)">&#10530;</button></div></div>
   <aside id="flSide">
     <div class="flHead"><button id="flMenu" class="flBtn sm" type="button">SAVE &amp; EXIT</button><h3>Frontline</h3><button id="flHelpBtn" class="flBtn sm" type="button">? HELP</button></div>
     <div id="flTurn"></div>
@@ -556,7 +585,7 @@ v1.1.2</div>
     <div id="flHint"></div>
     <div id="flTerr" class="flBox">&nbsp;</div>
     <div class="flH">Recruit (next to your HQ / supplied cities)</div><div id="flRec" class="flGrp"></div>
-    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button><button id="flFort" class="flBtn two" type="button"></button><button id="flPara" class="flBtn two" type="button"></button><button id="flHeal" class="flBtn two" type="button"></button></div>
+    <div class="flH">Orders</div><div class="flGrp"><button id="flAir" class="flBtn two" type="button"></button><button id="flDepot" class="flBtn two" type="button"></button><button id="flFort" class="flBtn two" type="button"></button><button id="flPara" class="flBtn two" type="button"></button><button id="flHeal" class="flBtn two" type="button"></button><button id="flTrade" class="flBtn two" type="button"></button></div>
     <div class="flH">Research</div><div id="flTech" class="flGrp"></div>
     <div class="flH">Selected unit</div><div id="flInfo" class="flBox"></div>
     <button id="flEnd" class="ccBtn primary flEnd" type="button">End turn &middot; Space</button>
@@ -573,7 +602,7 @@ v1.1.2</div>
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -602,7 +631,7 @@ v1.1.2</div>
         <li>Structures: <b>star</b> headquarters, <b>buildings</b> city, <b>factory</b>, and a <b>crate with an X</b> for a forward depot. Grey ones are neutral and up for grabs in the middle.</li>
         <li>A <b>red !</b> on a unit means it is <b>cut off</b> from supply (see Combat &amp; supply).</li></ul>
         <h4>Resources</h4>
-        <ul><li><b>Industry</b> pays for recruiting, research, depots and airstrikes. <b>Manpower</b> pays for recruiting units and for healing wounded ones.</li>
+        <ul><li><b>Industry</b> pays for recruiting, research, depots and airstrikes. <b>Manpower</b> pays for recruiting units and for healing wounded ones. Short on industry? <b>Trade manpower</b> (T): 10 manpower buys 6 industry, up to 3 times per turn.</li>
         <li>At the start of each of your turns you receive income from every <b>supplied</b> structure: Headquarters +5 industry / +4 manpower, City +2 / +3, Factory +5 / +1. Each unit costs 0.3 industry upkeep.</li>
         <li>Your current amounts and income are always shown in the two big cards at the top of the sidebar and on the map.</li></ul>
         <h4>Taking structures</h4><p>Move a unit onto a structure to capture it. Capturing is not free: the unit <b>loses HP</b> (city 7, factory 8, depot 4), even when nobody defends it. The HQ is the winning prize and costs nothing. A <b>fortified</b> city cannot be taken instantly: the capturing unit must hold it for extra rounds (see Combat &amp; supply).</p>
@@ -671,7 +700,7 @@ v1.1.2</div>
         <li>On Hard, the bot hunts encirclements. Protect your supply lines and your HQ.</li></ul>
         <h4>Controls</h4>
         <table class="flTbl"><tr><th>Action</th><th>Mouse / keyboard</th><th>Touch</th></tr>
-        <tr><td>Eval bar on / off</td><td>E</td><td>Eval bar button</td></tr><tr><td>Heal selected unit</td><td>H</td><td>Orders &rarr; Heal unit</td></tr><tr><td>Paratroopers (round 6+)</td><td>P</td><td>Orders &rarr; Paratroopers</td></tr><tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
+        <tr><td>Eval bar on / off</td><td>E</td><td>Eval bar button</td></tr><tr><td>Zoom / pan the map</td><td>Mouse wheel, + / - / 0, drag, arrow keys</td><td>Pinch, drag, zoom buttons</td></tr><tr><td>Trade 10 manpower for 6 industry</td><td>T</td><td>Orders &rarr; Trade manpower</td></tr><tr><td>Heal selected unit</td><td>H</td><td>Orders &rarr; Heal unit</td></tr><tr><td>Paratroopers (round 6+)</td><td>P</td><td>Orders &rarr; Paratroopers</td></tr><tr><td>Select / move / attack</td><td>Click</td><td>Tap</td></tr><tr><td>Cancel</td><td>Right-click or Esc</td><td>Cancel button</td></tr>
         <tr><td>End turn</td><td>Space or Enter</td><td>End turn button</td></tr><tr><td>Recruit</td><td>1 2 3 4</td><td>Recruit buttons</td></tr>
         <tr><td>Airstrike / depot / fortify</td><td>A / D / F</td><td>Order buttons</td></tr><tr><td>Sound on / off</td><td>M</td><td>Sound button</td></tr><tr><td>Supply overlay</td><td>S</td><td>Supply button</td></tr></table>
         <h4>Saving</h4><p>The game saves at the start of every turn. <b>Save &amp; Exit</b> (top of the sidebar) leaves the game; choose <b>Continue</b> on the start screen to resume from the start of that turn. Starting a new game erases the saved one.</p>
@@ -683,7 +712,7 @@ v1.1.2</div>
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.2</div>
+    <div class="ccver">v1.1.3</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -696,7 +725,7 @@ v1.1.2</div>
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.1.2  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.1.3  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -707,39 +736,33 @@ v1.1.2</div>
 'use strict';
 
 // ------------------------------------------------------------------ config
-const W = 640, H = 400, TEX = 64;
-const PLANE = 0.75, PITCH_MAX = 170;
-const MAP = [
-  "1111111111111111111111111111",
-  "1......1...........H.......1",
-  "1......1.............S..2..1",
-  "1..22..1...3333....22...22.1",
-  "1..2.......3..3....2.......1",
-  "1..2...1...................1",
-  "1......1.......4........4..1",
-  "1......1.22....4...3....4..1",
-  "111.11111111.11111111.111.11",
-  "1..........................1",
-  "1..........................1",
-  "1.....44........333.......A1",
-  "1..33...........44...H...2.1",
-  "1..3............4..........1",
-  "1..3....P..................1",
-  "1..........................1",
-  "1.........22......H........1",
-  "1.A..................S.....1",
-  "111.11111111.1111111.1111.11",
-  "1.....1.........1..........1",
-  "1.....1....22...1..A.......1",
-  "1.....1..........1.........1",
-  "1.....1.33.......1...2.....1",
-  "1.....3..........3......3..1",
-  "1..................2.......1",
-  "1.......3333333..........441",
-  "1..........................1",
-  "1111111111111111111111111111",
-];
-const MW = 28, MH = MAP.length;
+let W = 640; const H = 400, TEX = 64;                               // render width follows the screen's aspect ratio (see setRes)
+let PLANE = 0.75; const PITCH_MAX = 170;
+// The arena: nine rooms around a central atrium, joined by corridors. Built from a room list so it stays readable.
+// 1 brick, 2 stone, 3 metal, 4 tech, 5 hazard, 6 crates, 7 glowing reactor panels.  P player, H health, A ammo, S armor, B explosive barrel
+function buildMap() {
+  const N = 46, m = Array.from({ length: N }, () => new Array(N).fill('1'));
+  const rooms = [[17, 17, 12, 12, '4'], [2, 2, 12, 10, '1'], [17, 2, 12, 9, '2'], [32, 2, 12, 12, '3'], [2, 15, 10, 15, '1'], [33, 17, 11, 12, '7'], [2, 33, 15, 11, '2'], [19, 33, 10, 11, '3'], [32, 32, 12, 12, '5']];
+  for (const [x, y, w, h, t] of rooms) for (let j = y - 1; j <= y + h; j++) for (let i = x - 1; i <= x + w; i++) if (i >= 0 && j >= 0 && i < N && j < N) m[j][i] = t;
+  const carve = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i > 0 && j > 0 && i < N - 1 && j < N - 1) m[j][i] = '.'; };
+  for (const [x, y, w, h] of rooms) carve(x, y, w, h);
+  for (const c of [[14, 5, 3, 3], [29, 4, 3, 3], [6, 12, 3, 3], [6, 30, 3, 3], [17, 37, 2, 3], [29, 37, 3, 3], [37, 29, 3, 3], [37, 14, 3, 3], [22, 11, 2, 6], [22, 29, 2, 4], [12, 22, 5, 2], [29, 22, 4, 2]]) carve(...c);
+  const put = (t, list) => { for (const [x, y] of list) m[y][x] = t; };
+  put('4', [[19, 19], [26, 19], [19, 26], [26, 26]]); put('7', [[22, 22], [23, 22], [22, 23], [23, 23]]);
+  put('6', [[34, 4], [35, 4], [34, 5], [40, 7], [41, 7], [36, 10], [37, 10], [37, 11]]);
+  put('2', [[19, 4], [23, 4], [27, 4], [19, 8], [27, 8], [6, 37], [7, 37], [11, 40], [13, 35]]);
+  put('1', [[4, 18], [5, 18], [4, 25], [5, 25], [9, 21]]);
+  put('7', [[38, 21], [39, 21], [38, 24], [39, 24]]);
+  put('3', [[22, 38], [25, 38]]); put('5', [[35, 35], [40, 35], [35, 40], [40, 40]]);
+  put('P', [[25, 22]]);
+  put('H', [[4, 4], [42, 3], [4, 42], [42, 42], [25, 6], [40, 26]]);
+  put('A', [[12, 8], [30, 12], [6, 27], [41, 19], [10, 42], [26, 42], [36, 30], [21, 27]]);
+  put('S', [[24, 8], [8, 20], [38, 38], [15, 43]]);
+  put('B', [[8, 8], [36, 6], [42, 12], [9, 36], [24, 36], [38, 26], [34, 42], [20, 20], [27, 27], [3, 28]]);
+  return m.map(r => r.join(''));
+}
+const MAP = buildMap();
+const MW = MAP[0].length, MH = MAP.length;
 const grid = Array.from({ length: MH }, () => new Array(MW).fill(0));
 
 // ------------------------------------------------------------------ canvases
@@ -748,10 +771,16 @@ const ctx = cvs.getContext('2d');
 const frameCv = document.createElement('canvas');
 frameCv.width = W; frameCv.height = H;
 const fctx = frameCv.getContext('2d');
-const frameBuf = new ArrayBuffer(W * H * 4);
-const px = new Uint32Array(frameBuf);
-const img = new ImageData(new Uint8ClampedArray(frameBuf), W, H);
-const zBuf = new Float64Array(W);
+let frameBuf = new ArrayBuffer(W * H * 4);
+let px = new Uint32Array(frameBuf);
+let img = new ImageData(new Uint8ClampedArray(frameBuf), W, H);
+let zBuf = new Float64Array(W);
+function setRes(asp) {                                                             // widen / narrow the internal frame so the 3D view fills the screen
+  const nw = Math.max(440, Math.min(touchMode ? 760 : 960, Math.round(H * asp / 2) * 2));
+  if (nw === W) return;
+  const old = PLANE; W = nw; PLANE = 0.75 * (W / H) / 1.6; planeX *= PLANE / old; planeY *= PLANE / old;
+  frameCv.width = W; frameBuf = new ArrayBuffer(W * H * 4); px = new Uint32Array(frameBuf); img = new ImageData(new Uint8ClampedArray(frameBuf), W, H); zBuf = new Float64Array(W);
+}
 
 // ------------------------------------------------------------------ textures
 function mulberry(seed) {
@@ -776,7 +805,14 @@ function shade(c, l) {
   const r = (c & 255) * l >> 8, g = ((c >> 8) & 255) * l >> 8, b = ((c >> 16) & 255) * l >> 8;
   return (255 << 24) | (b << 16) | (g << 8) | r;
 }
-function light(d) { return Math.max((256 / (1 + d * d * 0.035)) | 0, 14); }
+function light(d) { return Math.max((256 / (1 + d * d * 0.022)) | 0, 30); }
+const FOG_R = 18, FOG_G = 24, FOG_B = 46;
+const fogOf = d => d < 3 ? 0 : Math.min(190, ((d - 3) * 13) | 0);
+function lit(c, lr, lg, lb, f) {                                                    // per-channel light (256 = neutral) + distance fog
+  let r = (c & 255) * lr >> 8, g = ((c >> 8) & 255) * lg >> 8, b = ((c >> 16) & 255) * lb >> 8;
+  if (f) { const k = 256 - f; r = (r * k + FOG_R * f) >> 8; g = (g * k + FOG_G * f) >> 8; b = (b * k + FOG_B * f) >> 8; }
+  return (255 << 24) | ((b > 255 ? 255 : b) << 16) | ((g > 255 ? 255 : g) << 8) | (r > 255 ? 255 : r);
+}
 
 const rnd = Math.random;
 function mk(fn) { const t = new Uint32Array(TEX * TEX); for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) t[y * TEX + x] = fn(x, y); return t; }
@@ -832,6 +868,31 @@ function tech(r) {
     return rgb(rr, gg, bb);
   });
 }
+function hazard(r) {
+  return mk((x, y) => {
+    const n = Math.floor(r() * 10) - 5, band = y < 10 || y > 53;
+    if (band) return ((x + y) >> 3) & 1 ? rgb(230 + n, 180 + n, 30) : rgb(30 + n, 30 + n, 30 + n);
+    const plate = (x % 32 < 2 || y % 22 < 2) ? -30 : 0;
+    return rgb(92 + n + plate, 96 + n + plate, 90 + n + plate);
+  });
+}
+function crate(r) {
+  return mk((x, y) => {
+    const n = Math.floor(r() * 12) - 6, gx = x % 32, gy = y % 32;
+    if (gx < 3 || gy < 3 || gx > 28 || gy > 28) return rgb(92 + n, 62 + n, 30 + n);
+    if (Math.abs(gx - gy) < 2 || Math.abs(gx + gy - 31) < 2) return rgb(120 + n, 82 + n, 40 + n);
+    const grain = ((y * 7 + (x >> 2) * 3) % 9) * 3;
+    return rgb(160 + n + grain, 116 + n + grain, 64 + n);
+  });
+}
+function glow(r) {
+  return mk((x, y) => {
+    const n = Math.floor(r() * 8), gx = x % 16, gy = y % 32;
+    if (gx < 2 || gy < 2) return rgb(24 + n, 30 + n, 38 + n);
+    const pulse = gy > 6 && gy < 26 && gx > 4 && gx < 12;
+    return pulse ? rgb(80 + n, 230 + n, 255) : rgb(40 + n, 60 + n, 80 + n);
+  });
+}
 function floorTile(r, base, edge) {
   return mk((x, y) => {
     const n = Math.floor(r() * 14) - 7;
@@ -852,10 +913,15 @@ function ceilTile(r) {
 }
 
 // ------------------------------------------------------------------ sprites (drawn with canvas 2D)
-function sprite(fn) {
+function sprite(fn, shadeIt) {
   const c = document.createElement('canvas'); c.width = c.height = TEX;
   const g = c.getContext('2d', { willReadFrequently: true });
   fn(g);
+  if (shadeIt) {                                                                    // simple volume shading: lit from the top left, darker underneath
+    g.globalCompositeOperation = 'source-atop';
+    const gr = g.createLinearGradient(8, 4, 52, 64); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)');
+    g.fillStyle = gr; g.fillRect(0, 0, TEX, TEX); g.globalCompositeOperation = 'source-over';
+  }
   return new Uint32Array(g.getImageData(0, 0, TEX, TEX).data.buffer.slice(0));
 }
 function rr(g, x, y, w, h, r) {
@@ -886,7 +952,7 @@ function demon(body, dark, skin, attack) {
     g.fillStyle = '#000'; g.fillRect(26, 11, 2, 3); g.fillRect(36, 11, 2, 3);
     if (attack) { g.fillStyle = '#ff640a'; oval(g, 26, 16, 12, 8); }
     else { g.fillStyle = '#000'; g.fillRect(26, 18, 12, 2); }
-  });
+  }, true);
 }
 function corpse(body, skin) {
   return sprite(g => {
@@ -905,14 +971,28 @@ function radial(stops, r) {
   });
 }
 
-const WALL = [null, brick(mulberry(11)), stone(mulberry(12)), metal(mulberry(13)), tech(mulberry(14))];
+const WALL = [null, brick(mulberry(11)), stone(mulberry(12)), metal(mulberry(13)), tech(mulberry(14)), hazard(mulberry(18)), crate(mulberry(19)), glow(mulberry(20))];
 const FLOOR_A = floorTile(mulberry(15), 78, 40), FLOOR_B = floorTile(mulberry(16), 62, 34), CEIL = ceilTile(mulberry(17));
 
 const SPR_E = [
   [demon('#aa281e', '#641414', '#cd553c', false), demon('#aa281e', '#641414', '#cd553c', true), corpse('#aa281e', '#cd553c')],
   [demon('#6e2896', '#3c145a', '#965aaa', false), demon('#6e2896', '#3c145a', '#965aaa', true), corpse('#6e2896', '#965aaa')],
   [demon('#28784a', '#143c28', '#6eaa50', false), demon('#28784a', '#143c28', '#6eaa50', true), corpse('#28784a', '#6eaa50')],
+  [demon('#d2781e', '#6e3208', '#f0a050', false), demon('#d2781e', '#6e3208', '#f0a050', true), corpse('#d2781e', '#f0a050')],    // charger
 ];
+const SPR_BARREL = sprite(g => {
+  g.fillStyle = 'rgba(0,0,0,.35)'; oval(g, 14, 56, 36, 7);
+  g.fillStyle = '#a3241c'; rr(g, 16, 18, 32, 42, 6);
+  g.fillStyle = '#c8352a'; g.fillRect(20, 18, 6, 42);
+  g.fillStyle = '#5a120e'; g.fillRect(16, 28, 32, 3); g.fillRect(16, 47, 32, 3);
+  g.fillStyle = '#ffd23c'; pg(g, [32, 33, 39, 44, 25, 44]); g.fillStyle = '#000'; g.fillRect(31, 37, 2, 4);
+  g.fillStyle = '#7a1a14'; oval(g, 16, 14, 32, 8);
+}, true);
+const SPR_QUAD = sprite(g => {
+  const gr = g.createRadialGradient(32, 30, 2, 32, 30, 26); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, '#d9a6ff'); gr.addColorStop(.75, 'rgba(150,60,255,.85)'); gr.addColorStop(1, 'rgba(90,20,200,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.fillText('4x', 32, 37);
+});
+const SPR_PART = [radial([[0, 'rgb(255,80,60)'], [.5, 'rgb(170,10,10)'], [1, 'rgba(90,0,0,0)']], 30), radial([[0, '#fff'], [.4, 'rgb(255,220,120)'], [1, 'rgba(255,140,0,0)']], 30)];
 const SPR_HEALTH = sprite(g => {
   g.fillStyle = '#ebebeb'; rr(g, 6, 12, 52, 44, 8);
   g.strokeStyle = '#969696'; g.lineWidth = 1; g.strokeRect(6.5, 12.5, 51, 43);
@@ -975,7 +1055,7 @@ function play(i) {
 }
 
 // ------------------------------------------------------------------ game state
-const T_ENEMY = 0, T_HEALTH = 1, T_AMMO = 2, T_FIREBALL = 3, T_ROCKET = 4, T_EXPLOSION = 5, T_ARMOR = 6;
+const T_ENEMY = 0, T_HEALTH = 1, T_AMMO = 2, T_FIREBALL = 3, T_ROCKET = 4, T_EXPLOSION = 5, T_ARMOR = 6, T_BARREL = 7, T_QUAD = 8, T_PART = 9;
 const ST_TITLE = 0, ST_PLAY = 1, ST_DEAD = 2;
 
 let ents = [], pending = [];
@@ -984,7 +1064,7 @@ let posX = 0, posY = 0, dirX = 1, dirY = 0, planeX = 0, planeY = PLANE;
 let hp = 100, armor = 0, ammo = 40, weapon = 0, score = 0, wave = 0, kills = 0, mult = 1, highScore = 0;
 let hurtFlash = 0, pickFlash = 0, bobT = 0, moveAmt = 0, recoil = 0, flash = 0, cooldown = 0, hitMarker = 0;
 let pitch = 0, shake = 0, comboT = 0, toastT = 0, bannerT = 0, waveTimer = 0, time = 0, flowT = 0, fps = 60;
-let sens = 0.0034, invertY = false, showFps = false, rocketUnlocked = false, waveActive = false;
+let sens = 0.0034, invertY = false, showFps = false, rocketUnlocked = false, chainUnlocked = false, waveActive = false, quadT = 0, barrelSpots = [], lights = [];
 let banner = '', toastMsg = '', mouseDown = false;
 let spawnPoints = [];
 let flow = Array.from({ length: MH }, () => new Array(MW).fill(-1));
@@ -1002,17 +1082,18 @@ function reset() {
   score = 0; kills = 0; hp = 100; ammo = 40; weapon = 0; wave = 0; armor = 0; mult = 1; comboT = 0;
   waveActive = false; waveTimer = 1.5; bannerT = 0; toastT = 0;
   hurtFlash = pickFlash = recoil = flash = cooldown = hitMarker = shake = 0;
-  pitch = 0; rocketUnlocked = false;
+  pitch = 0; rocketUnlocked = false; chainUnlocked = false; quadT = 0; barrelSpots = [];
   dirX = 1; dirY = 0; planeX = 0; planeY = PLANE;
   spawnPoints = [];
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const c = MAP[y][x];
-    grid[y][x] = (c >= '1' && c <= '4') ? +c : 0;
+    grid[y][x] = (c >= '1' && c <= '7') ? +c : 0;
+    if (c === 'B') { barrelSpots.push([x + .5, y + .5]); const b = newEnt(T_BARREL, x + .5, y + .5); b.hp = 3; ents.push(b); }
     if (c === 'P') { posX = x + .5; posY = y + .5; }
     if (c === 'H') ents.push(newEnt(T_HEALTH, x + .5, y + .5));
     if (c === 'A') ents.push(newEnt(T_AMMO, x + .5, y + .5));
     if (c === 'S') ents.push(newEnt(T_ARMOR, x + .5, y + .5));
-    if (c === '.' || c === 'P' || c === 'H' || c === 'A' || c === 'S') spawnPoints.push(y * MW + x);
+    if (c === '.' || c === 'P' || c === 'H' || c === 'A' || c === 'S' || c === 'B') spawnPoints.push(y * MW + x);
   }
   computeFlow();
 }
@@ -1085,7 +1166,7 @@ function capture(on) {
 // the wave (ammo, health, score, kills) is kept and it cannot be farmed by leaving and re-entering.
 let raySnap = null, rayRun = 0, rcWarnOpen = false;
 function buildRaySave(w) {
-  return { v: 1, run: rayRun, wave: w, score, kills, hp: Math.round(hp), armor: Math.round(armor), ammo, weapon, rocketUnlocked, pos: [posX, posY], dir: [dirX, dirY], plane: [planeX, planeY], pitch,
+  return { v: 2, run: rayRun, wave: w, score, kills, hp: Math.round(hp), armor: Math.round(armor), ammo, weapon, rocketUnlocked, pos: [posX, posY], dir: [dirX, dirY], plane: [planeX, planeY], pitch,
     pickups: ents.filter(e => !e.remove && (e.type === T_HEALTH || e.type === T_AMMO || e.type === T_ARMOR)).map(e => ({ t: e.type, x: e.x, y: e.y })), at: Date.now() };
 }
 function saveRay() {
@@ -1093,7 +1174,7 @@ function saveRay() {
   try { localStorage.setItem('ra.save', JSON.stringify(waveActive && raySnap ? raySnap : buildRaySave(wave))); } catch (e) { /* storage unavailable */ }
 }
 function loadRaySave() {
-  try { const sv = JSON.parse(localStorage.getItem('ra.save') || 'null'); return sv && sv.v === 1 && sv.wave >= 0 && Array.isArray(sv.pickups) ? sv : null; } catch (e) { return null; }
+  try { const sv = JSON.parse(localStorage.getItem('ra.save') || 'null'); if (sv && sv.v === 1) { clearRaySave(); return null; } return sv && sv.v === 2 && sv.wave >= 0 && Array.isArray(sv.pickups) ? sv : null; } catch (e) { return null; }
 }
 function clearRaySave() { try { localStorage.removeItem('ra.save'); } catch (e) { /* ignore */ } }
 function requestNewRay() {
@@ -1107,7 +1188,9 @@ function continueRay() {
   reset();
   wave = sv.wave; score = sv.score | 0; kills = sv.kills | 0; hp = Math.min(100, Math.max(1, sv.hp | 0)); armor = Math.min(100, Math.max(0, sv.armor | 0)); ammo = Math.min(99, Math.max(0, sv.ammo | 0));
   weapon = sv.weapon | 0; rocketUnlocked = !!sv.rocketUnlocked; posX = sv.pos[0]; posY = sv.pos[1]; dirX = sv.dir[0]; dirY = sv.dir[1]; planeX = sv.plane[0]; planeY = sv.plane[1]; pitch = sv.pitch || 0;
-  ents = sv.pickups.map(p => newEnt(p.t, p.x, p.y)); computeFlow();
+  rocketUnlocked = rocketUnlocked || wave >= 3; chainUnlocked = wave >= 5; if (weapon === 3 && !chainUnlocked) weapon = 0;
+  { const m = Math.hypot(planeX, planeY) || 1; planeX *= PLANE / m; planeY *= PLANE / m; }
+  ents = ents.filter(e => e.type === T_BARREL).concat(sv.pickups.map(p => newEnt(p.t, p.x, p.y))); computeFlow();
   waveActive = false; waveTimer = 2.5; banner = 'GAME RESTORED  ·  WAVE ' + (wave + 1) + ' NEXT'; bannerT = 2.5;
   rayRun = sv.run; raySnap = null; rcWarnOpen = false; state = ST_PLAY; paused = false; capture(true); syncBody();
 }
@@ -1131,15 +1214,15 @@ function syncBody() { document.body.classList.toggle('menu', state !== ST_PLAY |
 function spawnEnemy(x, y, kind) {
   const e = newEnt(T_ENEMY, x, y);
   e.kind = kind;
-  e.hp = kind === 0 ? 5 : kind === 1 ? 14 : 60 + wave * 6;
+  e.hp = kind === 0 ? 5 : kind === 1 ? 14 : kind === 3 ? 8 : 60 + wave * 6;
   e.cd = 1 + rnd() * 2; e.strafeT = rnd() * 2; e.strafeDir = rnd() < .5 ? 1 : -1;
   ents.push(e);
 }
 function spawnWave() {
   raySnap = buildRaySave(wave);                                    // checkpoint just before the wave starts
   wave++;
-  const n = Math.min(3 + wave * 2, 18);
-  const brutes = wave >= 3 ? Math.min((wave - 1) >> 1, Math.floor(n / 3)) : 0;
+  const n = Math.min(4 + wave * 2, 26);
+  const brutes = wave >= 3 ? Math.min((wave - 1) >> 1, Math.floor(n / 3)) : 0, chargers = wave >= 4 ? Math.min(6, wave - 2) : 0;
   computeFlow();
   const boss = wave % 5 === 0, total = n + (boss ? 1 : 0);
   for (let i = 0; i < total; i++) {
@@ -1148,11 +1231,15 @@ function spawnWave() {
       const c = spawnPoints[Math.floor(rnd() * spawnPoints.length)], cx = c % MW, cy = (c / MW) | 0;
       if (Math.hypot(cx + .5 - posX, cy + .5 - posY) > 9 && flow[cy][cx] >= 0) { sx = cx + .5; sy = cy + .5; break; }
     }
-    spawnEnemy(sx + (rnd() - .5) * .3, sy + (rnd() - .5) * .3, (boss && i === n) ? 2 : (i < brutes ? 1 : 0));
+    spawnEnemy(sx + (rnd() - .5) * .3, sy + (rnd() - .5) * .3, (boss && i === n) ? 2 : (i < brutes ? 1 : i < brutes + chargers ? 3 : 0));
   }
   waveActive = true;
   banner = boss ? 'BOSS WAVE ' + wave : 'WAVE ' + wave; bannerT = 2.5;
   if (wave === 3 && !rocketUnlocked) { rocketUnlocked = true; toast('ROCKET LAUNCHER UNLOCKED - ' + (touchMode ? 'TAP SWAP' : 'PRESS 3')); }
+  if (wave === 5 && !chainUnlocked) { chainUnlocked = true; toast('CHAINGUN UNLOCKED - ' + (touchMode ? 'TAP SWAP' : 'PRESS 4')); }
+  if (wave >= 4 && wave % 4 === 0 && !ents.some(e => e.type === T_QUAD)) {                // quad damage power-up
+    for (let tries = 0; tries < 200; tries++) { const c = spawnPoints[Math.floor(rnd() * spawnPoints.length)], cx = c % MW, cy = (c / MW) | 0; if (Math.hypot(cx + .5 - posX, cy + .5 - posY) > 6 && flow[cy][cx] >= 0) { ents.push(newEnt(T_QUAD, cx + .5, cy + .5)); toast('QUAD DAMAGE HAS APPEARED SOMEWHERE IN THE ARENA'); break; } }
+  }
   play(S.WAVE);
 }
 function toast(s) { toastMsg = s; toastT = 2.2; }
@@ -1174,16 +1261,21 @@ function hurtPlayer(d) {
 }
 function selectWeapon(w) {
   if (w === 2 && !rocketUnlocked) { toast('ROCKET LAUNCHER UNLOCKS ON WAVE 3'); return; }
+  if (w === 3 && !chainUnlocked) { toast('CHAINGUN UNLOCKS ON WAVE 5'); return; }
   weapon = w;
 }
-function cycleWeapon(d) { const n = rocketUnlocked ? 3 : 2; weapon = ((weapon + d) % n + n) % n; }
+function cycleWeapon(d) { const av = [0, 1].concat(rocketUnlocked ? [2] : [], chainUnlocked ? [3] : []); const i = Math.max(0, av.indexOf(weapon)); weapon = av[((i + d) % av.length + av.length) % av.length]; }
+const dmgMul = () => quadT > 0 ? 2 : 1;
+function addParts(x, y, kind, n) { for (let i = 0; i < n; i++) { const p = newEnt(T_PART, x, y); p.kind = kind; p.life = .25 + rnd() * .3; p.vx = (rnd() - .5) * 3; p.vy = (rnd() - .5) * 3; pending.push(p); } }
+function hitBarrel(b, d) { if (b.remove) return; b.hp -= d; if (b.hp <= 0 && !b.fuse) b.fuse = .12; }
 
 function explode(x, y) {
   const R = 2.4;
   for (const e of ents) {
+    if (e.type === T_BARREL) { if (Math.hypot(e.x - x, e.y - y) < R) hitBarrel(e, 99); continue; }
     if (e.type !== T_ENEMY || e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);
-    if (d < R) damageEnemy(e, 14 * (1 - d / R) + 3);
+    if (d < R) damageEnemy(e, (14 * (1 - d / R) + 3) * dmgMul());
   }
   const dp = Math.hypot(posX - x, posY - y);
   if (dp < R) hurtPlayer(26 * (1 - dp / R) + 2);
@@ -1197,12 +1289,14 @@ function shoot(angle, dmg) {
   const wall = cast(posX, posY, rx, ry);
   let best = null, bestAlong = wall;
   for (const e of ents) {
-    if (e.type !== T_ENEMY || e.dead) continue;
+    if (!((e.type === T_ENEMY && !e.dead) || (e.type === T_BARREL && !e.remove))) continue;
     const ex = e.x - posX, ey = e.y - posY, along = ex * rx + ey * ry;
     if (along <= .1 || along >= bestAlong) continue;
-    if (Math.abs(ex * ry - ey * rx) < (e.kind === 2 ? .55 : .33)) { best = e; bestAlong = along; }
+    if (Math.abs(ex * ry - ey * rx) < (e.type === T_BARREL ? .3 : e.kind === 2 ? .55 : .33)) { best = e; bestAlong = along; }
   }
-  if (best) damageEnemy(best, dmg);
+  if (best && best.type === T_BARREL) { hitBarrel(best, dmg); addParts(best.x - rx * .2, best.y - ry * .2, 1, 2); }
+  else if (best) { damageEnemy(best, dmg * dmgMul()); addParts(best.x - rx * .25, best.y - ry * .25, 0, 3); }
+  else if (rnd() < .5) addParts(posX + rx * (wall - .08), posY + ry * (wall - .08), 1, 2);
 }
 function damageEnemy(e, dmg) {
   e.hp -= dmg; e.pain = .15; hitMarker = .15;
@@ -1210,7 +1304,7 @@ function damageEnemy(e, dmg) {
     e.dead = true; e.deathT = 0; kills++;
     if (comboT > 0) mult = Math.min(5, mult + 1); else mult = 1;
     comboT = 3.5;
-    score += [100, 300, 1000][e.kind] * mult;
+    score += [100, 300, 1000, 200][e.kind] * mult;
     play(S.DIE);
     const r = rnd();
     if (e.kind === 2) {
@@ -1229,6 +1323,9 @@ function fire() {
     ammo -= Math.min(2, ammo); cooldown = .85; flash = .11; recoil = 1.6; shake = Math.max(shake, .15);
     for (let i = 0; i < 9; i++) shoot((rnd() - .5) * .2, 1.0);
     play(S.SHOTGUN);
+  } else if (weapon === 3) {
+    ammo--; cooldown = .085; flash = .05; recoil = .45; shake = Math.max(shake, .05);
+    shoot((rnd() - .5) * .05, 1.3); play(S.PISTOL);
   } else {
     ammo -= 3; cooldown = 1.0; flash = .1; recoil = 2.2;
     const r = newEnt(T_ROCKET, posX + dirX * .35, posY + dirY * .35);
@@ -1275,6 +1372,7 @@ function update(dt) {
   const look = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
   if (look) addPitch(look * 220 * dt);
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) mult = 1; }
+  if (quadT > 0) quadT -= dt;
 
   // ---- weapon
   cooldown -= dt; flash -= dt; hitMarker -= dt;
@@ -1298,11 +1396,14 @@ function update(dt) {
       case T_ROCKET: {
         e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt;
         let hit = isWall(e.x, e.y) || e.life <= 0;
-        if (!hit) for (const o of ents) if (o.type === T_ENEMY && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < (o.kind === 2 ? .6 : .4)) { hit = true; break; }
+        if (!hit) for (const o of ents) if (((o.type === T_ENEMY && !o.dead) || o.type === T_BARREL) && Math.hypot(o.x - e.x, o.y - e.y) < (o.type === T_BARREL ? .35 : o.kind === 2 ? .6 : .4)) { hit = true; break; }
         if (hit) { e.remove = true; explode(e.x - e.vx * dt, e.y - e.vy * dt); }
         break;
       }
       case T_EXPLOSION: e.life -= dt; if (e.life <= 0) e.remove = true; break;
+      case T_PART: e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .9; e.vy *= .9; e.life -= dt; if (e.life <= 0) e.remove = true; break;
+      case T_BARREL: if (e.fuse > 0) { e.fuse -= dt; if (e.fuse <= 0) { e.remove = true; explode(e.x, e.y); } } break;
+      case T_QUAD: if (Math.hypot(e.x - posX, e.y - posY) < .6) { quadT = 12; e.remove = true; pickFlash = .4; banner = 'QUAD DAMAGE!'; bannerT = 2; play(S.PICKUP); } break;
       case T_ARMOR:
         if (armor < 100 && Math.hypot(e.x - posX, e.y - posY) < .6) { armor = Math.min(100, armor + 50); e.remove = true; pickFlash = .3; play(S.PICKUP); }
         break;
@@ -1323,6 +1424,7 @@ function update(dt) {
   if (waveActive && alive === 0) {
     waveActive = false; waveTimer = 3.5;
     hp = Math.min(100, hp + 15); ammo = Math.min(99, ammo + 12); score += wave * 150;
+    for (const [bx, by] of barrelSpots) if (!ents.some(o => o.type === T_BARREL && Math.hypot(o.x - bx, o.y - by) < .2) && Math.hypot(posX - bx, posY - by) > 1) { const b = newEnt(T_BARREL, bx, by); b.hp = 3; pending.push(b); }
     banner = 'WAVE ' + wave + ' CLEARED'; bannerT = 2.5;
   }
   if (!waveActive) { waveTimer -= dt; if (waveTimer <= 0) spawnWave(); }
@@ -1333,7 +1435,7 @@ function updateEnemy(e, dt) {
   e.pain -= dt;
   const dx = posX - e.x, dy = posY - e.y, d = Math.hypot(dx, dy);
   const sees = d < 16 && lineOfSight(e.x, e.y, posX, posY);
-  const speed = e.kind === 0 ? 1.7 : e.kind === 1 ? 1.2 : .9;
+  const speed = e.kind === 0 ? 1.7 : e.kind === 1 ? 1.2 : e.kind === 3 ? 3.1 : .9;
 
   if (e.windup > 0) {
     e.windup -= dt;
@@ -1346,7 +1448,8 @@ function updateEnemy(e, dt) {
   e.cd -= dt;
   const ux = dx / (d + 1e-9), uy = dy / (d + 1e-9);
   let mvx = 0, mvy = 0;
-  if (sees && d < 6) {
+  if (e.kind === 3 && sees) { mvx = ux; mvy = uy; }                               // chargers run straight at you
+  else if (sees && d < 6) {
     e.strafeT -= dt;
     if (e.strafeT <= 0) { e.strafeT = .8 + rnd() * 1.8; e.strafeDir = -e.strafeDir; }
     mvx = -uy * e.strafeDir * .7; mvy = ux * e.strafeDir * .7;
@@ -1376,28 +1479,47 @@ function updateEnemy(e, dt) {
   if (!blocked(nx, e.y, rad)) e.x = nx;
   if (!blocked(e.x, ny, rad)) e.y = ny;
 
-  if (sees && e.cd <= 0 && d < 13) e.windup = .4;
-  if (d < .95) { e.cd -= dt; if (e.cd <= 0) { hurtPlayer(10); e.cd = 1; } }
+  if (sees && e.cd <= 0 && d < 13 && e.kind !== 3) e.windup = .4;
+  if (d < .95) { e.cd -= dt; if (e.cd <= 0) { hurtPlayer(e.kind === 3 ? 14 : 10); e.cd = e.kind === 3 ? .8 : 1; } }
 }
 
 // ------------------------------------------------------------------ 3D rendering
 function horizon() { return (H / 2 + pitch) | 0; }
 
+function gatherLights() {                                                          // dynamic lights: muzzle flash, explosions, rockets, fireballs, power-ups
+  lights = [];
+  if (flash > 0) lights.push({ x: posX + dirX * .7, y: posY + dirY * .7, r: 255, g: 200, b: 120, I: 2.4 * Math.min(1, flash / .05) });
+  for (const e of ents) {
+    if (e.type === T_EXPLOSION) lights.push({ x: e.x, y: e.y, r: 255, g: 150, b: 60, I: 5 * Math.max(0, e.life) / .45 });
+    else if (e.type === T_ROCKET) lights.push({ x: e.x, y: e.y, r: 255, g: 170, b: 80, I: 1.3 });
+    else if (e.type === T_FIREBALL) lights.push({ x: e.x, y: e.y, r: 255, g: 110, b: 40, I: 1 });
+    else if (e.type === T_QUAD) lights.push({ x: e.x, y: e.y, r: 170, g: 90, b: 255, I: 1.4 });
+  }
+  if (lights.length > 6) { lights.sort((a, b) => ((a.x - posX) ** 2 + (a.y - posY) ** 2) - ((b.x - posX) ** 2 + (b.y - posY) ** 2)); lights.length = 6; }
+}
+const LA = [0, 0, 0];
+function lightAt(x, y) {
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < lights.length; i++) { const L = lights[i], d2 = (x - L.x) * (x - L.x) + (y - L.y) * (y - L.y); if (d2 > 49) continue; const k = L.I / (1 + d2 * 1.4); r += L.r * k; g += L.g * k; b += L.b * k; }
+  LA[0] = r; LA[1] = g; LA[2] = b; return LA;
+}
 function renderScene() {
-  const hz = horizon();
-  const rx0 = dirX - planeX, ry0 = dirY - planeY, rx1 = dirX + planeX, ry1 = dirY + planeY;
+  const hz = horizon(); gatherLights();
+  const rx0 = dirX - planeX, ry0 = dirY - planeY, rx1 = dirX + planeX, ry1 = dirY + planeY, hasL = lights.length > 0;
   px.fill(0xFF000000);
   for (let y = 0; y < H; y++) {
     if (y === hz) continue;
     const isFloor = y > hz, rowDist = (H / 2) / Math.abs(y - hz);
     let fx = posX + rowDist * rx0, fy = posY + rowDist * ry0;
-    const sx = rowDist * (rx1 - rx0) / W, sy = rowDist * (ry1 - ry0) / W, l = light(rowDist), row = y * W;
+    const sx = rowDist * (rx1 - rx0) / W, sy = rowDist * (ry1 - ry0) / W, l = light(rowDist), f = fogOf(rowDist), row = y * W;
+    let lr = l, lg = l, lb = l;
     for (let x = 0; x < W; x++) {
       const tx = (fx * TEX | 0) & 63, ty = (fy * TEX | 0) & 63;
       let c;
       if (isFloor) c = (((Math.floor(fx) + Math.floor(fy)) & 1) === 0 ? FLOOR_A : FLOOR_B)[ty * TEX + tx];
       else c = CEIL[ty * TEX + tx];
-      px[row + x] = shade(c, l);
+      if (hasL && (x & 3) === 0) { const a = lightAt(fx, fy); lr = l + a[0]; lg = l + a[1]; lb = l + a[2]; }
+      px[row + x] = lit(c, lr, lg, lb, f);
       fx += sx; fy += sy;
     }
   }
@@ -1405,18 +1527,23 @@ function renderScene() {
     const camX = 2 * x / W - 1, rdx = dirX + planeX * camX, rdy = dirY + planeY * camX;
     const t = Math.max(.05, cast(posX, posY, rdx, rdy));
     zBuf[x] = t;
-    const side = hitSide, tex = WALL[hitId];
+    const side = hitSide, id = hitId, tex = WALL[id] || WALL[1];
     const lineH = (H / t) | 0, start = (-lineH / 2 + hz) | 0, end = (lineH / 2 + hz) | 0;
     let wx = side === 0 ? posY + t * rdy : posX + t * rdx;
     wx -= Math.floor(wx);
     let tx = (wx * TEX) | 0;
     if ((side === 0 && rdx > 0) || (side === 1 && rdy < 0)) tx = TEX - 1 - tx;
     let l = light(t); if (side === 1) l = l * 3 >> 2;
+    if (id === 7) l = Math.max(l, 220);                                              // glowing panels light themselves
+    const f = id === 7 ? fogOf(t) >> 1 : fogOf(t);
+    let ar = 0, ag = 0, ab = 0;
+    if (hasL) { const a = lightAt(posX + t * rdx - rdx * .02, posY + t * rdy - rdy * .02); ar = a[0]; ag = a[1]; ab = a[2]; }
     const step = TEX / lineH, y0 = Math.max(0, start), y1 = Math.min(H - 1, end);
     let tp = (y0 - start) * step;
     for (let y = y0; y <= y1; y++) {
       let ty = tp | 0; if (ty > 63) ty = 63; tp += step;
-      px[y * W + x] = shade(tex[ty * TEX + tx], l);
+      const ao = ty < 3 ? 150 : ty > 60 ? 170 : 256, k = l * ao >> 8;               // soft contact shadow where walls meet floor and ceiling
+      px[y * W + x] = lit(tex[ty * TEX + tx], k + ar, k + ag, k + ab, f);
     }
   }
   renderSprites(hz);
@@ -1432,7 +1559,10 @@ function renderSprites(half) {
     if (ty < .15) continue;
     let spr, scale = 1, floating = false, fullbright = false, additive = false;
     switch (e.type) {
-      case T_ENEMY: spr = SPR_E[e.kind][e.dead ? 2 : e.windup > 0 ? 1 : 0]; scale = e.kind === 0 ? .95 : e.kind === 1 ? 1.05 : 1.5; break;
+      case T_ENEMY: spr = SPR_E[e.kind][e.dead ? 2 : (e.windup > 0 || (e.kind === 3 && Math.hypot(e.x - posX, e.y - posY) < 1.6)) ? 1 : 0]; scale = e.kind === 0 ? .95 : e.kind === 1 ? 1.05 : e.kind === 3 ? .85 : 1.5; break;
+      case T_BARREL: spr = SPR_BARREL; scale = .55; break;
+      case T_QUAD: spr = SPR_QUAD; scale = .4; floating = fullbright = true; break;
+      case T_PART: spr = SPR_PART[e.kind]; scale = .07; floating = fullbright = true; break;
       case T_HEALTH: spr = SPR_HEALTH; scale = .35; break;
       case T_AMMO: spr = SPR_AMMO; scale = .35; break;
       case T_ARMOR: spr = SPR_ARMOR; scale = .4; break;
@@ -1445,7 +1575,8 @@ function renderSprites(half) {
     if (sprH < 1) continue;
     const vMove = floating ? 0 : (((1 - scale) / 2 * (H / ty)) | 0);
     const top = (-sprH / 2 + half + vMove) | 0, left = (-sprW / 2 + screenX) | 0;
-    const l = additive ? (256 * Math.max(0, e.life) / .45) | 0 : fullbright ? 256 : light(ty);
+    const l = additive ? (256 * Math.max(0, e.life) / .45) | 0 : fullbright ? 256 : light(ty), fs = fullbright ? 0 : fogOf(ty);
+    let sr = l, sg = l, sb = l; if (!fullbright && lights.length) { const a = lightAt(e.x, e.y); sr += a[0]; sg += a[1]; sb += a[2]; }
     const boost = (e.type === T_ENEMY && e.pain > 0 && !e.dead) ? 90 : 0;
     const xs = Math.max(0, left), xe = Math.min(W - 1, left + sprW - 1);
     const ys = Math.max(0, top), ye = Math.min(H - 1, top + sprH - 1);
@@ -1456,7 +1587,7 @@ function renderSprites(half) {
         let syT = ((y - top) * TEX / sprH) | 0; if (syT > 63) syT = 63;
         const c = spr[syT * TEX + sxT], al = c >>> 24;
         if (al < (additive ? 8 : 128)) continue;
-        let col = shade(c, additive ? l * al >> 8 : l);
+        let col = additive ? shade(c, l * al >> 8) : lit(c, sr, sg, sb, fs);
         if (additive) {
           const o = px[y * W + x];
           px[y * W + x] = (255 << 24) | (Math.min(255, ((o >> 16) & 255) + ((col >> 16) & 255)) << 16) |
@@ -1507,6 +1638,13 @@ function drawGun(pw, ph) {
     box(cx, by, u, skin, -36, -236, 72, 34);
     box(cx, by, u, skinD, -36, -210, 72, 6);
     box(cx, by, u, '#141416', -8, -346, 16, 10);
+  } else if (weapon === 3) {
+    poly(cx, by, u, sleeve, -100, 0, -78, -60, 88, -60, 110, 0);
+    box(cx, by, u, '#34363c', -46, -210, 92, 160); box(cx, by, u, '#50545c', -46, -210, 8, 160);
+    const spin = time * (cooldown > -.2 ? 38 : 4);
+    for (let i = 0; i < 3; i++) { const o = Math.sin(spin + i * 2.094) * 15, dk = Math.cos(spin + i * 2.094) > 0; box(cx, by, u, dk ? '#6a6e78' : '#45484f', o - 6, -350, 12, 150); }
+    box(cx, by, u, '#1e2026', -32, -356, 64, 14); box(cx, by, u, '#1e2026', -32, -268, 64, 12);
+    box(cx, by, u, skin, -52, -150, 104, 36); box(cx, by, u, skinD, -52, -126, 104, 6);
   } else {
     poly(cx, by, u, sleeve, -110, 0, -85, -60, 95, -60, 120, 0);
     box(cx, by, u, '#4a5c3c', -40, -350, 80, 300);
@@ -1520,7 +1658,7 @@ function drawGun(pw, ph) {
     box(cx, by, u, skinD, -46, -150, 92, 6);
   }
   if (flash > 0) {
-    const fy = weapon === 0 ? 296 : weapon === 1 ? 350 : 366, r = (weapon === 0 ? 70 : weapon === 1 ? 120 : 130) * u;
+    const fy = weapon === 0 ? 296 : weapon === 1 ? 350 : weapon === 3 ? 356 : 366, r = (weapon === 0 ? 70 : weapon === 1 ? 120 : weapon === 3 ? 85 : 130) * u;
     const X = cx, Y = by - fy * u, g = ctx.createRadialGradient(X, Y, 0, X, Y, r);
     g.addColorStop(0, 'rgba(255,255,220,.94)'); g.addColorStop(.4, 'rgba(255,190,60,.7)'); g.addColorStop(1, 'rgba(255,120,0,0)');
     ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2);
@@ -1572,7 +1710,8 @@ function drawHud(pw, ph) {
   ctx.fillStyle = '#fff'; ctx.fillText(String(Math.ceil(armor)), bx + bw + 8 * u, r2);
 
   ctx.fillStyle = ammo <= 5 ? '#ff8a8a' : '#ffe27a'; ctx.fillText('AMMO ' + ammo, 250 * u, r1);
-  ctx.fillStyle = '#fff'; ctx.fillText(['[1] PISTOL', '[2] SHOTGUN', '[3] ROCKETS'][weapon], 250 * u, r2);
+  ctx.fillStyle = '#fff'; ctx.fillText(['[1] PISTOL', '[2] SHOTGUN', '[3] ROCKETS', '[4] CHAINGUN'][weapon], 250 * u, r2);
+  if (quadT > 0) { ctx.fillStyle = '#d9a6ff'; ctx.fillText('QUAD ' + Math.ceil(quadT) + 's', 385 * u, mult > 1 && comboT > 0 ? r2 + 0 : r1); }
   if (mult > 1 && comboT > 0) {
     ctx.fillStyle = '#ff9a3c'; ctx.fillText('COMBO x' + mult, 385 * u, r1);
     rrPath(385 * u, r2 - 8 * u, Math.max(4 * u, 80 * u * Math.min(1, comboT / 3.5)), 4 * u, 2 * u); ctx.fill();
@@ -1583,20 +1722,24 @@ function drawHud(pw, ph) {
   ctx.textAlign = 'left';
   if (showFps) { ctx.fillStyle = '#6ee7a8'; ctx.fillText('FPS ' + Math.round(fps), 8 * u + (touchMode ? 60 * u : 0), 16 * u); }
 
-  // minimap
-  const cell = Math.max(3, Math.floor(4 * u)), mx0 = pw - MW * cell - 8 * u, my0 = 8 * u;
-  rrPath(mx0 - 3 * u, my0 - 3 * u, MW * cell + 6 * u, MH * cell + 6 * u, 6 * u); ctx.fillStyle = 'rgba(8,14,36,.72)'; ctx.fill();
+  // minimap: a window around the player
+  const VIEW = 19, half = 9, cell = Math.max(3, Math.floor(5 * u)), msz = VIEW * cell, mx0 = pw - msz - 8 * u, my0 = 8 * u, gx0 = Math.floor(posX) - half, gy0 = Math.floor(posY) - half;
+  rrPath(mx0 - 3 * u, my0 - 3 * u, msz + 6 * u, msz + 6 * u, 6 * u); ctx.fillStyle = 'rgba(8,14,36,.78)'; ctx.fill();
   ctx.strokeStyle = 'rgba(143,208,255,.4)'; ctx.lineWidth = Math.max(1, u); ctx.stroke();
-  const wc = [null, '#aa503c', '#8c8c8c', '#506496', '#28b4aa'];
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++)
-    if (grid[y][x]) { ctx.fillStyle = wc[grid[y][x]]; ctx.fillRect(mx0 + x * cell, my0 + y * cell, cell, cell); }
-  for (const e of ents) {
-    if ((e.type === T_ENEMY && e.dead) || e.type === T_EXPLOSION) continue;
-    ctx.fillStyle = e.type === T_ENEMY ? '#f00' : e.type === T_HEALTH ? '#fff' : e.type === T_AMMO ? '#ff0' : e.type === T_ARMOR ? '#0ff' : '#fa0';
-    const s = (e.type === T_FIREBALL || e.type === T_ROCKET) ? Math.max(2, cell / 2) : Math.max(3, cell - 1);
-    ctx.fillRect(mx0 + e.x * cell - s / 2, my0 + e.y * cell - s / 2, s, s);
+  const wc = [null, '#aa503c', '#8c8c8c', '#506496', '#28b4aa', '#c8a028', '#966432', '#50e6ff'];
+  for (let y = 0; y < VIEW; y++) for (let x = 0; x < VIEW; x++) {
+    const gx = gx0 + x, gy = gy0 + y; if (gx < 0 || gy < 0 || gx >= MW || gy >= MH) continue;
+    if (grid[gy][gx]) { ctx.fillStyle = wc[grid[gy][gx]]; ctx.fillRect(mx0 + x * cell, my0 + y * cell, cell, cell); }
   }
-  const pxm = mx0 + posX * cell, pym = my0 + posY * cell;
+  ctx.save(); ctx.beginPath(); ctx.rect(mx0, my0, msz, msz); ctx.clip();
+  for (const e of ents) {
+    if ((e.type === T_ENEMY && e.dead) || e.type === T_EXPLOSION || e.type === T_PART) continue;
+    ctx.fillStyle = e.type === T_ENEMY ? (e.kind === 3 ? '#ff8a1e' : '#f00') : e.type === T_HEALTH ? '#fff' : e.type === T_AMMO ? '#ff0' : e.type === T_ARMOR ? '#0ff' : e.type === T_BARREL ? '#b33' : e.type === T_QUAD ? '#c8f' : '#fa0';
+    const s2 = (e.type === T_FIREBALL || e.type === T_ROCKET) ? Math.max(2, cell / 2) : Math.max(3, cell - 1);
+    ctx.fillRect(mx0 + (e.x - gx0) * cell - s2 / 2, my0 + (e.y - gy0) * cell - s2 / 2, s2, s2);
+  }
+  ctx.restore();
+  const pxm = mx0 + (posX - gx0) * cell, pym = my0 + (posY - gy0) * cell;
   ctx.fillStyle = ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(pxm, pym, 3, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.moveTo(pxm, pym); ctx.lineTo(pxm + dirX * cell * 2.5, pym + dirY * cell * 2.5); ctx.stroke();
@@ -1623,14 +1766,17 @@ function paint() {
     const m = 10 * ph / 400, ox = (rnd() - .5) * shake * m * 2, oy = (rnd() - .5) * shake * m * 2;
     ctx.drawImage(frameCv, ox - m, oy - m, pw + 2 * m, ph + 2 * m);
   } else ctx.drawImage(frameCv, 0, 0, pw, ph);
+  const vg = ctx.createRadialGradient(pw / 2, ph / 2, ph * .35, pw / 2, ph / 2, Math.hypot(pw, ph) * .62);   // vignette
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, pw, ph);
+  if (quadT > 0) { ctx.fillStyle = 'rgba(150,60,255,' + (.10 + .05 * Math.sin(time * 8)) + ')'; ctx.fillRect(0, 0, pw, ph); }
   drawHud(pw, ph);
 
 }
 
 // ------------------------------------------------------------------ layout
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const aw = Math.min(vw, vh * 1.6), ah = aw / 1.6;
+  const vw = window.innerWidth, vh = window.innerHeight, aw = vw, ah = vw / vh < 1.15 ? Math.min(vh, vw / 1.15) : vh;   // fill the screen (portrait phones get a rotate hint)
+  setRes(aw / ah);
   cvs.style.width = aw + 'px'; cvs.style.height = ah + 'px';
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   while (aw * dpr * ah * dpr > 3.2e6 && dpr > 1) dpr -= .25;
@@ -1638,13 +1784,21 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+const upright = () => window.matchMedia && matchMedia('(orientation: portrait) and (max-width: 640px)').matches;
+function checkUpright() {                                                         // phones held upright: pause the landscape games behind the rotate hint
+  if (!upright()) return;
+  if (document.body.classList.contains('ray') && state === ST_PLAY && !paused) pause();
+  if (document.body.classList.contains('cc') && typeof CR !== 'undefined' && CR.state().state === 'play') CR.pause();
+}
+window.addEventListener('resize', () => setTimeout(checkUpright, 60));
+setInterval(checkUpright, 1000);
 resize();
 
 // ------------------------------------------------------------------ input: keyboard / mouse
 let inHome = true, pausedAt = 0;
 function showGame() {
   initAudio();
-  inHome = false; document.body.classList.remove('home');
+  inHome = false; document.body.classList.remove('home'); document.body.classList.add('ray');
   state = ST_TITLE; paused = false; syncBody(); resize();
   lastT = performance.now();
 }
@@ -1654,7 +1808,7 @@ function goHome() {
   state = ST_TITLE; paused = false; mouseDown = false; touchFire = false; joyX = joyY = 0;
   ptrs.clear(); joyBase.style.display = joyKnob.style.display = 'none'; btnFire.classList.remove('down');
   for (const k in keys) keys[k] = false;
-  inHome = true; document.body.classList.add('home'); syncBody();
+  inHome = true; document.body.classList.remove('ray'); document.body.classList.add('home'); syncBody();
   document.getElementById('cardMore').focus();
 }
 
@@ -1685,6 +1839,7 @@ window.addEventListener('keydown', e => {
     case 'Digit1': selectWeapon(0); break;
     case 'Digit2': selectWeapon(1); break;
     case 'Digit3': selectWeapon(2); break;
+    case 'Digit4': selectWeapon(3); break;
     case 'KeyQ': cycleWeapon(1); break;
     case 'KeyF': showFps = !showFps; break;
     case 'Home': pitch = 0; break;
@@ -1715,7 +1870,7 @@ const joyBase = document.getElementById('joyBase'), joyKnob = document.getElemen
 const btnFire = document.getElementById('btnFire'), btnWeapon = document.getElementById('btnWeapon'), btnPause = document.getElementById('btnPause');
 const ptrs = new Map();   // pointerId -> {kind, x, y, ox, oy}
 
-function enableTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
+function enableTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); resize(); } }
 if (window.matchMedia && matchMedia('(pointer: coarse)').matches) enableTouch();
 
 function placeJoy(ox, oy, kx, ky) {
@@ -1780,7 +1935,7 @@ window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') { if 
 window.addEventListener('pointercancel', e => { if (e.pointerType !== 'mouse') pointerEnd(e); });
 
 // stop iOS from scrolling / zooming / selecting
-document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#home, #flSide, .ccPanel')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#home, #flSide, .ccPanel, #crDock, .mlBox, #siDock')) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 let lastTap = 0;
@@ -1804,7 +1959,8 @@ document.getElementById('cardMore').addEventListener('click', () => mlOpen(true)
 document.getElementById('mlClose').addEventListener('click', () => mlOpen(false));
 mlEl.addEventListener('click', e => { if (e.target === mlEl) mlOpen(false); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && mlEl.classList.contains('open')) { e.preventDefault(); e.stopImmediatePropagation(); mlOpen(false); } }, true);
-document.getElementById('cardRay').addEventListener('click', () => { mlEl.classList.remove('open'); showGame(); });
+document.getElementById('cardRay').addEventListener('click', () => { mlEl.classList.remove('open'); showGame(); setTimeout(checkUpright, 60); });
+document.getElementById('rotBack').addEventListener('click', () => { if (document.body.classList.contains('cc') && typeof CR !== 'undefined') CR.exit(); else if (document.body.classList.contains('ray')) goHome(); });
 for (const id of ['rcPlay', 'rcResume', 'rcAgain']) document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); activate(); });
 document.getElementById('rcContinue').addEventListener('click', e => { e.stopPropagation(); initAudio(); continueRay(); });
 document.getElementById('rcWarnGo').addEventListener('click', e => { e.stopPropagation(); clearRaySave(); initAudio(); startGame(); });
@@ -2729,8 +2885,11 @@ const SI = (() => {
 
   // ------------------------------------------------------------------ loop / layout
   function resize() {
-    const vw = innerWidth, vh = innerHeight, sc = Math.min(vw / W, vh / H), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = innerWidth, vh = innerHeight, side = vh < 520 && vw > vh * 1.3, dockW = side ? Math.round(Math.min(240, Math.max(160, vw * .24))) : 0;
+    const sc = Math.min((vw - dockW) / W, vh / H), dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = Math.floor(W * sc), ch = Math.floor(H * sc);
+    root.classList.toggle('side', side); root.style.setProperty('--dockw', dockW + 'px');
+    cv.style.marginLeft = side ? dockW + 'px' : '';
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     const pw_ = Math.round(cw * dpr), ph_ = Math.round(ch * dpr);
     if (cv.width !== pw_ || cv.height !== ph_) { cv.width = pw_; cv.height = ph_; }
@@ -2884,7 +3043,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.1.2  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.1.3  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3160,7 +3319,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.1.2  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.1.3  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -3172,9 +3331,11 @@ const FL = (() => {
 const W = 46, H = 30, RES = 3, P = 0, B = 1, BIG = 1 << 28;
 const AIR_COST = 15, DEPOT_COST = 12;
 const AIR_DMG = 40, AIR_SPLASH1 = 16, AIR_SPLASH2 = 8;           // airstrike: centre / adjacent tiles / two tiles away
+const EXCH_MAN = 10, EXCH_IND = 6, EXCH_MAX = 3;                 // trade 10 manpower for 6 industry, at most 3 times per turn
 const HEAL_BASE = 10;                                            // HP restored by the Heal order (+5 if the unit did not move, +5 in a friendly HQ / city); costs 1 manpower per 4 HP
 const PARA_COST = [22, 10], PARA_ROUND = 6, PARA_HP = 80, PARA_CD = 6, PARA_DEPTH = 1.0, PARA_EASY_HQ = 6;   // paratroopers: industry / manpower, first usable in round 6, landing HP, cooldown (turns), how far behind the front (control strength) a drop must be
-const EVAL_W = [1.64, 0.18, 0.86, 0.83, 0.28, 0.05, 0.98, 0.65];     // logistic weights for Game.evalFeatures, fitted on 74 decided bot-vs-bot games (about 80% accuracy early, 93% mid-game on held-out games)
+const EVAL_N = 16, EVAL_W = [1.88, 0.24, 0.94, 0.85, 0.34, 0.07, 1.23, 0.82, 0, 0.32, 0, 0, 0.78, 0.73, 0.39, 0.54];   // logistic weights fitted on 131 decided bot-vs-bot games (5-fold CV log-loss 0.265 vs 0.305 for the v1.1 model)
+const EVAL_GROUP = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 2, 6], EVAL_GROUP_N = 12;          // which sidebar chip each feature feeds
 const FORT_COST = [15, 25];                                      // industry to raise a city to fortification level 1 / 2 (each level delays an enemy capture by one round)
 const DIFF = ['Easy', 'Medium', 'Hard'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
@@ -3230,7 +3391,7 @@ class Game {
     this.diff = diff; this.duo = !!duo;
     this.ter = grid2(TERR.PLAIN); this.grid = grid2(null);
     this.units = []; this.ghosts = []; this.nodes = [];
-    this.ind = [0, 0]; this.man = [0, 0]; this.airCd = [0, 0]; this.paraCd = [0, 0]; this.tech = [[0, 0, 0], [0, 0, 0]]; this.incMul = [1, 1];
+    this.ind = [0, 0]; this.man = [0, 0]; this.airCd = [0, 0]; this.paraCd = [0, 0]; this.exch = [0, 0]; this.tech = [[0, 0, 0], [0, 0, 0]]; this.incMul = [1, 1];
     this.ctl = Array.from({ length: W }, () => new Float64Array(H));
     this.sup = [0, 1].map(() => Array.from({ length: W }, () => new Uint8Array(H)));
     this.wx = WX.CLEAR; this.round = 1; this.turn = P; this.winner = -1; this.endReason = '';
@@ -3247,7 +3408,7 @@ class Game {
   serialize() {
     return {
       v: 1, diff: this.diff, duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
-      ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(),
+      ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy })), logs: this.logs.slice(-40),
     };
@@ -3255,7 +3416,7 @@ class Game {
   load(sv) {
     this.round = sv.round; this.turn = sv.turn; this.winner = sv.winner; this.endReason = sv.endReason || ''; this.wx = WX[sv.wx] || WX.CLEAR;
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) this.ter[x][y] = TERR_BY_ID[sv.ter[x][y]] || TERR.PLAIN;
-    this.ind = sv.ind.slice(); this.man = sv.man.slice(); this.airCd = sv.airCd.slice(); this.paraCd = (sv.paraCd || [0, 0]).slice(); this.tech = sv.tech.map(a => a.slice()); this.incMul = sv.incMul.slice();
+    this.ind = sv.ind.slice(); this.man = sv.man.slice(); this.airCd = sv.airCd.slice(); this.paraCd = (sv.paraCd || [0, 0]).slice(); this.exch = (sv.exch || [0, 0]).slice(); this.tech = sv.tech.map(a => a.slice()); this.incMul = sv.incMul.slice();
     for (const o of sv.units) { const u = new Unit(UTYPES[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
     for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; this.nodes.push(nd); }
     this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
@@ -3327,7 +3488,7 @@ class Game {
   count(side) { let c = 0; for (const u of this.units) if (u.side === side) c++; return c; }
   // ---- position evaluation (the "eval bar"): eight antisymmetric features (Blue minus Red) combined by a logistic model whose weights were fitted on bot-vs-bot games
   evalFeatures() {
-    const f = new Array(8).fill(0), A = [0, 0], D = [0, 0], val = [0, 0], cut = [0, 0], E = [0, 0], N = [0, 0], T = [0, 0], depth = [0, 0], pr = [0, 0], hq = [null, null];
+    const f = new Array(EVAL_N).fill(0), A = [0, 0], D = [0, 0], val = [0, 0], cut = [0, 0], E = [0, 0], N = [0, 0], T = [0, 0], depth = [0, 0], pr = [0, 0], hq = [null, null];
     for (const n of this.nodes) if (n.t === NT.HQ) hq[n.vp ? P : B] = n;
     for (const u of this.units) {                                                   // 0: Lanchester-style army strength: sqrt(attack x durability), adjusted for HP, terrain, tech and supply
       const s = u.side, h = hpf(u.hp), su = this.sup[s][u.x][u.y] ? 1 : 0.7, v = (u.t.ind + u.t.man * 0.6) * h;
@@ -3350,12 +3511,21 @@ class Game {
     f[6] = (depth[0] - depth[1]) / (depth[0] + depth[1] + 4);                        // 6: how far the front is from each HQ (a deep cushion is good)
     for (let s = 0; s < 2; s++) T[s] = this.tech[s][0] + this.tech[s][1] + this.tech[s][2];
     f[7] = (T[0] - T[1]) / (T[0] + T[1] + 3);                                        // 7: research
+    f[8] = 0;                                                                         // 8, 10, 11: tactics, forts and air readiness were tested and carry no predictive weight (kept at 0)
+    f[9] = this.turn === P ? 1 : -1;                                                  // 9: tempo
+    let F = [0, 0], cont = 0; for (const n of this.nodes) { if (n.owner >= 0 && n.t === NT.CITY) F[n.owner] += n.fort; if (n.contest > 0) cont += (n.cBy === P ? 1 : -1) / n.contest; }
+    f[10] = (F[0] - F[1]) / (F[0] + F[1] + 3) + 0.5 * cont;                          // 10: fortifications and sieges
+    const rdy = k => (this.airCd[k] === 0 && this.ind[k] >= AIR_COST ? 1 : 0) + (!this.paraReason(k) ? 1 : 0);
+    f[11] = (rdy(P) - rdy(B)) / 2;                                                    // 11: airstrike / paratroopers ready
+    const nU = [this.count(P), this.count(B)]; f[12] = (nU[0] - nU[1]) / (nU[0] + nU[1] + 2);   // 12: unit count
+    const ph = Math.min(1, this.round / 25); f[13] = f[0] * ph; f[14] = f[2] * ph; f[15] = f[6] * ph;   // 13-15: army, land and depth matter more as the game goes on
     return f;
   }
   evaluate() {
     const f = this.evalFeatures(), w = EVAL_W, parts = f.map((v, i) => v * w[i]); let raw = parts.reduce((a, b) => a + b, 0);
+    const groups = new Array(EVAL_GROUP_N).fill(0); parts.forEach((v, i) => { groups[EVAL_GROUP[i]] += v; });
     if (this.winner >= 0) raw = this.winner === P ? 9 : -9;
-    return { raw, p: 1 / (1 + Math.exp(-raw)), f, parts };
+    return { raw, p: 1 / (1 + Math.exp(-raw)), f, parts: groups };
   }
 
   // ---- influence field / control / supply
@@ -3631,6 +3801,19 @@ class Game {
     this.say(this.pn(s) + ' paratroopers land behind the lines.'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#8fd0ff', 30); this.addFx(0, x + .5, y + .1, 0, 0, 'PARADROP', '#8fd0ff', 55);
     this.fire('para', u); this.recompute(); return true;
   }
+  // ---- manpower -> industry exchange
+  exchReason(s) {
+    if (this.winner >= 0) return 'The game is over.';
+    if (this.exch[s] >= EXCH_MAX) return 'You can only trade ' + EXCH_MAX + ' times per turn.';
+    if (this.man[s] < EXCH_MAN) return 'Trading needs ' + EXCH_MAN + ' manpower.';
+    return '';
+  }
+  exchange(s) {
+    if (this.exchReason(s)) return false;
+    this.man[s] -= EXCH_MAN; this.ind[s] += EXCH_IND; this.exch[s]++;
+    this.say(this.sn(s) + ' traded ' + EXCH_MAN + ' manpower for ' + EXCH_IND + ' industry.'); this.fire('trade', s);
+    return true;
+  }
   // ---- healing is an order: the unit rests for the turn and the wounds are paid for with manpower (1 per 4 HP)
   healAmount(u) { const n = this.nodeAt(u.x, u.y); return Math.min(100 - u.hp, HEAL_BASE + (u.moved ? 0 : 5) + (n && n.owner === u.side && (n.t === NT.HQ || n.t === NT.CITY) ? 5 : 0)); }
   healReason(u) {
@@ -3686,6 +3869,7 @@ class Game {
     }
     if (this.airCd[s] > 0) this.airCd[s]--;
     if (this.paraCd[s] > 0) this.paraCd[s]--;
+    this.exch[s] = 0;
     if (cutOff) this.fire('cutoff', s);
     this.recompute(); this.checkElim();
   }
@@ -3758,6 +3942,7 @@ class Bot {
       }
       if (bn && g.ind[me] >= FORT_COST[bn.fort] + 40) g.fortify(me, bn);                        // only with a comfortable reserve: units come first
     }
+    if (lvl >= 1) while (g.man[me] >= (alarm ? 24 : 45) && g.ind[me] < (alarm ? 30 : 22) && g.exchange(me)) { /* surplus manpower -> industry */ }
     const cap = [12, 18, 22][lvl] + (alarm ? 6 : 0), reserve = alarm || g.count(me) < 8 ? 0 : [0, 6, 6][lvl];
     for (let guard = 0; guard < 6 && g.count(me) < cap; guard++) {
       const t = this.chooseType(reserve); if (!t) break;
@@ -3938,8 +4123,9 @@ const root = $('fl'), cv = $('flCanvas'), ctx = cv.getContext('2d'), mainEl = $(
 const panels = { start: $('flStart'), help: $('flHelp'), over: $('flOver'), warn: $('flWarn'), pass: $('flPass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 let g = null, bot = null, duo = false, diff = Math.min(2, Math.max(0, +store.get('fl.diff', 1) || 1)), pickDiff = diff, pickDuo = store.get('fl.duo', '0') === '1', pendingNew = null;
+let zoom = 1, camX = W / 2, camY = H / 2, fitTs = 16, cssW = 0, cssH = 0;
 let showEval = store.get('fl.eval', '0') === '1', evShown = 0, evCache = null, evAt = 0;
-const EV_NAMES = ['Army', 'Economy', 'Land', 'Cities', 'HQ pressure', 'Supply', 'Front depth', 'Research'];
+const EV_NAMES = ['Army', 'Economy', 'Land', 'Cities', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Tactics', 'Tempo', 'Forts & sieges', 'Air & paras'];
 function evalNow() { const n = performance.now(); if (!g) return null; if (!evCache || n - evAt > 160 || evCache.g !== g) { evCache = Object.assign({ g }, g.evaluate()); evAt = n; } return evCache; }
 let ts = 24, ox = 0, oy = 0, dpr = 1, hx = -1, hy = -1, mode = 0, buildType = null, spawn = null, sel = null, selReach = null, showSupply = false;
 let terrainCv = null, terrainK = -1, dirty = true, logShown = 0, overT = 0;
@@ -4018,6 +4204,7 @@ function playSfx(name, a, b, c, d) {
       case 'fortify': for (let i = 0; i < 3; i++) { noise(.06, .16, 3800, i * .13, 'highpass'); tone(820, 420, .07, 'triangle', .07, i * .13); } tone(220, 330, .25, 'triangle', .05, .42); break;
       case 'recruit': tone(330, 660, .16, 'triangle', .07); tone(660, 660, .1, 'triangle', .05, .15); break;
       case 'para': noise(.55, .16, 1100); tone(900, 240, .55, 'sine', .05); noise(.12, .12, 2200, .55); tone(150, 90, .15, 'triangle', .08, .58); break;
+      case 'trade': tone(880, 1320, .08, 'square', .03); tone(1320, 1760, .1, 'square', .03, .07); break;
       case 'heal': tone(520, 780, .22, 'sine', .06); tone(780, 1040, .26, 'sine', .05, .12); break;
       case 'depot': noise(.18, .15, 500); tone(180, 110, .2, 'triangle', .07); break;
       case 'research': [392, 494, 587, 784].forEach((f, i) => tone(f, f, .13, 'triangle', .06, i * .09)); break;
@@ -4043,12 +4230,12 @@ function beginNew(d, isDuo) {
   diff = d; duo = isDuo; store.set('fl.diff', String(d)); store.set('fl.duo', isDuo ? '1' : '0');
   g = new Game((Math.random() * 4294967295) >>> 0, d, isDuo); g.sfx = onSfx;
   if (!duo) g.incMul[B] = [0.8, 1.0, 1.15][d];
-  bot = duo ? null : new Bot(g, d, B); resetUi(); snapshot(); showPanel(null); refresh(true);
+  bot = duo ? null : new Bot(g, d, B); resetUi(); snapshot(); showPanel(null); refresh(true); resize(); defaultView();
 }
 function continueGame() {
   const sv = loadSave(); if (!sv) return;
   duo = !!sv.g.duo; diff = sv.g.diff; g = new Game(0, diff, duo, sv.g); g.rng.s = sv.g.rng >>> 0; g.sfx = onSfx;
-  bot = duo ? null : new Bot(g, diff, B); resetUi(); showPanel(null); refresh(true);
+  bot = duo ? null : new Bot(g, diff, B); resetUi(); showPanel(null); refresh(true); resize(); defaultView();
   if (duo) showPass();
 }
 function requestNew(d, isDuo) {                                                       // a new game erases the save, so ask first
@@ -4112,6 +4299,7 @@ function startPara() {
   if (why) { g.say(why); playSfx('deny'); return; }
   sel = null; selReach = null; mode = 4;
 }
+function tradeMan() { if (!humanTurn()) return; const s = me(); if (!g.exchange(s)) { g.say(g.exchReason(s)); playSfx('deny'); } }
 function healSel() { if (humanTurn() && sel && !sel.dead && g.heal(sel)) select(sel); else if (humanTurn() && sel) { const why = g.healReason(sel); if (why) { g.say(why); playSfx('deny'); } } }
 function depot() { if (humanTurn() && sel && g.buildDepot(sel)) select(sel); }
 function research(k) { if (humanTurn()) g.research(me(), k); }
@@ -4205,8 +4393,9 @@ function computeField() {
 const rgbJ = (r, g_, b) => 'rgb(' + r + ',' + g_ + ',' + b + ')';
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); return rgbJ(Math.min(255, Math.round((n >> 16) * f)), Math.min(255, Math.round(((n >> 8) & 255) * f)), Math.min(255, Math.round((n & 255) * f))); }
+const terrK = () => Math.max(8, Math.min(48, Math.round(ts * dpr / 4) * 4));
 function buildTerrain() {
-  const k = Math.max(8, Math.round(ts * dpr)); terrainK = k;
+  const k = terrK(); terrainK = k;
   terrainCv = document.createElement('canvas'); terrainCv.width = W * k; terrainCv.height = H * k; const t = terrainCv.getContext('2d'), u = k / 24;
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
     const h = ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 0xffff), v = h % 13 - 6, r = mulberry(h), tt = g.ter[x][y], px = x * k, py = y * k;
@@ -4353,7 +4542,7 @@ function drawContested() {                                                      
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   if (!g) return;
-  if (terrainK !== Math.max(8, Math.round(ts * dpr))) buildTerrain();
+  if (terrainK !== terrK()) buildTerrain();
   if (dirty) { computeField(); dirty = false; }
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(terrainCv, ox, oy, W * ts, H * ts);
@@ -4420,7 +4609,7 @@ function draw() {
   }
   if (showEval) {                                                                      // chess-style evaluation bar: blue share grows from the bottom
     const e = evalNow(), target = Math.max(-9, Math.min(9, e.raw)); evShown += (target - evShown) * 0.12;
-    const bx = ox + 8, by = oy + 46, bw = 16, bh = Math.max(60, H * ts - 62), pb = 1 / (1 + Math.exp(-evShown));
+    const bx = 8, by = 46, bw = 16, bh = Math.max(60, cssH - 62), pb = 1 / (1 + Math.exp(-evShown));
     ctx.save(); rr(ctx, bx, by, bw, bh, 8); ctx.clip();
     ctx.fillStyle = '#e04c42'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#4a8cf0'; ctx.fillRect(bx, by + bh * (1 - pb), bw, bh * pb);
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(bx, by + bh * (1 - pb) - 1, bw, 2); ctx.restore();
@@ -4432,8 +4621,8 @@ function draw() {
   const msg = g.winner >= 0 ? null : !duo && g.turn === B ? 'ENEMY (' + DIFF[diff].toUpperCase() + ') IS MOVING...' : mode === 1 ? 'Place ' + buildType.label + ' on a green tile (Esc cancels)' : mode === 2 ? 'AIRSTRIKE: choose an enemy unit (hits nearby enemies too)' : mode === 3 ? 'FORTIFY: choose a gold-ringed city (Esc cancels)' : mode === 4 ? 'PARADROP: choose a blue tile behind enemy lines (Esc cancels)' : null;
   if (msg) {
     ctx.font = 'bold 13px ' + SANS_; ctx.textAlign = 'left'; const sw = ctx.measureText(msg).width;
-    rr(ctx, ox + 10, oy + 8, sw + 22, 28, 14); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = !duo && g.turn === B ? '#ff9a9a' : '#ffe27a'; ctx.fillText(msg, ox + 21, oy + 27);
+    rr(ctx, 10, 8, sw + 22, 28, 14); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = !duo && g.turn === B ? '#ff9a9a' : '#ffe27a'; ctx.fillText(msg, 21, 27);
   }
 }
 
@@ -4442,7 +4631,24 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = mainEl.clientWidth, ch = mainEl.clientHeight;
   if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
-  ts = Math.max(8, Math.min(cw / W, ch / H)); ox = (cw - ts * W) / 2; oy = (ch - ts * H) / 2;
+  cssW = cw; cssH = ch; fitTs = Math.max(4, Math.min(cw / W, ch / H)); applyView();
+}
+const maxZoom = () => Math.max(1, 64 / fitTs);
+function applyView() {                                                              // zoom + pan: ts = tile size, (ox, oy) = screen position of the map's top-left corner
+  zoom = clamp(zoom, 1, maxZoom()); ts = fitTs * zoom;
+  const hw = cssW / 2 / ts, hh = cssH / 2 / ts;
+  camX = W <= 2 * hw ? W / 2 : clamp(camX, hw, W - hw); camY = H <= 2 * hh ? H / 2 : clamp(camY, hh, H - hh);
+  ox = cssW / 2 - camX * ts; oy = cssH / 2 - camY * ts;
+}
+function zoomAt(f, sx, sy) {                                                         // zoom by factor f keeping screen point (sx, sy) fixed
+  if (sx === undefined) { sx = cssW / 2; sy = cssH / 2; }
+  const wx = (sx - ox) / ts, wy = (sy - oy) / ts; zoom *= f; zoom = clamp(zoom, 1, maxZoom());
+  const nts = fitTs * zoom; camX = wx + (cssW / 2 - sx) / nts; camY = wy + (cssH / 2 - sy) / nts; applyView();
+}
+function focusOn(x, y, z) { if (z) zoom = z; camX = x + .5; camY = y + .5; applyView(); }
+function defaultView() {                                                            // on small screens start zoomed in on your own HQ
+  zoom = fitTs < 22 ? 26 / fitTs : 1; const s = me(), hq = g && g.nodes.find(n => n.t === NT.HQ && (n.vp ? P : B) === s);
+  if (hq) focusOn(hq.x, hq.y); else applyView();
 }
 if (window.ResizeObserver) new ResizeObserver(() => { if (active) resize(); }).observe(mainEl);
 window.addEventListener('resize', () => { if (active) resize(); });
@@ -4497,13 +4703,14 @@ function refresh() {
   const fortOk = g.nodes.some(n => !g.fortReason(s, n)), fort = $('flFort'), myCities = g.nodes.filter(n => n.t === NT.CITY && n.owner === s && n.fort < 2), fortMin = myCities.length ? Math.min(...myCities.map(n => FORT_COST[n.fort])) : FORT_COST[0];
   setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, FORT_COST[0] + ' / ' + FORT_COST[1], g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level I / II: enemies need 1 / 2 extra rounds to take it</div>');
   fort.disabled = !(pt && fortOk); fort.classList.toggle('on', mode === 3);
+  { const tb = $('flTrade'), tr = g.exchReason(s); setHTMLEl(tb, '<div class="r1"><span><small>T</small> <b>Trade manpower</b></span><span>' + chip(ICON_MAN, EXCH_MAN, g.man[s] < EXCH_MAN ? 'lack' : 'man') + ' &rarr; ' + chip(ICON_IND, '+' + EXCH_IND, 'ind') + '</span></div><div class="r2">' + (EXCH_MAX - g.exch[s]) + ' of ' + EXCH_MAX + ' trades left this turn</div>'); tb.disabled = !(pt && !tr); }
   { const hb = $('flHeal'), hs = sel && !sel.dead && sel.side === s ? sel : null, hr = hs ? g.healReason(hs) : 'Select a wounded unit', amt = hs && !hr ? Math.min(g.healAmount(hs), g.man[s] * 4) : 0, hc = Math.ceil(amt / 4);
     setHTMLEl(hb, '<div class="r1"><span><small>H</small> <b>Heal unit</b></span><span>' + chip(ICON_MAN, hs && !hr ? hc : '1 per 4 HP', hs && !hr && g.man[s] < hc ? 'lack' : 'man') + '</span></div><div class="r2">' + (hs && !hr ? '+' + amt + ' HP, the unit rests this turn' : hr) + '</div>'); hb.disabled = !(pt && hs && !hr); }
   { const pr = g.paraReason(s), pb = $('flPara'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b>Paratroopers</b></span><span>' + chip(ICON_IND, PARA_COST[0], g.ind[s] < PARA_COST[0] ? 'lack' : 'ind') + chip(ICON_MAN, PARA_COST[1], g.man[s] < PARA_COST[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < PARA_ROUND ? 'Unlocks in round ' + PARA_ROUND : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.paraCd[s] + ' turn' + (g.paraCd[s] > 1 ? 's' : '') : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
   { const eb = $('flEvalBox'); eb.style.display = showEval ? '' : 'none'; $('flEval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
     if (showEval && g) {
       const e = evalNow(), pct = Math.round(e.p * 100), en = k => duo ? (k === P ? 'Blue' : 'Red') : (k === P ? 'You' : 'Enemy'), who = e.raw >= 0 ? en(P) : en(B), adv = e.raw >= 9 || e.raw <= -9 ? 'decisive' : Math.abs(e.raw) < 0.25 ? 'even' : Math.abs(e.raw) < 0.8 ? 'slight edge' : Math.abs(e.raw) < 1.8 ? 'clear edge' : 'winning';
-      setHTML('flEvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : who + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + sideName(P) + ' ' + pct + '% / ' + sideName(B) + ' ' + (100 - pct) + '%</span></div><div class="evc">' + e.parts.map((v, i) => '<i class="' + (v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (v >= 0 ? sideName(P) : sideName(B)) + ' ahead">' + EV_NAMES[i] + ' ' + (v >= 0 ? '+' : '') + v.toFixed(1) + '</i>').join('') + '</div>');
+      setHTML('flEvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : who + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + sideName(P) + ' ' + pct + '% / ' + sideName(B) + ' ' + (100 - pct) + '%</span></div><div class="evc">' + e.parts.map((v, i) => [8, 10, 11].includes(i) ? '' : '<i class="' + (v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (v >= 0 ? sideName(P) : sideName(B)) + ' ahead">' + EV_NAMES[i] + ' ' + (v >= 0 ? '+' : '') + v.toFixed(1) + '</i>').join('') + '</div>');
     } }
   $('flSound').textContent = soundOn ? 'Sound: on' : 'Sound: off';
   setHTMLEl($('flDepot'), '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, DEPOT_COST, g.ind[s] < DEPOT_COST ? 'lack' : 'ind') + '</span></div><div class="r2">Select a unit, then build a supply point under it</div>');
@@ -4535,12 +4742,35 @@ function showOver() {
 function tileAt(e) { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - ox) / ts), y = Math.floor((e.clientY - r.top - oy) / ts); return inb(x, y) ? [x, y] : [-1, -1]; }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') [hx, hy] = tileAt(e); });
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hx = hy = -1; } });
+const fp = new Map(); let pinch = null, dragMoved = false;
 cv.addEventListener('pointerdown', e => {
   if (!active || !g || anyPanel()) return;
-  e.preventDefault(); [hx, hy] = tileAt(e);
+  e.preventDefault(); if (e.pointerType === 'mouse') [hx, hy] = tileAt(e);
   if (e.pointerType === 'mouse' && e.button === 2) { cancel(); return; }
-  click(hx, hy);
+  try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+  fp.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+  if (fp.size === 1) dragMoved = false;
+  if (fp.size === 2) { const [a, b] = [...fp.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; dragMoved = true; }
 });
+cv.addEventListener('pointermove', e => {
+  const p = fp.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (fp.size >= 2 && pinch) {
+    const [a, b] = [...fp.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, r = cv.getBoundingClientRect();
+    zoomAt(d / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.d = d;
+    camX -= dx / 2 / ts; camY -= dy / 2 / ts; applyView(); return;
+  }
+  if (!dragMoved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > (e.pointerType === 'mouse' ? 6 : 10)) dragMoved = true;
+  if (dragMoved) { camX -= dx / ts; camY -= dy / ts; applyView(); }
+});
+function fpEnd(e) {
+  const p = fp.get(e.pointerId); if (!p) return; fp.delete(e.pointerId);
+  if (fp.size < 2) pinch = null;
+  if (e.type === 'pointerup' && fp.size === 0 && !dragMoved && active && g && !anyPanel()) { [hx, hy] = tileAt(e); click(hx, hy); if (e.pointerType !== 'mouse') hx = hy = -1; }
+}
+cv.addEventListener('pointerup', fpEnd); cv.addEventListener('pointercancel', fpEnd);
+cv.addEventListener('wheel', e => { if (!active || !g || anyPanel()) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$('flZin').addEventListener('click', () => zoomAt(1.35)); $('flZout').addEventListener('click', () => zoomAt(1 / 1.35)); $('flZfit').addEventListener('click', () => { zoom = 1; applyView(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income.', 'Weighs objectives, terrain, danger and supply.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, researches, uses air support. +15% income.'];
@@ -4571,7 +4801,7 @@ for (const b of document.querySelectorAll('#flHelp .flTab')) b.addEventListener(
 });
 $('flNew').addEventListener('click', () => openStart(true));
 $('flSupply').addEventListener('click', () => { showSupply = !showSupply; });
-$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort); $('flPara').addEventListener('click', startPara); $('flHeal').addEventListener('click', healSel);
+$('flAir').addEventListener('click', startAir); $('flDepot').addEventListener('click', depot); $('flFort').addEventListener('click', startFort); $('flPara').addEventListener('click', startPara); $('flHeal').addEventListener('click', healSel); $('flTrade').addEventListener('click', tradeMan);
 $('flEval').addEventListener('click', () => { showEval = !showEval; store.set('fl.eval', showEval ? '1' : '0'); });
 $('flSound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('flEnd').addEventListener('click', endPlayerTurn); $('flCancel').addEventListener('click', cancel);
@@ -4591,6 +4821,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); endPlayerTurn(); }
   else if (e.code === 'KeyS') showSupply = !showSupply; else if (e.code === 'KeyA') startAir(); else if (e.code === 'KeyD') depot(); else if (e.code === 'KeyF') startFort(); else if (e.code === 'KeyP') startPara(); else if (e.code === 'KeyH') healSel();
   else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
+  else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25); else if (e.code === 'Digit0') { zoom = 1; applyView(); }
+  else if (e.code.startsWith('Arrow')) { e.preventDefault(); const st = 3; if (e.code === 'ArrowLeft') camX -= st; if (e.code === 'ArrowRight') camX += st; if (e.code === 'ArrowUp') camY -= st; if (e.code === 'ArrowDown') camY += st; applyView(); }
+  else if (e.code === 'KeyT') tradeMan();
   else if (e.code === 'KeyE') { showEval = !showEval; store.set('fl.eval', showEval ? '1' : '0'); }
   else if (/^Digit[1-4]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
 });
@@ -4624,7 +4857,7 @@ document.getElementById('cardFl').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETCRAFT  v1.1.2  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ *  COMETCRAFT  v1.1.3  -  the aliens hired you: gather dust, build comets, wreck the Earth
  * ===================================================================================== */
 const CR = (() => {
 'use strict';
