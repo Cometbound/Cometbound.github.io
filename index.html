@@ -314,6 +314,14 @@
   body.fl #wrap, body.fl #touch, body.fl #btnHome { display: none !important; }
   #flMain { position: relative; flex: 1; min-width: 0; min-height: 0; }
   #flCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #flEditUI { display: none; flex-direction: column; gap: 6px; }
+  body.fle #flEditUI { display: flex; } body.fle #flSide > *:not(.flHead):not(#flEditUI) { display: none !important; } body.fle #flHud { display: none !important; }
+  .ceHint { margin: 0; font-size: 11.5px; color: #9db4e8; } .ceGrid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ceT, .ceO { font: 700 12px -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); border-radius: 10px; padding: 6px 9px; cursor: pointer; touch-action: manipulation; }
+  .ceT.on, .ceO.on { background: #1f6fe0; border-color: #7cc4ff; } .ceT.blue { border-color: #4084ec; } .ceT.red { border-color: #e04c42; } .ceT.red.on { background: #b3262c; border-color: #ff9a9a; }
+  .ceFields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ceFields label { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #8fa5d8; margin: 0; }
+  .ceFields input, .ceFields select { font: 700 14px -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); border-radius: 8px; padding: 5px 7px; width: 100%; box-sizing: border-box; }
+  .ceFields select option { color: #000; } #ceMsg { min-height: 1.2em; font-size: 12px; color: #ff9a9a; }
   #flZoom { position: absolute; z-index: 2; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
   #flZoom button { width: 40px; height: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: rgba(8,14,36,.86); color: #fff; font: 800 20px -apple-system, system-ui, sans-serif; line-height: 1; cursor: pointer; touch-action: manipulation; padding: 0; }
   #flZoom button:active { background: rgba(31,111,224,.8); }
@@ -437,7 +445,7 @@
     </button>
   </div>
 </div>
-v1.1.5</div>
+v1.1.6</div>
 <div id="cr">
   <div id="crTop"><button id="crExitBtn" class="crBtn" type="button">SAVE &amp; EXIT</button><button id="crPauseBtn" class="crBtn" type="button">&#10074;&#10074; PAUSE</button></div>
   <div id="crStage">
@@ -458,7 +466,7 @@ v1.1.5</div>
     <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
     <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
     <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
   <div id="crWarn" class="ccPanel">
     <h2>Erase saved contract?</h2>
@@ -477,7 +485,7 @@ v1.1.5</div>
   </div>
 </div>
 <div id="rotHint"><svg viewBox="0 0 64 64" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M50 52a22 22 0 0 1-30 6" stroke="#ffe27a"/><path d="M20 58l1-7 6 3" stroke="#ffe27a"/></svg><b>Rotate your phone</b><span>This game is made for landscape. Turn your phone sideways to play full screen.</span><button id="rotBack" class="ccBtn" type="button">Back to menu</button></div>
-<div id="ver">v1.1.5</div>
+<div id="ver">v1.1.6</div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -487,7 +495,7 @@ v1.1.5</div>
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -502,7 +510,7 @@ v1.1.5</div>
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
 </div>
 <div id="si">
@@ -524,7 +532,7 @@ v1.1.5</div>
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -539,7 +547,7 @@ v1.1.5</div>
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
 </div>
 <div id="geo">
@@ -562,7 +570,7 @@ v1.1.5</div>
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.1.5 &middot; needs an internet connection</div>
+    <div class="ccver">v1.1.6 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -570,13 +578,33 @@ v1.1.5</div>
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
 </div>
 <div id="fl">
   <div id="flMain"><canvas id="flCanvas"></canvas><div id="flHud"></div><div id="flZoom"><button id="flZin" type="button" title="Zoom in (+)">+</button><button id="flZout" type="button" title="Zoom out (-)">&minus;</button><button id="flZfit" type="button" title="Show the whole map (0)">&#10530;</button></div></div>
   <aside id="flSide">
     <div class="flHead"><button id="flMenu" class="flBtn sm" type="button">SAVE &amp; EXIT</button><h3>Frontline</h3><button id="flHelpBtn" class="flBtn sm" type="button">? HELP</button></div>
+    <div id="flEditUI">
+      <div class="flH">Custom start</div>
+      <p class="ceHint">Pick a tool, then tap or drag on the map. Use <b>Pan</b> (or two fingers / the wheel) to move around.</p>
+      <div class="ceGrid"><button class="ceT on" data-tool="pan" type="button">&#9995; Pan</button><button class="ceT" data-tool="erase" type="button">&#10005; Erase</button></div>
+      <div class="flH">Units</div><div id="ceUnits" class="ceGrid"></div>
+      <div class="flH">Structures</div>
+      <div class="ceGrid" id="ceOwner"><button class="ceO" data-o="-1" type="button">Neutral</button><button class="ceO on" data-o="0" type="button">Blue</button><button class="ceO" data-o="1" type="button">Red</button></div>
+      <div class="ceGrid"><button class="ceT" data-tool="n:CITY" type="button">City</button><button class="ceT" data-tool="n:FACTORY" type="button">Factory</button><button class="ceT" data-tool="n:DEPOT" type="button">Depot</button><button class="ceT" data-tool="hq:0" type="button">Move blue HQ</button><button class="ceT" data-tool="hq:1" type="button">Move red HQ</button></div>
+      <div class="flH">Terrain</div>
+      <div class="ceGrid"><button class="ceT" data-tool="t:PLAIN" type="button">Plains</button><button class="ceT" data-tool="t:FOREST" type="button">Forest</button><button class="ceT" data-tool="t:HILL" type="button">Hills</button><button class="ceT" data-tool="t:MOUNTAIN" type="button">Mountain</button><button class="ceT" data-tool="t:WATER" type="button">Water</button></div>
+      <div class="flH">Starting resources</div>
+      <div class="ceFields"><label>Blue industry<input id="ceIndB" type="number" min="0" max="999" value="60"></label><label>Blue manpower<input id="ceManB" type="number" min="0" max="999" value="40"></label><label>Red industry<input id="ceIndR" type="number" min="0" max="999" value="60"></label><label>Red manpower<input id="ceManR" type="number" min="0" max="999" value="40"></label>
+        <label>Start round<input id="ceRound" type="number" min="1" max="40" value="1"></label><label>Weather<select id="ceWx"><option value="CLEAR">Clear</option><option value="RAIN">Rain</option><option value="SNOW">Snow</option></select></label></div>
+      <div class="flH">Play against</div>
+      <div class="ceFields"><label>Opponent<select id="ceOpp"><option value="0">Easy bot</option><option value="1">Medium bot</option><option value="2">Hard bot</option><option value="3">Impossible bot</option><option value="d">1v1 (same device)</option></select></label></div>
+      <div id="ceMsg"></div>
+      <div class="ceGrid"><button id="ceNew" class="flBtn sm" type="button">New random map</button><button id="ceClear" class="flBtn sm" type="button">Remove all units</button><button id="ceSave" class="flBtn sm" type="button">Save layout</button></div>
+      <button id="cePlay" class="ccBtn primary flEnd" type="button">Play this start</button>
+      <button id="ceBack" class="ccBtn flEnd" type="button">Back</button>
+    </div>
     <div id="flTurn"></div>
     <div id="flWx"></div>
     <div id="flRes"></div>
@@ -602,8 +630,8 @@ v1.1.5</div>
     <p id="flDiffDesc"></p>
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
-    <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flCustom" class="ccBtn" type="button">Custom start</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
+    <div class="ccver">v1.1.6</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -713,7 +741,7 @@ v1.1.5</div>
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.1.5</div>
+    <div class="ccver">v1.1.6</div>
   </div>
 </div>
 <div id="wrap"><canvas id="game" tabindex="0"></canvas></div>
@@ -726,7 +754,7 @@ v1.1.5</div>
 
 <script>
 /* =====================================================================
- *  COMETBOUND GAMES v1.1.5  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.1.6  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -3044,7 +3072,7 @@ document.getElementById('cardInvaders').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETGUESSR  v1.1.5  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.1.6  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -3320,7 +3348,7 @@ document.getElementById('cardGeo').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  FRONTLINE  v1.1.5  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.1.6  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -4482,7 +4510,7 @@ function showPass() {
 function cancel() { mode = 0; sel = null; selReach = null; }
 function select(u) { sel = u; selReach = u ? g.reach(u) : null; mode = 0; }
 function click(x, y) {
-  if (!inb(x, y) || !humanTurn()) return;
+  if (editing || !inb(x, y) || !humanTurn()) return;
   const s = me(), u = g.grid[x][y];
   if (mode === 2) { if (g.airStrike(s, x, y)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
   if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
@@ -4535,6 +4563,7 @@ function healSel() { if (humanTurn() && sel && !sel.dead && g.heal(sel)) select(
 function depot() { if (humanTurn() && sel && g.buildDepot(sel)) select(sel); }
 function research(k) { if (humanTurn()) g.research(me(), k); }
 function endPlayerTurn() {
+  if (editing) return;
   if (!humanTurn()) return;
   cancel(); playSfx('endturn'); g.endTurn(); botStarted = false; botQ = null; botWait = 20;
   if (duo && g.winner < 0) { snapshot(); playSfx('pass'); showPass(); } else if (!duo && g.winner < 0) playSfx('enemyturn');
@@ -4840,7 +4869,7 @@ function draw() {
     else if (f.kind === 3) { const r = ts * (0.4 + 2.4 * k); ctx.globalAlpha = .6 * (1 - k); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
     else { const r = ts * (0.3 + 1.6 * k); ctx.globalAlpha = .78 * (1 - k); ctx.strokeStyle = f.c; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(ox + f.x * ts, oy + f.y * ts, r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
   }
-  if (showEval) {                                                                      // chess-style evaluation bar: blue share grows from the bottom
+  if (showEval && !editing) {                                                          // chess-style evaluation bar: blue share grows from the bottom
     const e = evalNow(), target = Math.max(-9, Math.min(9, e.raw)); evShown += (target - evShown) * 0.12;
     const bx = 8, by = 46, bw = 16, bh = Math.max(60, cssH - 62), pb = 1 / (1 + Math.exp(-evShown));
     ctx.save(); rr(ctx, bx, by, bw, bh, 8); ctx.clip();
@@ -4983,6 +5012,93 @@ function showOver() {
   showPanel('over');
 }
 
+// ---- custom start editor: build a position (terrain, structures, units, resources), then play it
+let editing = false, eg = null, edTool = 'pan', edOwner = 0, edPrev = null, edPainting = false, edLast = -1;
+const ED_KEY = 'fl.custom';
+function edMsg(t) { $('ceMsg').textContent = t || ''; }
+function edBuildUnitButtons() {
+  const box = $('ceUnits'); if (box.childElementCount) return;
+  for (const side of [0, 1]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.textContent = (side ? 'Red ' : 'Blue ') + t.label; box.appendChild(b); }
+}
+function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false); b.fxOn = false; b.sfx = null; return b; }
+function edLoadDraft() {
+  try {
+    const d = JSON.parse(store.get(ED_KEY, 'null')); if (!d || !d.sv) return null;
+    const b = new Game(0, 1, false, d.sv); b.fxOn = false; b.sfx = null; b.logs = [];
+    $('ceIndB').value = d.res[0]; $('ceManB').value = d.res[1]; $('ceIndR').value = d.res[2]; $('ceManR').value = d.res[3]; $('ceRound').value = d.round; $('ceWx').value = d.wx; if (d.opp !== undefined) $('ceOpp').value = d.opp;
+    return b;
+  } catch (e) { return null; }
+}
+function edDraft() {
+  return { sv: eg.serialize(), res: [+$('ceIndB').value || 0, +$('ceManB').value || 0, +$('ceIndR').value || 0, +$('ceManR').value || 0], round: +$('ceRound').value || 1, wx: $('ceWx').value, opp: $('ceOpp').value };
+}
+function edSaveDraft() { try { store.set(ED_KEY, JSON.stringify(edDraft())); } catch (e) { /* ignore */ } }
+function edOpen() {
+  edBuildUnitButtons(); edPrev = { g, bot }; editing = true; document.body.classList.add('fle');
+  $('ceOpp').value = pickDuo ? 'd' : String(pickDiff);
+  eg = edLoadDraft() || edFresh(); if (!store.get(ED_KEY, null)) { $('ceIndB').value = $('ceIndR').value = 60; $('ceManB').value = $('ceManR').value = 40; $('ceRound').value = 1; $('ceWx').value = 'CLEAR'; }
+  g = eg; bot = null; sel = null; selReach = null; mode = 0; edSetTool('pan'); edMsg(''); showPanel(null); zoom = 1; terrainK = -1; dirty = true; resize(); applyView();
+}
+function edLeave() {                                                                   // back to whatever game (or none) was open before
+  if (!editing) return; edSaveDraft(); editing = false; edPainting = false; document.body.classList.remove('fle');
+  g = edPrev ? edPrev.g : null; bot = edPrev ? edPrev.bot : null; edPrev = null; eg = null; sel = null; selReach = null; mode = 0; terrainK = -1; dirty = true;
+}
+function edBack() { edLeave(); openStart(!!(g && g.winner < 0)); }
+function edSetTool(t) { edTool = t; for (const b of document.querySelectorAll('#flEditUI .ceT')) b.classList.toggle('on', b.dataset.tool === t); }
+function edDelUnit(u) { const i = eg.units.indexOf(u); if (i >= 0) eg.units.splice(i, 1); eg.grid[u.x][u.y] = null; }
+function edApply(x, y) {
+  if (!inb(x, y) || !eg) return;
+  const key = x * 100 + y; if (key === edLast && edPainting) return; edLast = key;
+  const [k, a, b] = edTool.split(':'), u = eg.grid[x][y], n = eg.nodeAt(x, y); edMsg('');
+  if (k === 'erase') { if (u) edDelUnit(u); else if (n && n.t !== NT.HQ) eg.nodes.splice(eg.nodes.indexOf(n), 1); else if (n) edMsg('Headquarters cannot be erased. Use "Move HQ" instead.'); }
+  else if (k === 'u') {
+    if (!eg.ter[x][y].passable) { edMsg('Units cannot stand on ' + eg.ter[x][y].label.toLowerCase() + '.'); return; }
+    if (u) edDelUnit(u);
+    const t = UTYPES[+a], nu = new Unit(t, +b, x, y); nu.hp = nu.vhp = 100; nu.vis = 1; nu.mp = t.mp; eg.addUnit(nu, 1);
+  } else if (k === 'n') {
+    if (!eg.ter[x][y].passable) { edMsg('Structures need passable ground.'); return; }
+    if (n && n.t === NT.HQ) { edMsg('A headquarters is already here.'); return; }
+    if (n) eg.nodes.splice(eg.nodes.indexOf(n), 1);
+    eg.nodes.push(new Node(NT[a], x, y, edOwner));
+  } else if (k === 'hq') {
+    if (!eg.ter[x][y].passable) { edMsg('The HQ needs passable ground.'); return; }
+    const hq = eg.nodes.find(q => q.t === NT.HQ && (q.vp ? P : B) === +a); if (!hq) return;
+    if (n && n !== hq) { if (n.t === NT.HQ) { edMsg('The other HQ is there.'); return; } eg.nodes.splice(eg.nodes.indexOf(n), 1); }
+    hq.x = x; hq.y = y;
+  } else if (k === 't') {
+    const tt = TERR[a];
+    if (!tt.passable && (u || n)) { edMsg('Remove the ' + (u ? 'unit' : 'structure') + ' first.'); return; }
+    eg.ter[x][y] = tt; terrainK = -1;
+  }
+  eg.recompute(); dirty = true;
+}
+function edClearUnits() { for (const u of eg.units.slice()) edDelUnit(u); eg.recompute(); dirty = true; edMsg('All units removed. Add some with the unit buttons.'); }
+function edPlay() {
+  const hqs = eg.nodes.filter(q => q.t === NT.HQ);
+  if (hqs.length < 2) { edMsg('Both headquarters are needed.'); return; }
+  if (!eg.units.some(u => u.side === P) || !eg.units.some(u => u.side === B)) { edMsg('Each side needs at least one unit.'); return; }
+  edSaveDraft();
+  const d = edDraft(), sv = eg.serialize(), opp = $('ceOpp').value, isDuo = opp === 'd', lv = isDuo ? diff : +opp;
+  sv.ind = [Math.max(0, d.res[0]), Math.max(0, d.res[2])]; sv.man = [Math.max(0, d.res[1]), Math.max(0, d.res[3])]; sv.round = clamp(d.round, 1, 40); sv.wx = d.wx;
+  sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = [0, 0]; sv.paraCd = [0, 0]; sv.exch = [0, 0]; sv.logs = [];
+  for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; }
+  pickDiff = lv; pickDuo = isDuo; editing = false; edPainting = false; document.body.classList.remove('fle'); edPrev = null; eg = null;
+  diff = lv; duo = isDuo; store.set('fl.diff', String(lv)); store.set('fl.duo', isDuo ? '1' : '0');
+  g = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv); g.sfx = onSfx;
+  g.logs = []; g.say('--- Custom start: round ' + g.round + '. Good luck! ---');
+  for (const u of g.units) { u.mp = Math.max(1, u.t.mp - g.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
+  if (!duo) g.incMul[B] = [0.8, 1.0, 1.15, 1.15][lv];
+  bot = duo ? null : makeBot(g, lv, B); resetUi(); snapshot(); showPanel(null); refresh(true); resize(); defaultView();
+}
+$('flCustom').addEventListener('click', edOpen);
+for (const b of document.querySelectorAll('#flEditUI .ceT')) b.addEventListener('click', () => edSetTool(b.dataset.tool));
+$('ceUnits').addEventListener('click', e => { const b = e.target.closest('.ceT'); if (b) edSetTool(b.dataset.tool); });
+for (const b of document.querySelectorAll('#ceOwner .ceO')) b.addEventListener('click', () => { edOwner = +b.dataset.o; for (const c of document.querySelectorAll('#ceOwner .ceO')) c.classList.toggle('on', c === b); });
+$('ceNew').addEventListener('click', () => { eg = edFresh(); g = eg; terrainK = -1; dirty = true; edMsg('New random map.'); });
+$('ceClear').addEventListener('click', edClearUnits);
+$('ceSave').addEventListener('click', () => { edSaveDraft(); edMsg('Layout saved. It will be here next time you open Custom start.'); });
+$('cePlay').addEventListener('click', edPlay); $('ceBack').addEventListener('click', edBack);
+
 // ---- input
 function tileAt(e) { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - ox) / ts), y = Math.floor((e.clientY - r.top - oy) / ts); return inb(x, y) ? [x, y] : [-1, -1]; }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') [hx, hy] = tileAt(e); });
@@ -4994,12 +5110,13 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button === 2) { cancel(); return; }
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
   fp.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
-  if (fp.size === 1) dragMoved = false;
-  if (fp.size === 2) { const [a, b] = [...fp.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; dragMoved = true; }
+  if (fp.size === 1) { dragMoved = false; if (editing && edTool !== 'pan') { edPainting = true; edLast = -1; const t = tileAt(e); edApply(t[0], t[1]); } }
+  if (fp.size === 2) { const [a, b] = [...fp.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; dragMoved = true; edPainting = false; }
 });
 cv.addEventListener('pointermove', e => {
   const p = fp.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (editing && edPainting && fp.size === 1) { dragMoved = true; const t = tileAt(e); edApply(t[0], t[1]); return; }
   if (fp.size >= 2 && pinch) {
     const [a, b] = [...fp.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, r = cv.getBoundingClientRect();
     zoomAt(d / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.d = d;
@@ -5011,7 +5128,8 @@ cv.addEventListener('pointermove', e => {
 function fpEnd(e) {
   const p = fp.get(e.pointerId); if (!p) return; fp.delete(e.pointerId);
   if (fp.size < 2) pinch = null;
-  if (e.type === 'pointerup' && fp.size === 0 && !dragMoved && active && g && !anyPanel()) { [hx, hy] = tileAt(e); click(hx, hy); if (e.pointerType !== 'mouse') hx = hy = -1; }
+  if (fp.size === 0) edPainting = false;
+  if (e.type === 'pointerup' && fp.size === 0 && !dragMoved && !editing && active && g && !anyPanel()) { [hx, hy] = tileAt(e); click(hx, hy); if (e.pointerType !== 'mouse') hx = hy = -1; }
 }
 cv.addEventListener('pointerup', fpEnd); cv.addEventListener('pointercancel', fpEnd);
 cv.addEventListener('wheel', e => { if (!active || !g || anyPanel()) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -5036,7 +5154,7 @@ $('flWarnNo').addEventListener('click', () => openStart(!!g));
 $('flPassGo').addEventListener('click', () => showPanel(null));
 $('flStartCancel').addEventListener('click', () => showPanel(g && g.winner >= 0 ? 'over' : null));
 $('flStartMenu').addEventListener('click', () => exit());
-$('flMenu').addEventListener('click', () => exit());
+$('flMenu').addEventListener('click', () => { edLeave(); exit(); });
 $('flHelpBtn').addEventListener('click', () => { resumeAfterHelp = anyPanel() ? null : 'game'; showPanel('help'); });
 $('flHelpClose').addEventListener('click', () => showPanel(g && g.winner >= 0 && overT < 0 ? 'over' : (duo && g && g.winner < 0 && resumeAfterHelp === 'pass' ? 'pass' : null)));
 for (const b of document.querySelectorAll('#flHelp .flTab')) b.addEventListener('click', () => {
@@ -5053,7 +5171,12 @@ $('flEnd').addEventListener('click', endPlayerTurn); $('flCancel').addEventListe
 $('flOverNew').addEventListener('click', () => openStart(true)); $('flOverView').addEventListener('click', () => showPanel(null)); $('flOverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
   if (!active) return;
-  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (editing) {
+    if (e.code === 'Escape') edBack(); else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25);
+    else if (e.code.startsWith('Arrow')) { e.preventDefault(); if (e.code === 'ArrowLeft') camX -= 3; if (e.code === 'ArrowRight') camX += 3; if (e.code === 'ArrowUp') camY -= 3; if (e.code === 'ArrowDown') camY += 3; applyView(); }
+    return;
+  }
   if (e.code === 'Escape') {
     if (panels.help.classList.contains('show')) $('flHelpClose').click();
     else if (panels.warn.classList.contains('show')) $('flWarnNo').click();
@@ -5102,7 +5225,7 @@ document.getElementById('cardFl').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  COMETCRAFT  v1.1.5  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ *  COMETCRAFT  v1.1.6  -  the aliens hired you: gather dust, build comets, wreck the Earth
  * ===================================================================================== */
 const CR = (() => {
 'use strict';
