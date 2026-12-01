@@ -3168,7 +3168,7 @@ const GEO = (() => {
     ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'],
   ];
 
-  const root = $('geo'), frameEl = $('geoFrame'), wrap = $('geoMapWrap'), guessBtn = $('geoGuess');
+  let frameEl = $('geoFrame'); const root = $('geo'), wrap = $('geoMapWrap'), guessBtn = $('geoGuess');
   let active = false, state = 'title';                 // title | guess | result | over
   let map = null, layer = null, loadP = null, rounds = [], ri = 0, total = 0, guess = null, used = new Set(), curURL = '';
 
@@ -3248,12 +3248,24 @@ const GEO = (() => {
   function bestText() { const b = +store.get('geo.best', 0) || 0; return b ? 'Best: ' + fmt(b) + ' / ' + fmt(ROUNDS * MAX_PTS) : 'No record yet'; }
 
   // ------------------------------------------------------------------ game flow
-  function loadView() { const r = rounds[ri]; curURL = svURL(r.loc, r.heading); frameEl.src = curURL; }
+  // Each round gets a brand-new iframe (re-using one sometimes kept showing the old panorama), and the timer only starts once the new view has loaded.
+  let loadTok = 0;
+  function loadView() {
+    const r = rounds[ri]; curURL = svURL(r.loc, r.heading); const tok = ++loadTok;
+    stopTimer(); timerEnd = Date.now() + ROUND_SECS * 1000; hud();
+    const old = frameEl, nf = document.createElement('iframe');
+    nf.id = 'geoFrame'; nf.title = 'Street View'; nf.setAttribute('allow', old.getAttribute('allow') || ''); nf.setAttribute('referrerpolicy', old.getAttribute('referrerpolicy') || 'no-referrer-when-downgrade'); nf.src = 'about:blank';
+    old.parentNode.insertBefore(nf, old); old.remove(); frameEl = nf;
+    let started = false;
+    const go = () => { if (started || tok !== loadTok) return; started = true; if (state === 'guess') startTimer(); };
+    setTimeout(() => { if (tok !== loadTok) return; nf.addEventListener('load', go, { once: true }); nf.src = curURL; }, 40);
+    setTimeout(go, 6000);                                                              // never leave a round without a timer if the load event is missed
+  }
   function startRound() {
     skipsLeft = MAX_SKIPS; skipLabel();                 // 2 skips for every round
     state = 'guess'; guess = null; root.classList.remove('result'); root.classList.add('playing'); wrap.classList.remove('open');
     layer.clearLayers(); guessBtn.disabled = true; guessBtn.textContent = 'Place your pin on the map';
-    hud(); loadView(); startTimer();
+    hud(); loadView();
     requestAnimationFrame(() => { map.invalidateSize({ animate: false }); map.setView([20, 0], 1, { animate: false }); });
   }
   function start() {
@@ -3269,7 +3281,7 @@ const GEO = (() => {
     skipsLeft--; skipLabel();
     rounds[ri] = pickLoc(); guess = null; layer.clearLayers(); wrap.classList.remove('open');
     guessBtn.disabled = true; guessBtn.textContent = 'Place your pin on the map';
-    map.setView([20, 0], 1, { animate: false }); loadView(); startTimer(); hud();      // a fresh location gets a fresh 45 seconds
+    map.setView([20, 0], 1, { animate: false }); loadView();      // a fresh location gets a fresh 45 seconds, starting when it has loaded
   }
   function makeGuess() {
     if (state !== 'guess') return;
@@ -3303,7 +3315,7 @@ const GEO = (() => {
     if (state !== 'result') return;
     stopTimer();
     if (ri + 1 < ROUNDS) { ri++; startRound(); return; }
-    stopTimer(); state = 'over'; root.classList.remove('result', 'playing'); frameEl.src = 'about:blank';
+    stopTimer(); loadTok++; state = 'over'; root.classList.remove('result', 'playing'); frameEl.src = 'about:blank';
     const prev = +store.get('geo.best', 0) || 0, nb = total > prev; if (nb) store.set('geo.best', String(total));
     $('geoOverScore').textContent = fmt(total) + ' / ' + fmt(ROUNDS * MAX_PTS);
     const ul = $('geoList'); ul.innerHTML = '';
@@ -3318,7 +3330,7 @@ const GEO = (() => {
     loadLeaflet().catch(() => { /* reported when Play is pressed */ });
   }
   function exit() {
-    stopTimer(); active = false; state = 'title'; root.classList.remove('playing', 'result'); showPanel(null); frameEl.src = 'about:blank';
+    stopTimer(); loadTok++; active = false; state = 'title'; root.classList.remove('playing', 'result'); showPanel(null); frameEl.src = 'about:blank';
     document.body.classList.remove('geo'); document.body.classList.add('home');
     try { $('cardGeo').focus(); } catch (e) { /* ignore */ }
   }
