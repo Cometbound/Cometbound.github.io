@@ -286,28 +286,27 @@
   #qz { display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column; color: #fff; background: #04061a; overflow: hidden; }
   body.qz #qz { display: flex; } body.qz #wrap, body.qz #touch, body.qz #btnHome, body.qz #rc { display: none !important; }
   #qzTop { display: none; justify-content: space-between; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left)); font: 700 13px -apple-system, system-ui, sans-serif; color: #cdd8f5; z-index: 2; }
-  #qz.playing #qzTop { display: flex; } #qzHull { font-size: 22px; letter-spacing: 3px; color: rgba(255,255,255,.18); } #qzHull .on { color: #ff5c7a; text-shadow: 0 0 8px rgba(255,92,122,.6); }
+  #qz.playing #qzTop { display: flex; }
+  #qzPips { display: flex; gap: 7px; } .qzPip { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); box-sizing: border-box; transition: background .3s, box-shadow .3s; } .qzPip.cur { border-color: #fff; box-shadow: 0 0 10px rgba(180,200,255,.8); } .qzPip.done { border-color: transparent; }
   #qzBody { display: none; flex: 1; min-height: 0; flex-direction: row; } #qz.playing #qzBody { display: flex; }
   #qzSceneWrap { position: relative; flex: 1 1 auto; min-width: 0; } #qzCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #qzAltBox { position: absolute; left: 14px; top: 8px; display: flex; flex-direction: column; text-shadow: 0 2px 8px #000; } #qzAltBox small { font: 800 10px -apple-system, system-ui, sans-serif; letter-spacing: .2em; color: #8fa5d8; } #qzAltBox b { font: 900 clamp(24px, 4.4vmin, 40px) -apple-system, system-ui, sans-serif; } #qzAltBox em { font-style: normal; font: 800 11px -apple-system, system-ui, sans-serif; color: #ffd24a; letter-spacing: .1em; }
+  #qzAltBox { position: absolute; left: 14px; top: 8px; display: flex; flex-direction: column; text-shadow: 0 2px 8px #000; } #qzAltBox small { font: 800 10px -apple-system, system-ui, sans-serif; letter-spacing: .2em; color: #8fa5d8; } #qzAltBox b { font: 900 clamp(24px, 4.4vmin, 40px) -apple-system, system-ui, sans-serif; } #qzAltBox em { font-style: normal; font: 800 11px -apple-system, system-ui, sans-serif; color: #8fa5d8; letter-spacing: .08em; }
   #qzPanel { flex: 0 0 min(46%, 520px); display: flex; flex-direction: column; gap: 10px; padding: 14px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px; background: linear-gradient(90deg, rgba(4,6,26,.15), rgba(8,10,40,.92) 22%); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; justify-content: center; }
   .qzHead { display: flex; justify-content: space-between; align-items: center; font: 800 12px -apple-system, system-ui, sans-serif; letter-spacing: .14em; color: #b9a6ff; } #qzTimeWrap { color: #8fe0ff; font-size: 14px; } #qzTimeWrap b { font-size: 22px; color: #fff; }
   #qzBarWrap { height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; } #qzBar { height: 100%; width: 100%; background: linear-gradient(90deg, #6fe0ff, #9b7bff); border-radius: 99px; } #qzBar.urgent { background: linear-gradient(90deg, #ff7a5c, #ff4d6d); }
   #qzQ { margin: 6px 0 4px; font: 800 clamp(20px, 3.4vmin, 32px) -apple-system, system-ui, sans-serif; line-height: 1.22; }
-  #qzAns { display: grid; grid-template-columns: 1fr; gap: 9px; }
-  .qzA { display: flex; align-items: center; gap: 10px; text-align: left; font: 700 clamp(14px, 2.3vmin, 18px) -apple-system, system-ui, sans-serif; color: #fff; padding: 11px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); cursor: pointer; touch-action: manipulation; min-height: 50px; }
-  .qzA i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; background: rgba(155,123,255,.4); }
-  .qzA:hover:not(:disabled) { background: rgba(155,123,255,.25); border-color: #b9a6ff; } .qzA.right { background: rgba(60,200,120,.35); border-color: #5be39a; } .qzA.wrong { background: rgba(230,70,80,.35); border-color: #ff8a8a; } .qzA:disabled { cursor: default; }
   .qzTypeBox { display: flex; gap: 8px; } #qzIn { flex: 1; min-width: 0; font: 700 clamp(16px, 2.6vmin, 22px) -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.09); border: 2px solid rgba(255,255,255,.3); border-radius: 12px; padding: 12px 14px; outline: none; user-select: text; -webkit-user-select: text; } #qzIn:focus { border-color: #9b7bff; }
   #qzTypeRow { display: none; flex-direction: column; gap: 6px; } #qzHint { min-height: 1.3em; font-size: 12.5px; color: #9db4e8; }
-  #qzResult { display: none; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); } #qzResult.show { display: flex; } #qzResult.good { border-color: #5be39a; } #qzResult.bad { border-color: #ff8a8a; }
-  #qzVerdict { font: 900 20px -apple-system, system-ui, sans-serif; letter-spacing: .08em; } #qzGain { font: 900 clamp(24px, 4vmin, 34px) -apple-system, system-ui, sans-serif; color: #ffd24a; } #qzExplain { font-size: 14px; color: #cdd8f5; line-height: 1.4; } #qzExplain b { color: #fff; }
+  #qzResult { display: none; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); } #qzResult.show { display: flex; } #qzResult.good { border-color: rgba(120,170,255,.6); } #qzResult.bad { border-color: #ff8a8a; }
+  #qzVerdict { font: 900 18px -apple-system, system-ui, sans-serif; letter-spacing: .1em; } #qzGain { font: 900 clamp(24px, 4vmin, 34px) -apple-system, system-ui, sans-serif; color: #ffd24a; } #qzGain small { font-size: 13px; color: #cdd8f5; font-weight: 700; margin-left: 6px; } #qzSay { font-size: 14px; color: #cdd8f5; } #qzSay b { color: #fff; }
+  #qzExplain { font-size: 12.5px; color: #9db4e8; line-height: 1.4; } #qzExplain b { color: #fff; }
+  #qzChart { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; } .qzRow { position: relative; display: flex; justify-content: space-between; gap: 8px; font: 700 12.5px -apple-system, system-ui, sans-serif; padding: 4px 8px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.05); } .qzRow i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(120,140,255,.28); } .qzRow span { position: relative; } .qzRow.me { outline: 2px solid #ffd24a; } .qzRow.me i { background: rgba(255,210,74,.35); }
   .qzSeg { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .qzMode { font: 700 14px -apple-system, system-ui, sans-serif; color: #cdd8f5; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.28); border-radius: 99px; padding: 9px 18px; cursor: pointer; touch-action: manipulation; } .qzMode.on { background: #7a5cf0; color: #fff; border-color: #d3c6ff; }
-  .qzChecks { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: 13px; color: #cdd8f5; } .qzChecks label { display: flex; gap: 6px; align-items: center; cursor: pointer; margin: 0; letter-spacing: 0; text-transform: none; font-size: 13px; color: #cdd8f5; }
+  .qzPacks .qzMode { font-size: 12.5px; padding: 6px 12px; } .qzGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 150px; overflow-y: auto; width: 100%; box-sizing: border-box; padding: 2px; } .qzGrid .qzMode { font-size: 12px; padding: 6px 4px; border-radius: 10px; line-height: 1.25; } .qzGrid .qzMode small { display: block; font-size: 10.5px; opacity: .8; }
   #qzOverKm { font: 900 clamp(36px, 9vmin, 72px) -apple-system, system-ui, sans-serif; color: #ffd24a; }
+  #qzRounds { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 440px; max-height: 38vh; overflow-y: auto; margin: 6px auto; text-align: left; } .qzRd { display: flex; align-items: center; gap: 8px; font: 600 12.5px -apple-system, system-ui, sans-serif; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.06); } .qzRd u { flex: none; width: 10px; height: 10px; border-radius: 50%; } .qzRd span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cdd8f5; } .qzRd b { flex: none; } .qzRd em { flex: none; font-style: normal; color: #ffd24a; min-width: 52px; text-align: right; }
   #qz .ccPanel h2 { background: linear-gradient(180deg, #fff 20%, #cbb8ff 60%, #7a5cf0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; } #qz .ccPanel { z-index: 6; }
-  @media (max-width: 820px), (max-aspect-ratio: 1/1) { #qzBody { flex-direction: column; } #qzSceneWrap { flex: 0 0 34%; } #qzPanel { flex: 1 1 0; min-height: 0; background: rgba(8,10,40,.92); justify-content: flex-start; padding-left: 14px; } #qzAltBox b { font-size: 22px; } }
-  @media (max-height: 520px) and (min-width: 700px) { #qzPanel { flex-basis: min(54%, 560px); } #qzAns { grid-template-columns: 1fr 1fr; } .qzA { min-height: 42px; padding: 8px 10px; } }
+  @media (max-width: 820px), (max-aspect-ratio: 1/1) { #qzBody { flex-direction: column; } #qzSceneWrap { flex: 0 0 34%; } #qzPanel { flex: 1 1 0; min-height: 0; background: rgba(8,10,40,.92); justify-content: flex-start; padding-left: 14px; } #qzAltBox b { font-size: 22px; } .qzPip { width: 12px; height: 12px; } #qzPips { gap: 5px; } }
 
   /* ---------- CometGuessr ---------- */
   #geo { display: none; position: fixed; inset: 0; z-index: 10; background: #050816; color: #fff; overflow: hidden; --crop: 150px; }
@@ -492,15 +491,15 @@
   </div>
 </div>
 <div id="qz">
-  <div id="qzTop"><button id="qzExit" class="crBtn" type="button">EXIT</button><div id="qzCount"></div><div id="qzHull"></div></div>
+  <div id="qzTop"><button id="qzExit" class="crBtn" type="button">EXIT</button><div id="qzCount"></div><div id="qzPips"></div></div>
   <div id="qzBody">
-    <div id="qzSceneWrap"><canvas id="qzCv"></canvas><div id="qzAltBox"><small>ALTITUDE</small><b id="qzAlt">0 km</b><em id="qzStreak"></em></div></div>
+    <div id="qzSceneWrap"><canvas id="qzCv"></canvas><div id="qzAltBox"><small>ALTITUDE</small><b id="qzAlt">0 km</b><em id="qzAltMax">of 7,000 km</em></div></div>
     <div id="qzPanel">
-      <div class="qzHead"><span id="qzCat"></span><span id="qzTimeWrap"><b id="qzTime">0</b>s</span></div>
+      <div class="qzHead"><span id="qzCat"></span><span id="qzTimeWrap"><b id="qzTime">25</b>s</span></div>
       <div id="qzBarWrap"><div id="qzBar"></div></div>
       <h3 id="qzQ"></h3>
-      <div id="qzTypeRow"><div class="qzTypeBox"><input id="qzIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer..."><button id="qzSubmit" class="ccBtn primary" type="button">Launch</button></div><div id="qzHint"></div></div>
-      <div id="qzResult"><div id="qzVerdict"></div><div id="qzGain"></div><div id="qzExplain"></div><button id="qzNextBtn" class="ccBtn primary" type="button">Next question</button></div>
+      <div id="qzTypeRow"><div class="qzTypeBox"><input id="qzIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type one answer..."><button id="qzSubmit" class="ccBtn primary" type="button">Launch</button></div><div id="qzHint"></div></div>
+      <div id="qzResult"><div id="qzVerdict"></div><div id="qzGain"></div><div id="qzSay"></div><div id="qzChart"></div><div id="qzExplain"></div><button id="qzNextBtn" class="ccBtn primary" type="button">Next prompt</button></div>
     </div>
   </div>
   <div id="qzLock" class="ccPanel">
@@ -513,22 +512,22 @@
   </div>
   <div id="qzStart" class="ccPanel">
     <h2>Quasar Quiz</h2>
-    <p>Every answer lifts your ship. The rarer your answer, the higher it climbs. Name something space-related that few pilots would think of, or pick the fact that only a few know.</p>
-    <div class="qzSeg"><button class="qzMode" data-m="daily" type="button">Daily Dive</button><button class="qzMode" data-m="endless" type="button">Endless Voyage</button></div>
+    <p>Seven prompts, 25 seconds each. Every prompt has many right answers: type one. The rarer your answer, the more points it scores, and every point lifts your ship 10 km, up to 7,000 km.</p>
+    <div class="qzSeg"><button class="qzMode" data-m="daily" type="button">Daily Dive</button><button class="qzMode" data-m="archive" type="button">Archive</button><button class="qzMode" data-m="unlimited" type="button">Unlimited</button></div>
     <p id="qzModeDesc"></p>
-    <div id="qzOnlineRow" class="qzChecks"><label><input id="qzOnline" type="checkbox" checked> Include online questions</label><label><input id="qzSpaceOnly" type="checkbox" checked> Space topics only</label></div>
+    <div id="qzArcRow" class="qzGrid"></div>
+    <div id="qzPackRow" class="qzSeg qzPacks"></div>
     <p id="qzApiMsg" style="font-size:12px;opacity:.75"></p>
-    <p style="font-size:12px;opacity:.75">Type answers and press Enter. Keys 1-4 pick a choice. Three hull points: a wrong answer or a timeout costs one.</p>
     <p id="qzBest" style="font-size:12px;opacity:.75"></p>
     <div class="ccRow"><button id="qzPlay" class="ccBtn primary" type="button">Launch</button><button id="qzStartMenu" class="ccBtn" type="button">Menu</button></div>
     <div class="ccver">v1.2-pre2</div>
   </div>
   <div id="qzOver" class="ccPanel">
-    <h2 id="qzOverTitle">Flight report</h2>
+    <h2 id="qzOverTitle">Dive report</h2>
     <div id="qzOverKm"></div>
     <p id="qzOverMsg"></p>
-    <p id="qzOverNext" style="font-size:13px;opacity:.8"></p>
-    <div class="ccRow"><button id="qzAgain" class="ccBtn primary" type="button">Fly again</button><button id="qzOverMenu" class="ccBtn" type="button">Menu</button></div>
+    <div id="qzRounds"></div>
+    <div class="ccRow"><button id="qzAgain" class="ccBtn primary" type="button">Dive again</button><button id="qzShare" class="ccBtn" type="button">Copy result</button><button id="qzOverMenu" class="ccBtn" type="button">Menu</button></div>
   </div>
 </div>
 <div id="cr">
@@ -571,7 +570,7 @@
 </div>
 <div id="rotHint"><svg viewBox="0 0 64 64" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M50 52a22 22 0 0 1-30 6" stroke="#ffe27a"/><path d="M20 58l1-7 6 3" stroke="#ffe27a"/></svg><b>Rotate your phone</b><span>This game is made for landscape. Turn your phone sideways to play full screen.</span><button id="rotBack" class="ccBtn" type="button">Back to menu</button></div>
 <div id="ver"><span>v1.2-pre2</span><button id="patchBtn" type="button">Patch notes</button></div>
-<div id="patchPanel" role="dialog" aria-label="Patch notes"><div class="pnBox"><div class="pnHead"><span>Patch notes</span><button type="button" id="pnClose" class="mlX" aria-label="Close">&times;</button></div><ul class="pnList"><li><div class="pnV">v1.2-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz: type answers, rarer answers climb higher.</li><li>Hundreds of questions plus online trivia.</li></ul></div></li><li><div class="pnV">v1.2-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz added (in development).</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed stray text on the page.</li></ul></div></li><li><div class="pnV">v1.1.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline Custom Start editor.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>CometGuessr loads a fresh view each round.</li></ul></div></li><li><div class="pnV">v1.1.5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Impossible bot gets +15% income.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline units overlapping and black map after reopening a tab.</li></ul></div></li><li><div class="pnV">v1.1.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft: Cluster Forge and EMP Emitter.</li><li>Frontline: Impossible bot, smarter eval bar, no HQ paradrops.</li></ul></div></li><li><div class="pnV">v1.1.3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline zoom, pan and manpower trading.</li><li>Raycast Arena overhaul.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Phone layouts in every game.</li></ul></div></li><li><div class="pnV">v1.1.2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Optional healing, artillery range 3, stronger airstrikes.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Smoother infiltration zones.</li></ul></div></li><li><div class="pnV">v1.1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Smarter HQ and city defense, striped contested zones.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline manpower income.</li></ul></div></li><li><div class="pnV">v1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft released.</li><li>Frontline eval bar.</li></ul></div></li><li><div class="pnV">v1.1-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Striped contested ground, Easy HQ protection, CometCraft recolor.</li></ul></div></li><li><div class="pnV">v1.1-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft saves and dust upgrades, Frontline paratroopers.</li></ul></div></li><li><div class="pnV">v1.1-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft added (in development).</li></ul></div></li><li><div class="pnV">v1.0.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline sounds and fortified cities, More Games menu.</li></ul></div></li><li><div class="pnV">v1.0</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline released, bigger Raycast map.</li></ul></div></li><li><div class="pnV">v1.0-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saves, Frontline 1v1 and manual.</li></ul></div></li><li><div class="pnV">v1.0-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline added (in development).</li></ul></div></li><li><div class="pnV">v0.9.6-4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frost slow and repair price tweaks.</li></ul></div></li><li><div class="pnV">v0.9.6-3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Endless mode, Save &amp; Exit.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Coin-farming exploit.</li></ul></div></li><li><div class="pnV">v0.9.6-2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saved runs, auto-start rounds.</li></ul></div></li><li><div class="pnV">v0.9.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>New towers, targeting menu, new asteroid.</li></ul></div></li><li><div class="pnV">v0.9.5-1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Version bump.</li></ul></div></li><li><div class="pnV">v0.9.5</div><div class="pnG"><h5 class="fix">Bug fixes</h5><ul><li>Comet Invaders level bar jumping backward.</li></ul></div></li><li><div class="pnV">v0.9.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometGuessr launched, Invaders auto-collector.</li></ul></div></li></ul></div></div>
+<div id="patchPanel" role="dialog" aria-label="Patch notes"><div class="pnBox"><div class="pnHead"><span>Patch notes</span><button type="button" id="pnClose" class="mlX" aria-label="Close">&times;</button></div><ul class="pnList"><li><div class="pnV">v1.2-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz rebuilt: prompts have many valid answers and rarer ones score more (max 7,000 km).</li><li>Daily Dive, Archive, themed Unlimited packs and live Wikidata prompts.</li><li>New altitude gauge, clouds, Van Allen belt and aurora.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Quasar Quiz no longer has a single right answer.</li></ul></div></li><li><div class="pnV">v1.2-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz added (in development).</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed stray text on the page.</li></ul></div></li><li><div class="pnV">v1.1.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline Custom Start editor.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>CometGuessr loads a fresh view each round.</li></ul></div></li><li><div class="pnV">v1.1.5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Impossible bot gets +15% income.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline units overlapping and black map after reopening a tab.</li></ul></div></li><li><div class="pnV">v1.1.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft: Cluster Forge and EMP Emitter.</li><li>Frontline: Impossible bot, smarter eval bar, no HQ paradrops.</li></ul></div></li><li><div class="pnV">v1.1.3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline zoom, pan and manpower trading.</li><li>Raycast Arena overhaul.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Phone layouts in every game.</li></ul></div></li><li><div class="pnV">v1.1.2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Optional healing, artillery range 3, stronger airstrikes.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Smoother infiltration zones.</li></ul></div></li><li><div class="pnV">v1.1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Smarter HQ and city defense, striped contested zones.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline manpower income.</li></ul></div></li><li><div class="pnV">v1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft released.</li><li>Frontline eval bar.</li></ul></div></li><li><div class="pnV">v1.1-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Striped contested ground, Easy HQ protection, CometCraft recolor.</li></ul></div></li><li><div class="pnV">v1.1-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft saves and dust upgrades, Frontline paratroopers.</li></ul></div></li><li><div class="pnV">v1.1-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft added (in development).</li></ul></div></li><li><div class="pnV">v1.0.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline sounds and fortified cities, More Games menu.</li></ul></div></li><li><div class="pnV">v1.0</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline released, bigger Raycast map.</li></ul></div></li><li><div class="pnV">v1.0-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saves, Frontline 1v1 and manual.</li></ul></div></li><li><div class="pnV">v1.0-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline added (in development).</li></ul></div></li><li><div class="pnV">v0.9.6-4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frost slow and repair price tweaks.</li></ul></div></li><li><div class="pnV">v0.9.6-3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Endless mode, Save &amp; Exit.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Coin-farming exploit.</li></ul></div></li><li><div class="pnV">v0.9.6-2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saved runs, auto-start rounds.</li></ul></div></li><li><div class="pnV">v0.9.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>New towers, targeting menu, new asteroid.</li></ul></div></li><li><div class="pnV">v0.9.5-1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Version bump.</li></ul></div></li><li><div class="pnV">v0.9.5</div><div class="pnG"><h5 class="fix">Bug fixes</h5><ul><li>Comet Invaders level bar jumping backward.</li></ul></div></li><li><div class="pnV">v0.9.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometGuessr launched, Invaders auto-collector.</li></ul></div></li></ul></div></div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -5919,7 +5918,7 @@ document.getElementById('cardCraft').addEventListener('click', () => {
 </script>
 <script>
 /* =====================================================================================
- *  QUASAR QUIZ  -  type your answer: the rarer it is, the higher your ship climbs (in development)
+ *  QUASAR QUIZ  -  open-ended prompts: the rarer your answer, the higher your ship climbs (in development)
  * ===================================================================================== */
 const QZ = (() => {
 'use strict';
@@ -5929,11 +5928,9 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, fmt = n => Math.round(n).toLocaleString('en-US');
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const pick = (a, r) => a[Math.floor(r() * a.length)];
 const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// ---------------------------------------------------------------- question data
-// "Name a ..." questions: every accepted answer (aliases after a slash) with a relative weight = how many pilots would say it. Rarer answers lift the ship higher.
 const LISTS = [
 ['Name a planet in our solar system', 'Mercury 5;Venus 8;Earth/the earth 4;Mars 22;Jupiter 18;Saturn 20;Uranus 10;Neptune 9'],
 ['Name a moon in our solar system (other than Earth\'s)', 'Titan 14;Europa 14;Io 10;Ganymede 10;Callisto 6;Enceladus 9;Triton 8;Phobos 8;Deimos 4;Charon 3;Mimas 2;Miranda 2;Rhea 1.5;Titania 1;Oberon 1;Ariel 1;Dione 1;Iapetus 1;Tethys .8;Hyperion .5;Phoebe .5;Umbriel .5;Puck .3;Nereid .3;Proteus .3;Amalthea .4;Himalia .2;Nix .2;Hydra .2'],
@@ -5964,222 +5961,127 @@ const LISTS = [
 ['Name something astronauts bring or use in space', 'Spacesuit/space suit/suit 25;Helmet 10;Oxygen 8;Food/freeze-dried food 8;Water 6;Camera 3;Tools/tool 3;Backpack/life support 2;Tether 2;Gloves 2;Space toilet/toilet .5;Sleeping bag 1;Exercise equipment/treadmill 1;Toothbrush .3;Tang .3;Velcro .2;Computer/laptop .5;Robotic arm/canadarm 1;Flag 1;Sample container .2;Radio 1;Harness .2;Duct tape .2;Handrail .1;Moon rock .1'],
 ['Name a layer or feature of the Sun', 'Core 20;Corona 20;Photosphere 12;Chromosphere 8;Sunspots/sunspot 10;Solar flares/solar flare/flare 8;Prominences/prominence 3;Radiative zone/radiation zone 3;Convective zone/convection zone 3;Solar wind 3;Coronal mass ejection/cme 2;Surface 3;Granules .3;Faculae .1;Tachocline .1;Heliosphere .3;Plasma 1;Corona holes/coronal holes .2;Solar storm 1;Spicules .1'],
 ];
-
-// Multiple choice facts. fam = how familiar the answer is (1 everybody ... 5 almost nobody); it sets how rare the correct answer is.
-const FAM_P = [0, 88, 68, 44, 22, 9];
-const PLANETS = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
-const PLANET_DATA = { Mercury: { d: 4879, au: .39 }, Venus: { d: 12104, au: .72 }, Earth: { d: 12742, au: 1 }, Mars: { d: 6779, au: 1.52 }, Jupiter: { d: 139820, au: 5.2 }, Saturn: { d: 116460, au: 9.58 }, Uranus: { d: 50724, au: 19.2 }, Neptune: { d: 49244, au: 30.05 } };
 const MOONS = 'Titan|Saturn|2;Enceladus|Saturn|3;Mimas|Saturn|4;Rhea|Saturn|4;Dione|Saturn|4;Tethys|Saturn|4;Iapetus|Saturn|4;Hyperion|Saturn|5;Phoebe|Saturn|5;Io|Jupiter|2;Europa|Jupiter|2;Ganymede|Jupiter|2;Callisto|Jupiter|3;Amalthea|Jupiter|5;Himalia|Jupiter|5;Phobos|Mars|2;Deimos|Mars|3;Miranda|Uranus|4;Ariel|Uranus|4;Umbriel|Uranus|5;Titania|Uranus|4;Oberon|Uranus|4;Puck|Uranus|5;Triton|Neptune|3;Nereid|Neptune|5;Proteus|Neptune|5;Charon|Pluto|3;Nix|Pluto|5;Hydra|Pluto|5;Luna|Earth|1';
-const STARS = 'Betelgeuse|Orion|2;Rigel|Orion|3;Sirius|Canis Major|2;Procyon|Canis Minor|4;Vega|Lyra|3;Altair|Aquila|4;Deneb|Cygnus|4;Antares|Scorpius|3;Spica|Virgo|4;Regulus|Leo|3;Aldebaran|Taurus|3;Capella|Auriga|4;Arcturus|Bootes|3;Polaris|Ursa Minor|2;Castor|Gemini|4;Pollux|Gemini|4;Fomalhaut|Piscis Austrinus|5;Canopus|Carina|4;Acrux|Crux|5;Alpha Centauri|Centaurus|3;Mizar|Ursa Major|5;Algol|Perseus|5';
-const DEEP = 'the Orion Nebula|Orion|3;the Crab Nebula|Taurus|4;the Pleiades|Taurus|3;the Andromeda Galaxy|Andromeda|2;the Ring Nebula|Lyra|4;the Great Hercules Cluster|Hercules|5;the Lagoon Nebula|Sagittarius|5;the Eagle Nebula|Serpens|5;the Sombrero Galaxy|Virgo|5;the Triangulum Galaxy|Triangulum|4;Omega Centauri|Centaurus|5;the Beehive Cluster|Cancer|5;the Double Cluster|Perseus|5;the Whirlpool Galaxy|Canes Venatici|5;the Horsehead Nebula|Orion|4;the Helix Nebula|Aquarius|5;the Pinwheel Galaxy|Ursa Major|5;the Trifid Nebula|Sagittarius|5;the Large Magellanic Cloud|Dorado|5';
-const CONSTS = ['Orion', 'Canis Major', 'Canis Minor', 'Lyra', 'Aquila', 'Cygnus', 'Scorpius', 'Virgo', 'Leo', 'Taurus', 'Auriga', 'Bootes', 'Ursa Minor', 'Gemini', 'Piscis Austrinus', 'Carina', 'Crux', 'Centaurus', 'Ursa Major', 'Perseus', 'Cassiopeia', 'Andromeda', 'Pegasus', 'Sagittarius', 'Hercules', 'Serpens', 'Triangulum', 'Cancer', 'Canes Venatici', 'Dorado', 'Aquarius', 'Draco'];
-const PROBES = 'Cassini|Saturn|3;Juno|Jupiter|3;Galileo|Jupiter|4;New Horizons|Pluto|2;Dawn|Ceres|4;Messenger|Mercury|4;Magellan|Venus|5;Mariner 4|Mars|4;Viking 1|Mars|3;Mars Pathfinder|Mars|4;Rosetta|Comet 67P|4;OSIRIS-REx|Bennu|4;Hayabusa2|Ryugu|5;Parker Solar Probe|the Sun|3;Huygens|Titan|4;Chang\'e 4|the far side of the Moon|4;Europa Clipper|Europa|4;Lucy|Jupiter\'s Trojan asteroids|5;Pioneer 10|Jupiter|4;Ingenuity|Mars|3;InSight|Mars|4;Zhurong|Mars|5;Tianwen-1|Mars|5;Hope (Emirates Mars Mission)|Mars|5;Mangalyaan|Mars|4;Chandrayaan-3|the Moon|3;Luna 2|the Moon|5;Akatsuki|Venus|5;BepiColombo|Mercury|5;Dragonfly|Titan|5';
-const TARGETS = ['Saturn', 'Jupiter', 'Pluto', 'Ceres', 'Mercury', 'Venus', 'Mars', 'Comet 67P', 'Bennu', 'Ryugu', 'the Sun', 'Titan', 'the far side of the Moon', 'Europa', 'Jupiter\'s Trojan asteroids', 'the Moon', 'Neptune', 'Halley\'s Comet'];
-const YEARS = 'Sputnik 1 was launched|1957|3;Yuri Gagarin made the first human spaceflight|1961|3;Apollo 11 landed on the Moon|1969|1;Skylab was launched|1973|4;Voyager 1 was launched|1977|3;The Hubble Space Telescope was launched|1990|3;Cassini-Huygens was launched|1997|4;New Horizons was launched|2006|4;The James Webb Space Telescope was launched|2021|2;The Perseverance rover was launched|2020|3;Artemis I launched|2022|3;The Mir core module was launched|1986|4;Pioneer 10 was launched|1972|5;Viking 1 was launched|1975|5;Spirit and Opportunity were launched|2003|4;Galileo was launched|1989|5;Juno was launched|2011|5;Rosetta was launched|2004|5;The Kepler telescope was launched|2009|5;The Chandra X-ray Observatory was launched|1999|5;Mars Pathfinder was launched|1996|5;Messenger was launched|2004|5;OSIRIS-REx was launched|2016|5;The Parker Solar Probe was launched|2018|4;Space Shuttle Columbia first flew|1981|3;The first ISS module, Zarya, was launched|1998|4;Chandrayaan-3 landed near the Moon\'s south pole|2023|3;The Challenger disaster happened|1986|3;The Columbia disaster happened|2003|4;Apollo 13 had its famous accident|1970|3;Apollo 8 first orbited the Moon|1968|4;Laika orbited Earth|1957|4;Valentina Tereshkova flew in space|1963|4;Yang Liwei became China\'s first astronaut|2003|5;SpaceX\'s Crew Dragon first carried astronauts to the ISS|2020|4;Falcon Heavy first launched|2018|4;The Curiosity rover launched|2011|4;The Apollo-Soyuz mission linked US and Soviet craft|1975|5;Voyager 2 flew past Neptune|1989|5';
-const PEOPLE = 'Who was the first person to walk in space?|Alexei Leonov|4;Who was the first American in space?|Alan Shepard|3;Who was the first American to orbit the Earth?|John Glenn|3;Who stayed in lunar orbit in the Apollo 11 command module?|Michael Collins|4;Who commanded Apollo 13?|Jim Lovell|4;Who was the second person to walk on the Moon?|Buzz Aldrin|2;Who was the first American woman in space?|Sally Ride|3;Who was the first Black woman in space?|Mae Jemison|4;Which Canadian astronaut played guitar on the ISS?|Chris Hadfield|4;Who was the last person to walk on the Moon?|Eugene Cernan|4;Who was China\'s first astronaut?|Yang Liwei|5;Who was the first Indian citizen in space?|Rakesh Sharma|5;Which astronaut spent nearly a year aboard the ISS in 2015-16?|Scott Kelly|4;Which NASA mathematician\'s calculations helped John Glenn orbit?|Katherine Johnson|4;Who commanded Apollo 12?|Pete Conrad|5;Which teacher was lost aboard Challenger?|Christa McAuliffe|4;Who discovered Pluto?|Clyde Tombaugh|4;Who first saw Jupiter\'s four big moons through a telescope?|Galileo Galilei|2;Who described the laws of planetary motion?|Johannes Kepler|3;Who discovered Uranus in 1781?|William Herschel|4;Whose observations showed the universe is expanding?|Edwin Hubble|3;Who wrote "A Brief History of Time"?|Stephen Hawking|2;Who hosted the original TV series Cosmos in 1980?|Carl Sagan|3;Who proposed the Sun-centered model in 1543?|Nicolaus Copernicus|3;Who discovered pulsars in 1967?|Jocelyn Bell Burnell|5;Who is called the father of modern rocketry for the first liquid-fuel rocket in 1926?|Robert Goddard|4;Who led the design of the Saturn V rocket?|Wernher von Braun|4;Who was the first woman in space?|Valentina Tereshkova|3';
-const PEOPLE_POOL = ['Neil Armstrong', 'Yuri Gagarin', 'Carl Sagan', 'Albert Einstein', 'Isaac Newton', 'Tycho Brahe', 'Ed White', 'Gus Grissom', 'Sergei Korolev', 'Michael Collins', 'Buzz Aldrin', 'Sally Ride', 'Alan Shepard', 'John Glenn', 'Jim Lovell', 'Galileo Galilei', 'Edmond Halley', 'Vera Rubin', 'Percival Lowell', 'Konstantin Tsiolkovsky', 'Gene Kranz', 'Chris Hadfield', 'Peggy Whitson', 'Scott Kelly'];
-const ORG_ROWS = 'Which agency launched Chandrayaan-3?|ISRO|3;Which agency runs the Hayabusa2 sample-return mission?|JAXA|4;Which agency\'s Rosetta probe landed Philae on a comet?|ESA|3;Which company operates the Falcon 9 rocket?|SpaceX|1;Which company builds the New Shepard suborbital rocket?|Blue Origin|3;Which agency launched the Hope probe to Mars in 2020?|UAE Space Agency|5;Which company builds the Electron rocket?|Rocket Lab|5;Which company flew the first fully private crew to the ISS in 2022?|Axiom Space|5;Which agency\'s Mangalyaan reached Mars orbit in 2014?|ISRO|4;Which agency built and flies the SLS rocket?|NASA|2;Which company builds the Starship?|SpaceX|2;Which company builds New Glenn?|Blue Origin|4;Who builds the Atlas V and Vulcan rockets?|United Launch Alliance|5;Which agency operates the Soyuz rocket and the Russian ISS segment?|Roscosmos|3;Which company markets and launches the Ariane rockets?|Arianespace|5;Which agency built and flew the Saturn V rocket?|NASA|2';
-const ORGS = ['NASA', 'ESA', 'JAXA', 'ISRO', 'Roscosmos', 'SpaceX', 'Blue Origin', 'Rocket Lab', 'UAE Space Agency', 'Canadian Space Agency', 'Virgin Galactic', 'Boeing', 'Arianespace', 'United Launch Alliance', 'Axiom Space', 'CNES'];
-const COUNTRY_ROWS = 'Which country operates the Tiangong space station?|China|3;Which country launched Sputnik 1?|The Soviet Union|2;Which country\'s Chang\'e missions explored the Moon?|China|3;Which country\'s Zhurong rover explored Mars?|China|4;Which country\'s Luna 9 made the first soft Moon landing?|The Soviet Union|5;Which country built the Akatsuki Venus probe?|Japan|5;Which country sent the Beresheet lander to the Moon in 2019?|Israel|5;Which country\'s Vikram lander touched down near the Moon\'s south pole in 2023?|India|4;Which country has the Baikonur Cosmodrome (leased)?|Kazakhstan|5;Which country hosts the Kourou launch site?|France|5;Which country built the Canadarm?|Canada|4';
-const COUNTRIES = ['USA', 'China', 'Russia', 'India', 'Japan', 'France', 'The Soviet Union', 'Israel', 'Canada', 'Germany', 'Brazil', 'The United Kingdom', 'Kazakhstan', 'Italy'];
-const ROCKET_ROWS = 'Falcon 9|SpaceX|1;Saturn V|NASA|2;Soyuz|Roscosmos|3;Starship|SpaceX|2;Atlas V|United Launch Alliance|5;Electron|Rocket Lab|5;New Glenn|Blue Origin|4;Space Launch System|NASA|3;New Shepard|Blue Origin|3;Ariane 5|Arianespace|5;Vulcan Centaur|United Launch Alliance|5;Space Shuttle|NASA|1';
-const GODS = 'Mars|the Roman god of war|2;Mercury|the Roman messenger god|3;Venus|the Roman goddess of love and beauty|2;Neptune|the Roman god of the sea|2;Jupiter|the king of the Roman gods|2;Saturn|the Roman god of agriculture|3;Uranus|the Greek god of the sky|4';
-// concept questions with hand-written distractors: question|correct|wrong1|wrong2|wrong3|fam
-const CONCEPTS = [
-'What do we call a star that suddenly explodes at the end of its life?|A supernova|A nebula|A quasar|A pulsar|2',
-'Where did Apollo 11 land on the Moon?|The Sea of Tranquility|The Ocean of Storms|The Sea of Serenity|The Sea of Crises|3',
-'Which planet has the fastest winds in the solar system?|Neptune|Jupiter|Venus|Mars|4',
-'What is the point in an orbit closest to the Sun called?|Perihelion|Aphelion|Apogee|Perigee|4',
-'What is the point in the Moon\'s orbit farthest from Earth called?|Apogee|Perigee|Perihelion|Aphelion|5',
-'What is the Kuiper Belt?|A region of icy bodies beyond Neptune|A ring around Saturn|The asteroids between Mars and Jupiter|A band of dust near Mercury|3',
-'What is the Oort Cloud thought to be?|A distant shell of icy bodies surrounding the Sun|A ring around Jupiter|A cloud of gas near the Sun|The halo of the Milky Way|4',
-'What is a meteoroid that reaches the ground called?|A meteorite|A meteor|An asteroid|A comet|3',
-'What is the streak of light made when a meteoroid burns up called?|A meteor|A meteorite|A comet|An asteroid|3',
-'How many Apollo missions landed humans on the Moon?|6|4|7|9|3',
-'How many people have walked on the Moon?|12|6|10|24|3',
-'Which galaxy group is the Milky Way part of?|The Local Group|The Coma Cluster|The Great Wall|The Perseus Cluster|5',
-'What type of galaxy is Andromeda?|Spiral|Elliptical|Irregular|Ring|4',
-'What does the Hubble constant describe?|How fast the universe is expanding|The mass of a galaxy|The speed of light|The age of a star|5',
-'Why does the Moon always show the same face to Earth?|Tidal locking|Magnetic attraction|Atmospheric drag|The solar wind|4',
-'At roughly what altitude is the Karman line, the edge of space, usually placed?|100 km|10 km|1,000 km|400 km|4',
-'What is Earth\'s escape velocity, roughly?|11.2 km/s|7.8 km/s|3 km/s|30 km/s|5',
-'Roughly how long does the ISS take to orbit Earth once?|About 90 minutes|About 24 hours|About 10 minutes|About 8 hours|3',
-'Which layer of the Sun do we see as its "surface"?|The photosphere|The corona|The chromosphere|The core|4',
-'What are sunspots?|Cooler, darker regions on the Sun|Holes in the Sun|Planets crossing the Sun|Solar flares|3',
-'What is the Sun\'s outer atmosphere called?|The corona|The photosphere|The core|The mantle|4',
-'About how long does the Moon take to orbit Earth?|About 27 days|About 7 days|About 90 days|About a year|3',
-'What is NASA\'s program to return humans to the Moon called?|Artemis|Apollo|Gemini|Voyager|2',
-'What is the name of NASA\'s spacecraft that carries Artemis crews?|Orion|Dragon|Starliner|Soyuz|4',
-'Which was the first space station?|Salyut 1|Skylab|Mir|Tiangong|5',
-'What was Mir?|A Soviet and Russian space station|A Mars probe|A space telescope|A rocket|3',
-'Which project imaged the shadow of a black hole in 2019?|The Event Horizon Telescope|Hubble|Kepler|Spitzer|4',
-'What does "NASA" stand for?|National Aeronautics and Space Administration|North American Space Agency|National Astronomical Science Association|Nautical Aerospace Survey Alliance|1',
-'What is the largest canyon system on Mars?|Valles Marineris|The Grand Canyon|Valhalla|Tharsis|4',
-'What is Mars\' largest moon?|Phobos|Deimos|Io|Triton|3',
-'What is Venus\' atmosphere mostly made of?|Carbon dioxide|Nitrogen|Oxygen|Methane|4',
-'What is Earth\'s atmosphere mostly made of?|Nitrogen|Oxygen|Argon|Carbon dioxide|3',
-'What gives Mars its red color?|Iron oxide, or rust|Copper|Red algae|Lava|3',
-'Which planet takes about 165 Earth years to orbit the Sun?|Neptune|Uranus|Saturn|Jupiter|5',
-'Which planet is so light for its size it would float on water?|Saturn|Jupiter|Neptune|Uranus|4',
-'Which planet has the shortest day, about 10 hours?|Jupiter|Saturn|Earth|Neptune|4',
-'Which moon of Saturn has plumes of water erupting from its south pole?|Enceladus|Titan|Mimas|Iapetus|3',
-'Which moon of Jupiter is thought to hide a global ocean under its ice?|Europa|Io|Callisto|Amalthea|3',
-'What is a quasar?|An extremely bright active galactic core|A type of comet|A dead star|A planet-forming disk|4',
-'What is dark matter?|Invisible matter detected only through its gravity|Black hole dust|Antimatter|Cold gas|3',
-'What is a white dwarf?|The hot, dense remnant of a Sun-like star|A tiny planet|A young star|A star-forming cloud|3',
-'What is a neutron star?|An extremely dense stellar remnant|A planet-sized star|A giant star|A star with no gravity|4',
-'What is a red giant?|A swollen, cooler late-life star|A young hot star|A black hole|A comet core|3',
-'What is a binary star?|Two stars orbiting each other|A star with two planets|A twin of the Sun|A double comet|3',
-'What is a planet outside our solar system called?|An exoplanet|A protoplanet|A dwarf planet|A planetoid|3',
-'Which telescope found thousands of exoplanets by watching for dips in starlight?|Kepler|Hubble|Chandra|Fermi|4',
-'The "Goldilocks zone" is...|The distance from a star where liquid water can exist|The warmest part of a planet|A zone of asteroids|A region near black holes|3',
-'What is an astronomical unit?|About the average Earth-Sun distance|The distance to the Moon|One light-year|Earth\'s radius|3',
-'What is a parsec?|About 3.26 light-years|One light-year|A million kilometers|One astronomical unit|4',
-'What does redshift tell astronomers?|An object is moving away from us|An object is very cold|An object is made of iron|An object is spinning|4',
-'What is the heliosphere?|The Sun\'s bubble of solar wind|The Sun\'s core|A planet\'s atmosphere|The Moon\'s orbit|4',
-'What is on the Voyager Golden Records?|Sounds and images of Earth|Gold coins|Star maps only|Weapons plans|3',
-'What did the Pioneer plaques show?|A man, a woman and a map of our location|A national flag|A song|A message in Morse code|4',
-'What was the first animal to orbit Earth?|Laika the dog|A chimpanzee|A cat|A mouse|3',
-'What is the Great Red Spot?|A giant storm on Jupiter|A volcano on Mars|A crater on the Moon|A lake on Titan|2',
-'What is the name of the largest asteroid in the asteroid belt?|Ceres|Vesta|Pallas|Eros|4',
-'What is the Sun\'s approximate age?|4.6 billion years|1 billion years|10 billion years|13.8 billion years|4',
-'What is the main job of a space telescope above the atmosphere?|To see without the air blurring or blocking light|To fly to other planets|To carry astronauts|To make rain|3',
-'What is a light-year?|The distance light travels in a year|A year on Mercury|A very bright year|The time light takes to reach Earth|2',
-'Which planet would you see with rings made mostly of water ice?|Saturn|Mars|Mercury|Venus|2',
-'What causes the seasons on Earth?|Earth\'s tilted axis|Distance from the Sun|The Moon\'s orbit|Solar flares|3',
-'What is a lunar eclipse?|Earth\'s shadow falls on the Moon|The Moon blocks the Sun|The Sun dims|Mars blocks the Moon|2',
-'What is the term for a very small, rocky body orbiting the Sun?|An asteroid|A comet|A nebula|A pulsar|2',
-'What is a comet\'s tail made of?|Gas and dust blown off by the Sun|Fire|Ice crystals frozen in space only|Rocket exhaust|3',
-'Which country launched the first artificial Earth satellite?|The Soviet Union|The USA|China|Germany|2',
-'What was the name of the first Moon-orbiting crewed mission?|Apollo 8|Apollo 11|Gemini 4|Apollo 13|4',
-'What is the nearest planet to Earth on average?|Mercury|Venus|Mars|Jupiter|5',
-'How long does one day last on Mars compared to Earth?|About 24.6 hours|About 12 hours|About 48 hours|About 10 hours|4',
-'What is the biggest volcano in the solar system?|Olympus Mons|Mauna Loa|Mount Etna|Maxwell Montes|3',
-'What is the coldest planet in the solar system?|Uranus|Neptune|Pluto|Saturn|5',
-'Which planet is named after the Greek sky god?|Uranus|Mercury|Neptune|Saturn|4',
-'Which spacecraft was the first to orbit Mercury?|Messenger|Mariner 10|BepiColombo|Magellan|5',
-'Which space telescope studies the universe in X-rays?|Chandra|Hubble|Spitzer|Kepler|4',
-'What is the long-term goal of Mars Sample Return?|Bring Martian rock samples to Earth|Land humans on Mars|Build a Mars base|Launch a telescope|4',
-'What is a supermoon?|A full Moon near its closest point to Earth|A Moon twice its size|A Moon with rings|A blue Moon|3',
-'What is a solar flare?|A sudden burst of energy from the Sun|A sunspot|The Sun\'s core|An eclipse|3',
-'How many planets have rings in our solar system?|4|1|2|8|4',
-'Which planet is the densest in the solar system?|Earth|Mercury|Jupiter|Mars|5',
-'What is Polaris useful for?|Finding north|Finding the Moon|Seeing satellites|Predicting eclipses|2',
-'Which Apollo mission was the last to land on the Moon?|Apollo 17|Apollo 15|Apollo 13|Apollo 19|4'
+const NEWLISTS = [
+['planets', 'Name a planet with rings', 'Saturn 55;Jupiter 10;Uranus 20;Neptune 15'],
+['planets', 'Name a gas giant or ice giant', 'Jupiter 35;Saturn 35;Uranus 15;Neptune 15'],
+['planets', 'Name a rocky planet', 'Earth 30;Mars 30;Venus 20;Mercury 20'],
+['planets', 'Name a planet a spacecraft has visited', 'Mars 30;Venus 15;Jupiter 15;Saturn 15;Mercury 10;Uranus 6;Neptune 6;Earth 3'],
+['planets', 'Name something you could find on Mars', 'Craters 12;Rovers/rover/curiosity/perseverance 15;Dust 12;Volcanoes/volcano/olympus mons 10;Canyons/valles marineris 8;Ice/water ice 6;Rocks 6;Sand dunes/dunes 4;Polar ice caps/ice caps 6;Dust storms 4;Helicopter/ingenuity 2;Landers/lander 2;Water 3;Methane .5;Clouds .5;Moons/phobos/deimos 3'],
+['planets', 'Name something you could find on the Moon', 'Craters/crater 25;Footprints/footprint 8;Flag/american flag/flags 8;Rocks/rock 6;Dust/regolith/moon dust 8;Lunar module/lander 3;Lunar rover/rover/moon buggy 4;Mountains 2;Seas/maria 4;Ice/water ice 2;Laser reflectors/retroreflectors 1;Golf balls/golf ball 1;Apollo landing sites 1;Spacecraft 2;Equipment 1;Craters of Tycho .5'],
+['planets', 'Name a planet named after a Roman god', 'Mars 20;Jupiter 20;Venus 15;Mercury 15;Saturn 15;Neptune 15'],
+['planets', 'Name a landing site or famous feature of the Moon', 'Sea of Tranquility/tranquility base/mare tranquillitatis/tranquility 25;Tycho 10;Copernicus 8;Sea of Serenity/mare serenitatis 6;Ocean of Storms/oceanus procellarum 8;Sea of Crises/mare crisium 5;Mare Imbrium/sea of rains/imbrium 5;Taurus-Littrow/taurus littrow 3;Hadley Rille 2;Descartes 1;Fra Mauro 3;Shackleton Crater/shackleton 3;Aristarchus 2;South Pole-Aitken Basin/south pole aitken 2;Apennine Mountains 1;Kepler Crater 1;Plato 1'],
+['planets', 'Name a famous feature of Mars', 'Olympus Mons 30;Valles Marineris 20;Gale Crater/gale 10;Jezero Crater/jezero 10;Hellas Planitia/hellas basin/hellas 4;Tharsis 5;Arsia Mons 2;Elysium Mons 1;Utopia Planitia 2;Syrtis Major 1;Cydonia/face on mars 3;Polar ice caps/polar caps 8;Noctis Labyrinthus .5;Meridiani Planum 1;Phobos 2;Deimos 1'],
+['planets', 'Name something Jupiter is known for', 'Great Red Spot 40;Bands/stripes/belts 20;Moons 10;Rings 3;Storms 8;Auroras 3;Clouds 5;Magnetic field 3;Little Red Spot 1;Size/huge/largest planet 8;Gas giant 4;Fast rotation 1;Galilean moons 3;Hydrogen 2'],
+['planets', 'Name something Saturn is known for', 'Rings 70;Hexagon 6;Moons 5;Titan 3;Low density 2;Gas giant 4;Cassini Division 2;Yellow color 1;Cassini 2;Storms 1'],
+['planets', 'Name an exoplanet or exoplanet system', 'Proxima b/proxima centauri b 20;TRAPPIST-1/trappist 1/trappist 1e 25;Kepler-452b/kepler 452b 12;Kepler-22b/kepler 22b 8;51 Pegasi b 6;HD 209458 b/osiris 3;Kepler-186f/kepler 186f 4;55 Cancri e 3;Gliese 581/gliese 581g 4;Kepler-16b/tatooine 2;Kepler-442b 2;TOI-700 d/toi 700 d 2;LHS 1140 b 1;WASP-12b 1;HD 189733 b 1;Kepler-1649c 1;K2-18b/k2 18b 3;Fomalhaut b 1;Alpha Centauri Bb .5;Gliese 667 Cc .5;Kepler-62f .5;GJ 1214 b .3'],
+['planets', 'Name something that orbits the Sun', 'Earth 25;Mars 8;Jupiter 8;Venus 8;Comets/comet 8;Asteroids/asteroid 8;Saturn 6;Mercury 5;Neptune 5;Uranus 5;Pluto 5;Ceres 2;Eris 1;Kuiper belt objects 1;Halley\'s Comet/halley 2;Planets/planet 4;Dwarf planets 1;Space probes/parker solar probe 1;Sedna .5;Haumea .3;Makemake .3;Vesta .3;Voyager .5'],
+['planets', 'Name something that is in the Kuiper Belt or beyond Neptune', 'Pluto 45;Eris 15;Makemake 6;Haumea 6;Sedna 5;Arrokoth/ultima thule 3;Quaoar 2;Gonggong 1;Orcus 1;Charon 6;Oort cloud 4;Voyager 1/voyager 2;Kuiper belt objects 3;Comets 3;New Horizons 3;Triton 2'],
+['planets', 'Name an animal-themed or myth-themed name from space', 'Pegasus 15;Phoenix 12;Orion 14;Hercules 10;Draco/dragon 8;Leo 8;Taurus 7;Cygnus/swan 7;Lupus/wolf 3;Aquila/eagle 5;Perseus 6;Andromeda 8;Cassiopeia 7;Centaurus/centaur 5;Hydra 4;Lyra 4;Scorpius 5;Ursa Major 5;Cetus 2;Monoceros 1;Pavo/peacock 1;Tucana/toucan 1;Lynx 1;Columba .5;Delphinus/dolphin 1;Crow/corvus 1'],
+['stars', 'Name a type of star', 'Red dwarf 20;White dwarf 18;Neutron star 14;Red giant 14;Supergiant 6;Blue giant 5;Main sequence 6;Brown dwarf 4;Pulsar 6;Binary star 3;Variable star 2;Cepheid variable/cepheid 1;Wolf-Rayet/wolf rayet .5;Magnetar 1;Yellow dwarf 6;Protostar 1;Hypergiant 1;Carbon star .2;Quark star .1;Blue supergiant .5;Red supergiant 2;Subgiant .5'],
+['stars', 'Name a famous black hole or a black hole-related object', 'Sagittarius A*/sagittarius a/sgr a/sagittarius a star 35;M87*/m87/messier 87/powehi 20;Cygnus X-1/cygnus x 1 15;TON 618 4;Gaia BH1 2;V404 Cygni 1;Phoenix A 1;Event horizon 8;Singularity 6;Accretion disk 5;Quasar 3;Hawking radiation 2;Wormhole 2;Spaghettification 1'],
+['stars', 'Name a Messier object', 'Andromeda Galaxy/m31/andromeda 20;Orion Nebula/m42 18;Pleiades/m45/seven sisters 15;Crab Nebula/m1 10;Whirlpool Galaxy/m51 6;Ring Nebula/m57 4;Sombrero Galaxy/m104 4;Pinwheel Galaxy/m101 3;Lagoon Nebula/m8 3;Eagle Nebula/m16 4;Hercules Cluster/m13/great globular cluster 2;Triangulum Galaxy/m33 3;Beehive Cluster/m44 1;Dumbbell Nebula/m27 2;Trifid Nebula/m20 1;Omega Nebula/m17 .3;Owl Nebula/m97 .3;Ptolemy Cluster/m7 .1;Cigar Galaxy/m82 .5;Bode\'s Galaxy/m81 .5'],
+['stars', 'Name a zodiac constellation', 'Leo 12;Scorpius/scorpio 10;Gemini 8;Taurus 9;Aries 7;Cancer 6;Virgo 7;Libra 6;Sagittarius 8;Capricornus/capricorn 6;Aquarius 7;Pisces 7;Ophiuchus 3'],
+['stars', 'Name a constellation seen from the southern hemisphere', 'Crux/southern cross 25;Centaurus 8;Carina 5;Scorpius 8;Sagittarius 8;Canis Major 5;Orion 6;Pavo 1;Tucana 2;Dorado 1;Phoenix 3;Hydrus 1;Vela 2;Puppis 2;Grus 1;Ara .5;Lupus .5;Musca 1;Triangulum Australe .5;Octans 1;Fornax 1;Lepus 1;Eridanus 3;Cetus 1;Piscis Austrinus 1;Columba .5;Sculptor .5;Apus .3;Pictor .3;Volans .3'],
+['stars', 'Name a star in the Big Dipper', 'Dubhe 15;Merak 12;Phecda/phad 8;Megrez 8;Alioth 15;Mizar 20;Alkaid 12'],
+['stars', 'Name a bright star of the winter sky', 'Sirius 25;Betelgeuse 20;Rigel 15;Procyon 8;Capella 8;Aldebaran 10;Pollux 5;Castor 5;Bellatrix 3;Alnilam 1;Mintaka .5;Alnitak .5;Saiph .5'],
+['stars', 'Name an astronomical event', 'Solar eclipse/eclipse 25;Lunar eclipse 20;Meteor shower 12;Supernova 8;Comet appearance/comet 5;Transit of Venus 4;Conjunction/planetary conjunction 4;Equinox 4;Solstice 5;Opposition 2;Occultation 1;Transit of Mercury 3;Total eclipse 3;Blood moon 3;Supermoon 3;Aurora 2;Planetary alignment 5;Annular eclipse 3;Perihelion 1;Blue moon 1'],
+['stars', 'Name something you can see through a telescope', 'Moon/the moon 30;Saturn\'s rings/saturn 18;Jupiter\'s moons/jupiter 10;Craters 6;Stars 10;Nebulae/nebula 5;Galaxies/galaxy 6;Mars 3;Star clusters/cluster 3;Venus 2;Double stars/binary stars 1;Sunspots 2;Comets 2;Orion Nebula 3;Andromeda 2;Planets 6'],
+['stars', 'Name a part of a galaxy', 'Spiral arms/arms 12;Core/galactic core/nucleus 12;Bulge 10;Halo 8;Black hole/supermassive black hole 12;Stars 12;Disk/galactic disk 8;Dust 5;Dark matter 5;Gas 5;Nebulae 5;Globular clusters 3;Planets 2;Bar 3;Star clusters 2'],
+['stars', 'Name a color of star', 'Blue 20;Red 25;Yellow 20;White 20;Orange 10;Blue-white/blue white 3;Yellow-white .5;Red-orange 1;Purple .5'],
+['missions', 'Name a space station', 'ISS/international space station 45;Mir 20;Skylab 12;Tiangong 12;Salyut 5;Gateway/lunar gateway 2;Almaz .5;Axiom Station .5;Tiangong-1/tiangong 1 .5;Starlab .1;Haven-1 .2;Space Station Freedom .1'],
+['missions', 'Name a spaceport or rocket launch site', 'Cape Canaveral 30;Kennedy Space Center 25;Baikonur 12;Vandenberg 5;Kourou/guiana space centre 5;Starbase/boca chica 6;Wallops 2;Jiuquan 2;Xichang 1;Tanegashima 2;Sriharikota 3;Plesetsk 1;Vostochny 1;Mahia .5;Mojave .5;Wenchang 1;Taiyuan .5;Spaceport America 1;Kodiak .2;Esrange .2;Andoya .2;Semnan .2;Naro .2;Alcantara .2'],
+['missions', 'Name a NASA center', 'Johnson Space Center/jsc/houston 20;Kennedy Space Center/ksc 20;Marshall Space Flight Center/marshall/msfc 12;Jet Propulsion Laboratory/jpl 20;Goddard Space Flight Center/goddard 10;Ames Research Center/ames 8;Langley Research Center/langley 6;Glenn Research Center 4;Stennis Space Center/stennis 4;Armstrong Flight Research Center 2;Wallops Flight Facility 2;Michoud Assembly Facility 1;White Sands 1'],
+['missions', 'Name a spacecraft that has carried humans into space', 'Space Shuttle/shuttle 25;Apollo 20;Soyuz 18;Vostok 6;Mercury 6;Gemini 6;Crew Dragon/dragon 10;Shenzhou 5;Starliner 3;Voskhod 2;Orion 3;New Shepard 2;SpaceShipTwo/spaceshiptwo 1;Starship .5;Columbia 1;Challenger 1;Endeavour 1'],
+['missions', 'Name a satellite or satellite system', 'Starlink 25;GPS 20;Sputnik 12;Iridium 4;Landsat 3;GOES 3;Telstar 3;GLONASS 2;Galileo 3;BeiDou 2;Kuiper/amazon kuiper 1;OneWeb 2;Explorer 1 3;Vanguard 1 2;Intelsat 1;Meteosat 1;TIROS .5;Envisat .3;Sentinel 1;Echo 1 .3;Hubble 5;ISS 4'],
+['missions', 'Name an Apollo mission', 'Apollo 11 45;Apollo 13 25;Apollo 8 6;Apollo 17 6;Apollo 1 8;Apollo 12 3;Apollo 14 2;Apollo 15 2;Apollo 16 2;Apollo 10 2;Apollo 9 1;Apollo 7 2;Apollo-Soyuz/apollo soyuz .8'],
+['missions', 'Name a Mercury or Gemini spaceflight', 'Friendship 7/friendship 15;Freedom 7/freedom 12;Liberty Bell 7/liberty bell 4;Gemini 4 5;Gemini 3 2;Gemini 7 2;Gemini 6A/gemini 6 2;Gemini 8 2;Gemini 12 1;Faith 7/faith 3;Aurora 7/aurora 2;Sigma 7/sigma 2;Gemini 5 1;Gemini 9A/gemini 9 1;Gemini 10 1;Gemini 11 1'],
+['missions', 'Name a Mars rover', 'Curiosity 30;Perseverance/percy 28;Opportunity/oppy 15;Spirit 12;Sojourner 8;Zhurong 4;Rosalind Franklin 2'],
+['missions', 'Name a NASA space telescope', 'Hubble/hubble space telescope 40;James Webb/jwst/webb 30;Kepler 6;Spitzer 5;Chandra 5;TESS 3;Fermi 2;Swift 1;WISE 1;Compton 2;NuSTAR .5;Roman Space Telescope/nancy grace roman/roman .5;GALEX .3'],
+['missions', 'Name a mission to an asteroid or comet', 'OSIRIS-REx/osiris rex 25;Hayabusa/hayabusa2 18;Stardust 6;Genesis 3;Chang\'e 5/change 5 6;Rosetta 5;DART 12;Dawn 6;NEAR Shoemaker/near 4;Lucy 4;Psyche 3;Deep Impact 3;Giotto .5;Philae 3;Deep Space 1 .5;Sakigake .1'],
+['missions', 'Name a part of a rocket', 'Booster/boosters 20;Nose cone/fairing 10;Fuel tank/tank 8;Engine/engines 15;Payload 10;Capsule 8;Thruster/thrusters 5;Stage/first stage/second stage 10;Escape tower 3;Nozzle 6;Landing legs/legs 3;Grid fins 2;Interstage .5;Heat shield 3;Parachute 4;Service module 2;Fins 3;Propellant 3;Fuel 6'],
+['missions', 'Name a part of the International Space Station', 'Zarya 5;Unity 4;Destiny 4;Columbus 5;Kibo 4;Harmony 3;Tranquility 3;Cupola 12;Canadarm2/canadarm 6;Zvezda 5;Solar arrays/solar panels 10;Quest airlock/airlock 2;Leonardo 1;Rassvet .5;Nauka .5;Dextre 1;Truss 2;Poisk .5;Pirs .5;Bigelow module/beam 1'],
+['missions', 'Name a space-related job', 'Astronaut 40;Astronomer 20;Astrophysicist 12;Cosmonaut 5;Rocket scientist 8;Engineer 6;Pilot 4;Flight director 3;Mission controller/capcom 3;Planetary scientist 3;Cosmologist 3;Geologist 1;Mission specialist 1;Payload specialist .5;Space tourist 2;Aerospace engineer 6;Physicist 3;Technician .5;Launch director .5;Flight surgeon .3'],
+['missions', 'Name an animal that has been to space', 'Dog/dogs/laika 20;Monkey/monkeys/chimp/chimpanzee 12;Mouse/mice 12;Cat/felicette 4;Fruit flies/fruit fly 6;Tortoise/turtle 5;Spiders/spider 4;Fish 4;Rat/rats 5;Frog/frogs 2;Jellyfish 2;Tardigrade/water bear 6;Ant/ants .5;Bee/bees .5;Worm/roundworm/nematode 1;Squid 1;Rabbit .3;Quail .3;Newt/newts .2;Guinea pig .5;Gecko .2;Silkworm .2'],
+['missions', 'Name something astronauts eat or drink in space', 'Freeze-dried ice cream/astronaut ice cream 15;Tang 12;Water 10;Tortillas/tortilla 8;Pizza 3;Coffee 5;Dried fruit 4;Soup 3;Peanut butter 3;Candy 2;Chocolate 2;Shrimp cocktail 2;Applesauce 2;Meat 1;Cookies 1;Cereal 1;Tube food 6;Juice 3;Oatmeal 1;Rehydrated food 4;Hot sauce .8;Cheese .5;Lettuce 1;Rice 1;Nuts 1;Tea 2;Fruit 3'],
+['missions', 'Name something astronauts do aboard the ISS', 'Experiments/science/research 20;Spacewalks/spacewalk 18;Exercise/work out 15;Sleep 8;Repair equipment/repairs/fix things 8;Float 6;Eat 4;Take photos/photography 3;Grow plants 4;Talk to Earth/call home 3;Maintenance 4;Docking 2;Clean 1;Study the body 1;Watch Earth 2;Play music .5'],
+['missions', 'Name a country that has landed a spacecraft on the Moon', 'USA/united states/america 40;Soviet Union/ussr/russia 25;China 20;India 12;Japan 5'],
+['missions', 'Name a body in space where a spacecraft has landed', 'Moon 30;Mars 28;Venus 10;Titan 8;Asteroid/asteroids 4;Comet 4;Eros 2;Itokawa 1;Ryugu 1;Bennu 1;Phobos .1;Earth 1'],
+['people', 'Name one of the Mercury Seven astronauts', 'Alan Shepard 25;John Glenn 30;Gus Grissom 15;Scott Carpenter 8;Wally Schirra 8;Gordon Cooper 8;Deke Slayton 6'],
+['people', 'Name a famous astronomer', 'Galileo 22;Copernicus 12;Kepler 10;Edwin Hubble/hubble 10;Carl Sagan 10;Tycho Brahe 5;Edmond Halley/halley 4;William Herschel 3;Vera Rubin 2;Ptolemy 3;Hypatia 1;Percival Lowell 1;Clyde Tombaugh 2;Jocelyn Bell Burnell 1;Annie Jump Cannon 1;Henrietta Leavitt 1;Caroline Herschel 1;Neil deGrasse Tyson 4;Giovanni Cassini/cassini 2;Christiaan Huygens/huygens 1;Aristarchus 1;Eratosthenes 1;Subrahmanyan Chandrasekhar .5;Jan Oort .2;Gerard Kuiper .2;Fred Hoyle .3;Maria Mitchell .3'],
+['people', 'Name a woman in space science', 'Katherine Johnson 20;Sally Ride 20;Valentina Tereshkova 15;Mae Jemison 10;Vera Rubin 5;Margaret Hamilton 8;Dorothy Vaughan 5;Mary Jackson 5;Christa McAuliffe 5;Jocelyn Bell Burnell 3;Henrietta Leavitt 2;Annie Jump Cannon 2;Cecilia Payne 2;Caroline Herschel 2;Peggy Whitson 4;Nancy Grace Roman 3;Ellen Ochoa 3;Eileen Collins 4;Christina Koch 3;Jessica Meir 2;Hypatia 1;Carolyn Porco 1;Sara Seager 1'],
+['people', 'Name a space entrepreneur or private spaceflight figure', 'Elon Musk 50;Jeff Bezos 30;Richard Branson 12;Gwynne Shotwell 2;Peter Diamandis 1;Burt Rutan 1;Yusaku Maezawa 1;Jared Isaacman 2;Peter Beck 1;Tory Bruno .5;Dennis Tito 2;Anousheh Ansari 1;William Shatner 4'],
+['people', 'Name a key figure of the Space Race', 'Wernher von Braun/von braun 25;Sergei Korolev/korolev 20;John F. Kennedy/jfk/kennedy 25;Nikita Khrushchev/khrushchev 8;Yuri Gagarin/gagarin 15;Neil Armstrong 15;Valentin Glushko/glushko 2;Gene Kranz 5;Robert Goddard 8;Konstantin Tsiolkovsky/tsiolkovsky 5;Lyndon Johnson/lbj 3;Richard Nixon 3;Gus Grissom 2;Alan Shepard 3;Buzz Aldrin 3;Leonid Brezhnev 1;Alexei Leonov 4;Valentina Tereshkova 4;Laika 5'],
+['people', 'Name a scientist who explained how the universe works', 'Albert Einstein/einstein 35;Isaac Newton/newton 25;Stephen Hawking/hawking 20;Galileo 8;Max Planck 2;Niels Bohr 2;Richard Feynman 4;Edwin Hubble 4;Georges Lemaitre/lemaitre 2;Carl Sagan 4;Kepler 3;Erwin Schrodinger/schrodinger 2;Brian Cox 1;Neil deGrasse Tyson 3;Roger Penrose 1;Kip Thorne 1;Subrahmanyan Chandrasekhar .5;James Clerk Maxwell/maxwell 1;Michael Faraday .5'],
+['culture', 'Name a Star Wars character', 'Luke Skywalker/luke 22;Darth Vader/vader/anakin skywalker/anakin 25;Princess Leia/leia 15;Han Solo/han 18;Yoda 18;Chewbacca/chewie 10;R2-D2/r2d2/r2 12;C-3PO/c3po 10;Obi-Wan Kenobi/obi wan/obi-wan/kenobi 12;Emperor Palpatine/palpatine/sidious 8;Padme Amidala/padme 4;Boba Fett 6;Lando Calrissian/lando 4;Mace Windu 2;Qui-Gon Jinn/qui gon 2;Jabba the Hutt/jabba 4;Grogu/baby yoda 4;Din Djarin/the mandalorian/mando 4;Ahsoka Tano/ahsoka 3;Rey 4;Finn 2;Kylo Ren/kylo 3;Poe Dameron/poe 2;BB-8/bb8 3;Count Dooku/dooku 1;General Grievous/grievous 1;Jar Jar Binks/jar jar 2;Darth Maul/maul 2;Wedge Antilles/wedge .3;Admiral Ackbar/ackbar 1;Greedo .3;Salacious Crumb .1;Wicket .5'],
+['culture', 'Name a Star Trek character', 'Spock 25;Kirk/james t kirk/captain kirk/james kirk 25;Picard/jean-luc picard/jean luc picard 15;Data 10;Worf 5;McCoy/bones/leonard mccoy 6;Uhura 5;Scotty/montgomery scott 5;Sulu 4;Chekov 3;Riker/william riker 4;Janeway/kathryn janeway 4;Sisko/benjamin sisko 2;Troi 2;Geordi La Forge/geordi/la forge 3;Seven of Nine/seven 3;Archer/jonathan archer 1;Burnham/michael burnham 1;Q 2;Crusher/beverly crusher 1;Odo .5;Quark .5;Kira .3;Neelix .3;The Doctor/emh .5;Khan 3;Tuvok .3;Chakotay .3;Paris .2'],
+['culture', 'Name a fictional spaceship', 'Millennium Falcon/falcon 25;USS Enterprise/enterprise 25;Death Star 8;Serenity 6;Nostromo 3;Rocinante 2;Battlestar Galactica/galactica 3;Discovery One 3;TARDIS 6;Heart of Gold 3;Red Dwarf 2;Normandy 3;Planet Express Ship/planet express 2;Event Horizon 2;X-Wing/x wing 4;TIE Fighter/tie fighter 3;USS Voyager/voyager 3;Axiom 2;Icarus 1;Jupiter 2 1;Eagle 5 1;Moya .5;Ghost .5;Razor Crest 2;Slave I 1;Executor .5;Hermes 1;Endurance 1;Sulaco .5;Bebop 1;Space Battleship Yamato/yamato .5'],
+['culture', 'Name a fictional alien or alien race', 'E.T./et/extra-terrestrial 25;Klingons/klingon 12;Vulcans/vulcan 10;Daleks/dalek 8;Xenomorph/alien 10;Predator 6;Wookiee/wookiees 3;Martians/martian 8;Na\'vi/navi 6;Zerg 1;Protoss .5;Ewoks/ewok 4;Borg 6;Romulans 3;Cybermen 2;Gungans 1;Vogons 1;Kryptonians/superman 3;Groot 2;Mork 1;Stitch 3;Marvin the Martian/marvin 4;ALF 3;Tribbles 1;Jawas .5;Hutts 1;Skrulls 1;Yoda 3;Zorgon .1'],
+['culture', 'Name a video game set in space', 'Halo 15;Mass Effect 12;Kerbal Space Program/ksp 10;No Man\'s Sky/no mans sky 10;Elite Dangerous 4;Star Citizen 3;Among Us 8;Destiny 5;Starfield 6;EVE Online 4;Asteroids 6;Space Invaders 10;Galaga 4;Outer Wilds 3;Spore 1;Homeworld 1;Dead Space 4;StarCraft 5;Star Fox 3;Metroid 4;Space Engineers 1;Wing Commander 1;Warframe 1;Angry Birds Space .5;Sins of a Solar Empire .2;Freelancer .5;Rebel Galaxy .3;Everspace .2;Lunar Lander 1;Super Mario Galaxy 3;Portal 2 1'],
+['culture', 'Name a song about space or the Moon', 'Space Oddity 22;Rocket Man 18;Fly Me to the Moon 14;Blue Moon 6;Walking on the Moon 5;Starman 8;Man on the Moon 4;Bad Moon Rising 5;Dark Side of the Moon 3;Space Cowboy 2;Across the Universe 3;Moon River 4;Clair de Lune 3;Life on Mars/life on mars 8;Starlight 2;Supermassive Black Hole 4;Intergalactic 1;Mr. Spaceman/mr spaceman 1;Major Tom 3;Venus 3;Starships 2;Rocket 1;Moonlight Sonata 3;Dancing on the Moon .2;Shooting Star 2'],
+['culture', 'Name a space-themed candy, snack or brand', 'Milky Way 30;Mars bar/mars 25;Galaxy 8;Starburst 10;Moon Pie 5;Astronaut ice cream 6;Pop Rocks 2;Tang 5;Star Crunch 1;Orbit gum/orbit 5;Starlight mints 3;Cosmic Brownies 2;Sun Chips 2;Dippin\' Dots/dippin dots 1;Space Food Sticks 1;Moon Cheese 1;Comet 1;Jupiter .1;Big Dipper .2'],
+['culture', 'Name a sci-fi movie set partly in space', 'Interstellar 10;Alien 8;Gravity 6;The Martian/martian 6;Armageddon 3;Sunshine 1;Passengers 2;Event Horizon 2;2001: A Space Odyssey/2001/2001 a space odyssey 8;Apollo 13 4;Moon 1;Ad Astra 2;Prometheus 2;Aliens 4;WALL-E/walle 4;Spaceballs 2;Galaxy Quest 3;Avatar 2;Serenity .5;Guardians of the Galaxy 4;Dune 2;Starship Troopers 2;Contact 2;Solaris .3;Elysium .3;Pitch Black .3;Oblivion .2;Lightyear 1;Lost in Space 1;Titan A.E. .2;Mission to Mars .1;Stowaway .1'],
+['culture', 'Name a sci-fi book or author about space', 'Dune 18;The Martian 10;Ender\'s Game/enders game 8;Foundation 8;The Hitchhiker\'s Guide to the Galaxy/hitchhikers guide/hitchhiker\'s guide 15;2001: A Space Odyssey 6;Isaac Asimov/asimov 8;Arthur C. Clarke/clarke 6;Frank Herbert/herbert 6;Ray Bradbury/bradbury 4;Robert Heinlein/heinlein 3;The Martian Chronicles/martian chronicles 4;Rendezvous with Rama 2;Contact 2;Solaris 1;Starship Troopers 3;Hyperion 1;The Three-Body Problem/three body problem 4;Project Hail Mary 4;Red Mars .5;Ringworld .5;Childhood\'s End .5;Stranger in a Strange Land 1;The War of the Worlds/war of the worlds 6;Cosmos 3;A Brief History of Time 3;Ursula K. Le Guin/le guin 1;Octavia Butler .5;Andy Weir 2;Carl Sagan 3;Jules Verne/verne 3;H. G. Wells/hg wells/wells 4'],
+['culture', 'Name a space-themed superhero or comic character', 'Superman 20;Captain Marvel 6;Silver Surfer 4;Green Lantern 8;Star-Lord/star lord 5;Rocket/rocket raccoon 3;Groot 5;Gamora 3;Thanos 8;Nova 1;Buzz Lightyear/buzz 10;Flash Gordon 3;Buck Rogers 2;Starfire 3;Martian Manhunter 3;Ronan 1;Drax 3;Hawkgirl 1;Galactus 4;Brainiac 2;Darkseid 2;Ultraman 1;Thor 3;Valkyrie .5;Hulk 1'],
 ];
-
-const BANK = [
-  ['Planets', 'Which planet is known as the Red Planet?', 'Mars', 'Venus', 'Mercury', 'Jupiter'],
-  ['Planets', 'What is the largest planet in our solar system?', 'Jupiter', 'Saturn', 'Neptune', 'Earth'],
-  ['Planets', 'Which planet has the most prominent ring system?', 'Saturn', 'Uranus', 'Neptune', 'Mars'],
-  ['Planets', 'Which planet rotates tilted almost on its side?', 'Uranus', 'Neptune', 'Saturn', 'Mercury'],
-  ['Planets', 'Which is the hottest planet in the solar system?', 'Venus', 'Mercury', 'Mars', 'Jupiter'],
-  ['Planets', 'Which planet is farthest from the Sun?', 'Neptune', 'Uranus', 'Saturn', 'Jupiter'],
-  ['Planets', 'How many planets orbit our Sun?', '8', '9', '7', '10'],
-  ['Planets', 'What is the largest moon in the solar system?', 'Ganymede', 'Titan', 'Europa', 'Our Moon'],
-  ['Planets', 'Which moon of Saturn has a thick atmosphere?', 'Titan', 'Enceladus', 'Mimas', 'Rhea'],
-  ['Planets', 'Olympus Mons, the tallest volcano known, is on which planet?', 'Mars', 'Venus', 'Earth', 'Mercury'],
-  ['Planets', 'Which planet has a giant storm called the Great Red Spot?', 'Jupiter', 'Mars', 'Saturn', 'Neptune'],
-  ['Planets', 'Which planet spins backwards compared with most of the others?', 'Venus', 'Mercury', 'Mars', 'Neptune'],
-  ['Planets', 'What is the Sun mostly made of?', 'Hydrogen', 'Oxygen', 'Iron', 'Carbon'],
-  ['Planets', 'Which moon of Jupiter has active volcanoes?', 'Io', 'Europa', 'Callisto', 'Ganymede'],
-  ['Planets', 'Between which two planets does the main asteroid belt lie?', 'Mars and Jupiter', 'Earth and Mars', 'Jupiter and Saturn', 'Venus and Earth'],
-  ['Planets', 'Which dwarf planet sits in the asteroid belt?', 'Ceres', 'Eris', 'Haumea', 'Makemake'],
-  ['Planets', 'About how long does sunlight take to reach Earth?', '8 minutes', '8 seconds', '8 hours', '1 minute'],
-  ['Planets', 'Which planet has the shortest year?', 'Mercury', 'Venus', 'Mars', 'Earth'],
-  ['Planets', 'Which atmospheric layer is where Earth\'s weather happens?', 'Troposphere', 'Stratosphere', 'Mesosphere', 'Exosphere'],
-  ['Planets', 'What causes the aurora (northern and southern lights)?', 'Solar particles hitting the atmosphere', 'Moonlight on ice', 'Volcano smoke', 'City lights'],
-  ['Stars', 'What is the name of our home galaxy?', 'The Milky Way', 'Andromeda', 'Triangulum', 'Whirlpool'],
-  ['Stars', 'Which star is the closest to Earth after the Sun?', 'Proxima Centauri', 'Sirius', 'Betelgeuse', 'Vega'],
-  ['Stars', 'Which star is the brightest in Earth\'s night sky?', 'Sirius', 'Polaris', 'Vega', 'Rigel'],
-  ['Stars', 'A very massive star can end its life as a...', 'Black hole', 'Comet', 'Asteroid', 'Planet'],
-  ['Stars', 'Which large spiral galaxy is heading toward the Milky Way?', 'Andromeda', 'Sombrero', 'Whirlpool', 'Pinwheel'],
-  ['Stars', 'Polaris is better known as the...', 'North Star', 'Dog Star', 'Morning Star', 'Red Giant'],
-  ['Stars', 'What is a rapidly spinning neutron star that sweeps beams of radiation called?', 'Pulsar', 'Nebula', 'Comet', 'Meteor'],
-  ['Stars', 'Which red supergiant marks the shoulder of Orion?', 'Betelgeuse', 'Rigel', 'Sirius', 'Vega'],
-  ['Stars', 'A light-year measures...', 'Distance', 'Time', 'Speed', 'Brightness'],
-  ['Stars', 'What type of star is our Sun?', 'Yellow dwarf', 'Red giant', 'White dwarf', 'Neutron star'],
-  ['Stars', 'What is a giant cloud of gas and dust where stars are born called?', 'Nebula', 'Quasar', 'Comet', 'Asteroid belt'],
-  ['Stars', 'About how old is the universe?', '13.8 billion years', '4.6 billion years', '100 million years', '1 trillion years'],
-  ['Stars', 'What shape is the Milky Way?', 'Barred spiral', 'Elliptical', 'Irregular', 'Ring'],
-  ['Stars', 'What lies at the center of the Milky Way?', 'A supermassive black hole', 'A neutron star', 'A red giant', 'A huge nebula'],
-  ['Stars', 'Which constellation contains the Big Dipper?', 'Ursa Major', 'Orion', 'Cassiopeia', 'Lyra'],
-  ['Missions', 'Who was the first human in space?', 'Yuri Gagarin', 'Neil Armstrong', 'Alan Shepard', 'John Glenn'],
-  ['Missions', 'Who was the first person to walk on the Moon?', 'Neil Armstrong', 'Buzz Aldrin', 'Yuri Gagarin', 'Michael Collins'],
-  ['Missions', 'What was the first artificial satellite?', 'Sputnik 1', 'Explorer 1', 'Vostok 1', 'Telstar'],
-  ['Missions', 'In which year did humans first land on the Moon?', '1969', '1965', '1972', '1961'],
-  ['Missions', 'Which mission carried the first humans to land on the Moon?', 'Apollo 11', 'Apollo 13', 'Gemini 4', 'Apollo 8'],
-  ['Missions', 'Which NASA rover landed on Mars in 2021?', 'Perseverance', 'Curiosity', 'Opportunity', 'Spirit'],
-  ['Missions', 'Which space telescope launched in 2021?', 'James Webb', 'Hubble', 'Kepler', 'Spitzer'],
-  ['Missions', 'Which probe, launched in 1977, became the first to reach interstellar space?', 'Voyager 1', 'Pioneer 10', 'Cassini', 'New Horizons'],
-  ['Missions', 'Who was the first woman in space?', 'Valentina Tereshkova', 'Sally Ride', 'Mae Jemison', 'Peggy Whitson'],
-  ['Missions', 'Which probe flew past Pluto in 2015?', 'New Horizons', 'Voyager 2', 'Juno', 'Dawn'],
-  ['Missions', 'About how high above Earth does the International Space Station orbit?', 'About 400 km', 'About 40 km', 'About 4,000 km', 'About 36,000 km'],
-  ['Missions', 'In which year did the Space Shuttle program end?', '2011', '1999', '2005', '2015'],
-  ['Missions', 'Which animal was the first to orbit Earth?', 'Laika the dog', 'Albert the monkey', 'Ham the chimp', 'Felicette the cat'],
-  ['Missions', 'Which spacecraft orbited Saturn from 2004 to 2017?', 'Cassini', 'Juno', 'Galileo', 'Magellan'],
-  ['Missions', 'Chandrayaan-3 landed near which part of the Moon in 2023?', 'The south pole', 'The north pole', 'The equator', 'The center of the far side'],
-  ['Cosmos', 'What force keeps the planets in orbit around the Sun?', 'Gravity', 'Magnetism', 'Friction', 'Wind'],
-  ['Cosmos', 'About how fast does light travel?', '300,000 km per second', '30,000 km per second', '3,000 km per second', '3 million km per second'],
-  ['Cosmos', 'Can sound travel through the vacuum of space?', 'No', 'Yes, but only slowly', 'Yes, near stars', 'Yes, in shadow'],
-  ['Cosmos', 'What is the boundary around a black hole called?', 'Event horizon', 'Corona', 'Photosphere', 'Heliopause'],
-  ['Cosmos', 'Which makes up the largest share of the universe\'s energy?', 'Dark energy', 'Ordinary matter', 'Dark matter', 'Radiation'],
-  ['Cosmos', 'What mostly causes the tides on Earth?', 'The Moon\'s gravity', 'Solar flares', 'Earth\'s wind', 'Ocean temperature'],
-  ['Cosmos', 'What is the leading theory for the origin of the universe?', 'The Big Bang', 'The Big Crunch', 'The Great Orbit', 'The Cosmic Wave'],
-  ['Cosmos', 'Why do astronauts float inside the International Space Station?', 'They are in free fall', 'There is no gravity there', 'They are too far from Earth', 'The station spins'],
-  ['Cosmos', 'What is a solar eclipse?', 'The Moon passes between Earth and the Sun', 'Earth passes between the Sun and the Moon', 'Mars blocks the Sun', 'The Sun turns off briefly'],
-];
-const QA = 'What is the name of Earth\'s only natural satellite?|The Moon|1;Which planet is called the Morning Star or the Evening Star?|Venus|3;Which spiral galaxy is the Milky Way\'s big neighbor?|Andromeda|2;Which space telescope was launched in 1990?|Hubble|1;What is the name of the SpaceX capsule that carries astronauts?|Crew Dragon/dragon|3;Which Russian space station was brought down in 2001?|Mir|4;What is the name of NASA\'s Mars helicopter?|Ingenuity|3;What gas makes up most of Jupiter?|Hydrogen|3;What is the second most common element in the universe?|Helium|3;What is the explosion at the end of a massive star\'s life called?|Supernova|2;What is the boundary around a black hole from which nothing escapes called?|Event horizon|3;What is the name of our galaxy?|The Milky Way|1;What do we call a group of stars forming a pattern in the sky?|Constellation|2;What is Saturn\'s largest moon?|Titan|2;What was the name of the first dog in orbit?|Laika|2;What color are the hottest stars?|Blue|4;What force pulls objects together in space?|Gravity|1;What do you call the Moon when it is completely lit?|Full moon|1;What do you call a planet\'s path around its star?|Orbit|1;What was the first American space station called?|Skylab|4;What was the Apollo 11 lunar module called?|Eagle|3;What was the Apollo 11 command module called?|Columbia|4;Which rocket carried Apollo astronauts to the Moon?|Saturn V/saturn 5|2;Which dwarf planet was discovered in 1930?|Pluto|2;What is the smaller of Mars\' two moons?|Deimos|4;Which space shuttle was lost in 1986?|Challenger|2;Which space shuttle was lost in 2003?|Columbia|3;Which was the first space shuttle to fly into space?|Columbia|4;Which big space telescope launched in 2021?|James Webb/webb/jwst|2;What is the layer of gases around Earth called?|The atmosphere|1;What is the Sun\'s constant stream of charged particles called?|The solar wind|3;Which planet is famous for its rings?|Saturn|1;What do we call the side of the Moon we never see from Earth?|The far side/dark side|3;What is the nearest star system to our own?|Alpha Centauri|3;What is the distance light travels in a year called?|A light-year/light year|2;What is a spinning neutron star that sweeps radio beams called?|A pulsar|3;What is an object whose gravity not even light escapes?|A black hole|1;What is a ball of ice and dust with a glowing tail?|A comet|1;What is the streak of light made by a small rock burning up in the atmosphere?|A meteor/shooting star|2;What do we call a rocky body orbiting the Sun between Mars and Jupiter?|An asteroid|2;What was Voyager 1\'s famous 1990 photo of Earth called?|Pale Blue Dot|4;What was the first spacecraft to land on a comet?|Philae|4;Which probe landed on Titan in 2005?|Huygens|5;What do we call the point where the Moon is closest to Earth?|Perigee|4;What shape is a planet\'s orbit?|An ellipse/oval|3;What is the unit astronomers use for how bright a star appears?|Magnitude|4;What is the name for a planet outside our solar system?|An exoplanet|3;What do we call the dark, cooler patches seen on the Sun?|Sunspots|3;What is the outer atmosphere of the Sun called?|The corona|4;Which project photographed a black hole shadow for the first time in 2019?|Event Horizon Telescope/eht|4;Which NASA program aims to return humans to the Moon?|Artemis|2;What is the largest planet in the solar system?|Jupiter|1;What do we call a mission that flies past a planet without stopping?|A flyby|4;What were the two big side rockets on the Space Shuttle called?|Solid rocket boosters|5;What word describes no apparent gravity in orbit?|Weightlessness/microgravity|3;What is Earth\'s tilt angle, about?|23.5 degrees/23 degrees/23.4 degrees|5;What is the speed of light, about, in km per second?|300000/300,000/299792|4;How many Apollo missions landed on the Moon?|6/six|3;How many people have walked on the Moon?|12/twelve|3;How many planets are in our solar system?|8/eight|1;How many moons does Earth have?|1/one|1;How many planets have rings?|4/four|4';
+// "Name a space word that starts with ..."
+const LETTERS = {
+S: 'Star 20;Sun 25;Saturn 20;Satellite 12;Space 10;Supernova 8;Shuttle 6;Spacesuit/space suit 4;Solar system 6;Spacecraft 4;Sputnik 3;Sirius 3;Skylab 2;Starship 3;Sunspot 2;SpaceX 4;Soyuz 3;Saturn V 3;Solar flare 2;Sombrero 1;Sagittarius 1;Spiral galaxy 1;Stratosphere 1',
+M: 'Moon 30;Mars 25;Mercury 15;Milky Way 15;Meteor 10;Mir 4;Meteorite 6;Mission 3;Messier 3;Mare 1;Mariner 2;Magellan 1;Meteoroid 3;Magnetosphere 2;Makemake 1;Mimas 1;Miranda 1;Mass Effect 1;Mission Control 3;Microgravity 3;M87 1',
+A: 'Apollo 25;Asteroid 18;Astronaut 20;Andromeda 14;Artemis 8;Aurora 6;Atlas 4;Aldrin 4;Armstrong 4;Antares 3;Atmosphere 4;Aries 2;Aquarius 2;Alpha Centauri 5;Astronomy 5;Aphelion 2;Apogee 2;Ariane 2;Altair 1;Aldebaran 1;Ares 1;Arecibo 1',
+C: 'Comet 25;Cosmos 12;Crater 10;Constellation 12;Cassini 6;Cygnus 3;Capsule 4;Challenger 5;Columbia 4;Curiosity 6;Ceres 3;Centaurus 2;Cosmonaut 5;Corona 4;Cassiopeia 5;Collins 1;Chandra 1;Callisto 2;Charon 3;Canopus 1;Crux 2;Capella 1;Cislunar .5',
+P: 'Planet 25;Pluto 20;Pulsar 6;Polaris 8;Probe 6;Perseverance 6;Pioneer 4;Pleiades 5;Perseids 4;Proxima 5;Payload 2;Pegasus 3;Perihelion 1;Phobos 3;Pathfinder 1;Photosphere 1;Parsec 3;Phoenix 1;Perseus 1;Pallas .3;Planetarium 1;Pale Blue Dot 2;Pillars of Creation 2',
+E: 'Earth 30;Eclipse 15;Europa 10;Enceladus 5;Eris 3;Enterprise 5;Endeavour 4;Equinox 3;Event horizon 5;Explorer 3;ESA 5;Exoplanet 8;Eagle 4;Eros 1;Elliptical galaxy 1;Exosphere 1;Escape velocity 2;Eta Carinae 1;Eagle Nebula 1;Epsilon Eridani .3',
+V: 'Venus 30;Voyager 20;Vega 6;Viking 5;Vostok 4;Vacuum 5;Virgo 3;Vesta 3;Vulcan 2;Valles Marineris 4;Van Allen belt/van allen belts 3;Vanguard 2;Vandenberg 1;Vela 1;Vera Rubin 1;Venera 1;Verne 1',
+G: 'Galaxy 25;Gravity 20;Galileo 10;Ganymede 6;Gemini 6;Gagarin 5;Glenn 3;Gas giant 4;Goldilocks zone 3;GPS 3;Gaia 2;Giotto 1;Geostationary 3;Gateway 1;Grissom 1;Gliese 1;Globular cluster 1;Great Red Spot 4;Gamma ray 2;Gale Crater 1',
+H: 'Hubble 25;Halley\'s Comet/halley 12;Hydrogen 10;Helium 8;Houston 8;Haumea 2;Hercules 3;Horsehead Nebula 3;Hayabusa 2;Hawking 6;Helios 1;Hydra 1;Hyperion 1;Heliosphere 2;Horizon 1;Hale-Bopp 3;Hubble Space Telescope 3;Hadley Rille .3;Hertzsprung-Russell diagram 1',
+O: 'Orion 25;Orbit 20;Oort cloud 6;Opportunity 6;Olympus Mons 8;Observatory 5;Oberon 2;Odyssey 3;Oxygen 3;Orbiter 3;Occultation 1;Opposition 1;Orion Nebula 3;Omega Centauri 1;Oumuamua 2;Outer space 4;Ophiuchus 1;Osiris-REx 1',
+L: 'Luna 6;Lunar 8;Light-year 15;Laika 8;Lyra 3;Leonids 3;LEO 2;Lander 4;Launch 8;Lovell 3;Lagrange point 3;Lunokhod 1;Lucy 1;Leo 4;Large Magellanic Cloud 2;Lunar eclipse 6;Liftoff 4;Launch pad 3;Lunar module 3;Local Group 1',
+N: 'Neptune 25;Nebula 18;NASA 25;Neutron star 8;Nova 5;North Star 6;Neil Armstrong 8;New Horizons 6;Nix 1;Nozzle 1;Nucleus 2;Northern lights 3;NASA JPL 1;Nereid 1;Nuclear fusion 2;New moon 6;Nostromo 1;NEAR 1',
+R: 'Rocket 25;Rover 12;Rigel 5;Rings 6;Ride 3;Roscosmos 5;Rosetta 3;Red giant 6;Redshift 3;Regulus 1;Red Planet 4;Reentry 3;Retrograde 2;Rhea 1;Rocket Lab 1;Ring Nebula 1;Radio telescope 3;Rosalind Franklin 1',
+U: 'Uranus 30;Universe 25;Ursa Major 8;UFO 6;Umbriel 1;Ulysses 2;Ursa Minor 4;Ultraviolet 2;USS Enterprise 1;Uhura 1;Unity 1;United Launch Alliance 1',
+J: 'Jupiter 40;JWST/james webb/webb 15;Juno 6;JAXA 3;JPL 6;Jemison 2;Jezero 3;Jodrell Bank 1;Jovian 2;Jansky 1;Jocelyn Bell Burnell 1;Jim Lovell 1',
+K: 'Kepler 8;Kuiper belt 8;Kennedy 8;Karman line 4;Korolev 3;Kibo 1;Kourou 2;Kerbal 3;Kelvin 3;Kilonova 1;Kepler-22b 1;Kármán 1;Kuiper 3;Kosmos 1;Kourou 1;Keck 1',
+B: 'Black hole 30;Big Bang 22;Betelgeuse 8;Blue Origin 4;Baikonur 4;Buzz Aldrin 5;Binary star 3;Bennu 2;Beehive Cluster 1;Big Dipper 5;Barnard\'s Star 1;Brown dwarf 2;Boosters 2;Blue giant 1;Blood moon 2;Blue moon 2;Beresheet 1;BepiColombo 1',
+D: 'Dawn 2;DART 3;Deimos 3;Dragon 5;Dwarf planet 10;Discovery 6;Dione 1;Dubhe 1;Dark matter 12;Dark energy 8;Dark side of the Moon 5;Docking 3;Dust 3;Doppler effect 2;Draco 1;Deep Space Network 1;Dyson sphere 2',
+I: 'Io 10;ISS 25;ISRO 5;Interstellar 12;Iapetus 1;Ingenuity 3;Ice giant 3;InSight 2;Intergalactic 2;Impact crater 3;Infrared 3;Isaac Newton 3;Iridium 1;Intelsat 1',
+F: 'Falcon 9 20;Falcon Heavy 8;Full moon 10;Fomalhaut 1;Freedom 7 1;Flyby 3;Fusion 3;Fireball 3;Freefall 1;Flare 2;Fermi 1;Flight director 1;First Man 1;Friendship 7 1;Far side of the Moon 3',
+W: 'Webb 15;Whirlpool Galaxy 4;Wormhole 8;Weightlessness 10;WALL-E 3;Wolf 359 1;White dwarf 8;Weather satellite 1;WISE 1;Wallops 1;Wernher von Braun 2;Wormwood .1;Waning moon 1;Waxing moon 1;Wolf moon 1',
+Z: 'Zenith 8;Zodiac 12;Zond 1;Zvezda 2;Zarya 2;Zhurong 2;Zero gravity 15;Zeta Reticuli 2;Zubenelgenubi 1;Zubeneschamali 1;Zeus 1;Zodiacal light 2;Zenith telescope .3',
+T: 'Telescope 20;Titan 10;Triton 4;Tycho 2;Tiangong 3;TESS 2;Tereshkova 3;Transit 3;Taurus 4;Trappist-1 3;Tidal locking 1;Tardigrade 1;Thrust 5;Tsiolkovsky 2;Trojan 1;Tharsis 1;Tang 1;Tranquility Base 3;Tail 2;Tombaugh 1',
+Y: 'Yuri Gagarin 30;Yang Liwei 2;Yutu 4;Yellow dwarf 5;Year 6;Yoda 2;Yerkes Observatory 1;Yohkoh 1;Yutu-2 1;Yamato 1',
+X: 'X-ray 15;X-15 3;X-Wing 3;XMM-Newton 2;Xenon 3;Xichang 1;XB-70 1;X-37B 3;Xi Aurigae .1;Xena 2;Xenomorph 6;Xanadu 1;X-1 1',
+Q: 'Quasar 30;Quark 3;Quaoar 2;Quadrantids 3;Quest 1;Quiescent 1;Quantum 5;Quintessence 2;Quaoar 1;Quasi-stellar 2',
+};
 
 
-
-// ---------------------------------------------------------------- questions: everything is answered by typing
+// ---------------------------------------------------------------- prompts: every prompt has many valid answers, each with a popularity weight
+const PACKS = [['all', 'Mixed'], ['planets', 'Planets & moons'], ['stars', 'Stars & sky'], ['missions', 'Missions & rockets'], ['people', 'People'], ['culture', 'Pop culture'], ['words', 'Word play'], ['live', 'Live: anything (Wikidata)']];
+const PACK_NAME = Object.fromEntries(PACKS);
+const OLD_PACK = ['planets', 'planets', 'stars', 'stars', 'missions', 'people', 'missions', 'missions', 'stars', 'missions', 'stars', 'planets', 'stars', 'planets', 'people', 'culture', 'missions', 'planets', 'stars', 'stars', 'culture', 'missions', 'stars', 'missions', 'stars', 'missions', 'missions', 'stars'];
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
-const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const EXTRA = { 'united launch alliance': ['ula'], 'the soviet union': ['ussr', 'soviet union', 'soviet'], 'usa': ['united states', 'us', 'america'], 'uae space agency': ['uae', 'mbrsc'], 'the sea of tranquility': ['tranquility', 'tranquility base', 'sea of tranquillity', 'mare tranquillitatis'], 'iron oxide, or rust': ['rust', 'iron oxide', 'iron'], 'carbon dioxide': ['co2'], 'earth\'s tilted axis': ['tilt', 'axial tilt', 'tilted axis', 'its tilt'], 'tidal locking': ['tidal lock', 'tidal locked', 'synchronous rotation'], 'the event horizon telescope': ['eht', 'event horizon'], 'the local group': ['local group'], 'the moon': ['moon', 'luna'], 'crew dragon': ['dragon'], 'nasa': ['national aeronautics and space administration'], 'esa': ['european space agency'], 'isro': ['indian space research organisation'], 'jaxa': ['japan aerospace exploration agency'] };
-function aliasesFor(correct, extra, person) {
-  const set = new Set([norm(correct)]), c = String(correct);
-  for (const x of (extra || [])) set.add(norm(x)); for (const x of (EXTRA[c.toLowerCase()] || [])) set.add(norm(x));
-  const m = c.match(/^about\s+(.*)$/i); if (m) set.add(norm(m[1]));
-  const num = c.match(/^(?:about\s+)?([\d.,]+)/i); if (num) { const n = num[1].replace(/,/g, ''); set.add(norm(n)); if (NUMW[+n]) set.add(NUMW[+n]); }
-  if (person) { const w = norm(c).split(' '); if (w.length > 1) set.add(w[w.length - 1]); }
-  return [...set].filter(Boolean);
+const BUILT = [], LIVE = [];
+function mkPrompt(pack, text, entries) {
+  const tot = entries.reduce((a, e) => a + e.w, 0); let mx = 0; entries.forEach(e => { e.p = e.w / tot * 100; if (e.p > mx) mx = e.p; });
+  const map = new Map(); for (const e of entries) for (const a of e.aliases) if (a && !map.has(a)) map.set(a, e);
+  return { pack, text, entries, map, maxP: mx };
 }
-const okAnswer = c => String(c).length <= 28 && String(c).split(/\s+/).length <= 4;
-const QS = [], LIST_QS = [], seenText = new Set();
-function mkQ(cat, text, entries, single) { const map = new Map(); for (const e of entries) for (const a of e.aliases) if (!map.has(a)) map.set(a, e); return { type: 'list', single, cat, text, entries, map }; }
-LISTS.forEach(([text, raw]) => {
-  const entries = raw.split(';').map(x => { const m = x.trim().match(/^(.*)\s+([\d.]+)$/); const names = m[1].split('/'); return { name: names[0], aliases: names.map(norm), w: +m[2] }; });
-  const tot = entries.reduce((a, e) => a + e.w, 0); entries.forEach(e => { e.p = e.w / tot * 100; }); LIST_QS.push(mkQ('NAME ONE', text, entries, false));
-});
-const GW = [0, 30, 16, 8, 3, 1];
-function group(cat, text, items) {                                                     // items: [name, fam, alias...]
-  const entries = items.map(x => ({ name: x[0], aliases: aliasesFor(x[0], x.slice(2)), w: GW[x[1]] })); const tot = entries.reduce((a, e) => a + e.w, 0); entries.forEach(e => { e.p = e.w / tot * 100; });
-  LIST_QS.push(mkQ(cat, text, entries, false));
+function parseRaw(pack, text, raw) {
+  const entries = [];
+  for (const x of raw.split(';')) { const m = x.trim().match(/^(.*\S)\s+(\d*\.?\d+)$/); if (!m || !(+m[2] > 0)) continue; const names = m[1].split('/'); entries.push({ name: names[0], aliases: names.map(norm), w: +m[2] }); }
+  return mkPrompt(pack, text, entries);
 }
-function single(cat, text, correct, fam, extra, person) {
-  if (!okAnswer(correct) || seenText.has(text)) return; seenText.add(text);
-  const e = { name: correct, aliases: aliasesFor(correct, extra, person), p: FAM_P[fam] || 40 }; QS.push(mkQ(cat, text, [e], true));
+LISTS.forEach(([text, raw], i) => BUILT.push(parseRaw(OLD_PACK[i] || 'stars', text, raw)));
+NEWLISTS.forEach(([pack, text, raw]) => BUILT.push(parseRaw(pack, text, raw)));
+Object.keys(LETTERS).forEach(L => BUILT.push(parseRaw('words', 'Name a space-related word that starts with ' + L, LETTERS[L])));
+const GW = [0, 30, 16, 8, 3, 1], CATPACK = { 'MOONS': 'planets', 'STARS': 'stars', 'DEEP SKY': 'stars', 'MISSIONS': 'missions', 'PEOPLE': 'people' };
+function group(cat, text, items) {                                                    // items: [name, rarity 1-5, alias...]
+  const entries = items.map(x => ({ name: x[0], aliases: [norm(x[0])].concat(x.slice(2).map(norm)), w: GW[x[1]] || 1 }));
+  BUILT.push(mkPrompt(CATPACK[cat] || 'stars', text, entries));
 }
-const rows = s => s.split(';').map(r => r.split('|'));
 (function build() {
-  for (const [m, pl, f] of rows(MOONS)) single('MOONS', 'Which world does the moon ' + m + ' orbit?', pl, +f);
-  for (const [s, c, f] of rows(STARS)) single('STARS', 'In which constellation is the star ' + s + '?', c, +f);
-  for (const [o, c, f] of rows(DEEP)) single('DEEP SKY', 'In which constellation can you find ' + o + '?', c, +f);
-  for (const [pr, t, f] of rows(PROBES)) single('MISSIONS', 'Which destination did ' + pr + ' visit or study?', t, +f);
-  for (const [t, y, f] of rows(YEARS)) single('HISTORY', t + ' in which year?', y, +f);
-  for (const [q, a, f] of rows(PEOPLE)) single('PEOPLE', q, a, +f, [], true);
-  for (const [q, a, f] of rows(ORG_ROWS)) single('AGENCIES', q, a, +f);
-  for (const [q, a, f] of rows(COUNTRY_ROWS)) single('AGENCIES', q, a, +f);
-  for (const [rk, o, f] of rows(ROCKET_ROWS)) single('ROCKETS', 'Who builds the ' + rk + '?', o, +f);
-  for (const [p, g, f] of rows(GODS)) single('PLANETS', 'Which planet is named after ' + g + '?', p, +f);
-  PLANETS.forEach((p, i) => single('PLANETS', 'Which planet is number ' + (i + 1) + ' from the Sun?', p, i === 0 || i === 2 || i === 3 ? 2 : 3));
-  for (const c of CONCEPTS) { const x = c.split('|'); single('SPACE', x[0], x[1], +x[5]); }
-  for (const b of BANK) single(b[0].toUpperCase(), b[1], b[2], b[6] || 2);
-  for (const [q, a, f] of rows(QA)) { const al = a.split('/'); single('SPACE', q, al[0], +f, al.slice(1)); }
-  // "name one" questions built from the tables: every moon, star, probe... that fits counts
-  const moons = rows(MOONS);
-  for (const pl of ['Saturn', 'Jupiter', 'Uranus', 'Neptune', 'Mars', 'Pluto']) group('MOONS', 'Name a moon of ' + pl, moons.filter(x => x[1] === pl).map(x => [x[0], +x[2]]));
+  const moons = MOONS.split(';').map(r => r.split('|'));
+  for (const pl of ['Saturn', 'Jupiter', 'Uranus', 'Neptune', 'Mars', 'Pluto']) { const it = moons.filter(x => x[1] === pl).map(x => [x[0], +x[2]]); if (it.length >= 2) group('MOONS', 'Name a moon of ' + pl, it); }
   group('STARS', 'Name a star in the constellation Orion', [['Betelgeuse', 2], ['Rigel', 2], ['Bellatrix', 4], ['Alnitak', 5], ['Alnilam', 5], ['Mintaka', 5], ['Saiph', 5]]);
   group('STARS', 'Name one of the three stars of Orion\'s Belt', [['Alnitak', 4], ['Alnilam', 4], ['Mintaka', 4]]);
   group('DEEP SKY', 'Name an object you can find in the constellation Orion', [['Orion Nebula', 2], ['Horsehead Nebula', 3], ['Flame Nebula', 5], ['Betelgeuse', 3], ['Rigel', 3], ['Orion\'s Belt', 2]]);
@@ -6191,8 +6093,18 @@ const rows = s => s.split(';').map(r => r.split('|'));
   group('PEOPLE', 'Name a person who has walked on the Moon', [['Neil Armstrong', 1], ['Buzz Aldrin', 1], ['Pete Conrad', 3], ['Alan Bean', 4], ['Alan Shepard', 3], ['Edgar Mitchell', 4], ['David Scott', 4], ['James Irwin', 4], ['John Young', 4], ['Charles Duke', 4], ['Eugene Cernan', 3], ['Harrison Schmitt', 4]].map(x => [x[0], x[1]].concat(norm(x[0]).split(' ').slice(-1))));
   group('PEOPLE', 'Name a woman who has flown in space', [['Valentina Tereshkova', 2], ['Sally Ride', 2], ['Mae Jemison', 3], ['Peggy Whitson', 3], ['Christa McAuliffe', 3], ['Kalpana Chawla', 3], ['Sunita Williams', 3], ['Samantha Cristoforetti', 4], ['Svetlana Savitskaya', 5], ['Eileen Collins', 4], ['Christina Koch', 3], ['Jessica Meir', 4], ['Helen Sharman', 4]].map(x => [x[0], x[1]].concat(norm(x[0]).split(' ').slice(-1))));
 })();
-const SPACE_RE = /\b(space|planet|planets|moon|moons|lunar|star|stars|sun|solar|galaxy|galaxies|nasa|astronaut|astronomy|astronomer|orbit|rocket|comet|asteroid|universe|cosmos|cosmic|telescope|mars|venus|jupiter|saturn|mercury|neptune|uranus|pluto|apollo|satellite|eclipse|nebula|black hole|constellation|milky way|spacecraft|cosmonaut|shuttle|iss|meteor|gravity|big bang)\b/i;
-function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+
+// ---------------------------------------------------------------- scoring: the rarer the answer, the more points; every point is worth 10 km
+const MAXKM = 7000;
+const ptsOf = (e, q) => clamp(Math.round(100 * (1 - Math.sqrt(e.p / q.maxP))), 3, 100);
+const TIERS = [[0, 'COMMON', '#9fb4d6'], [15, 'UNCOMMON', '#6fe0a0'], [35, 'RARE', '#6fb7ff'], [60, 'EPIC', '#c792ff'], [85, 'LEGENDARY', '#ffd24a']];
+const tierOf = pts => { let t = TIERS[0]; for (const x of TIERS) if (pts >= x[0]) t = x; return t; };
+const TITLES = [[0, 'Launchpad hopper'], [1000, 'Suborbital flyer'], [2500, 'Low-orbit pilot'], [4000, 'Belt crosser'], [5500, 'Radiation rider'], [6500, 'Summit seeker'], [6900, 'Apex pilot']];
+const titleOf = km => TITLES.filter(t => km >= t[0]).pop()[1];
+const SQ = { COMMON: '⬜', UNCOMMON: '🟩', RARE: '🟦', EPIC: '🟪', LEGENDARY: '🟨' };
+const MILES = [[100, 'KARMAN LINE', '#7ac8ff'], [408, 'ISS', '#ffffff'], [540, 'HUBBLE', '#ffd166'], [2000, 'LOW EARTH ORBIT ENDS', '#7ac8ff'], [MAXKM, 'SUMMIT', '#ff9ec2']];
+
+function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[m][n]; }
 function matchEntry(q, typed) {
   const t = norm(typed); if (!t) return null; if (q.map.has(t)) return q.map.get(t);
   let best = null, bd = 9;                                                            // forgive typos
@@ -6200,140 +6112,134 @@ function matchEntry(q, typed) {
   return best;
 }
 
-// ---------------------------------------------------------------- online questions: Open Trivia DB and The Trivia API, kept only when the answer is short enough to type
-const API = { pool: [], busy: false };
-const dec = s => { try { return decodeURIComponent(String(s)); } catch (e) { return String(s); } };
-function loadCache() { try { const a = JSON.parse(store.get('qz.api2') || '[]'); if (Array.isArray(a)) API.pool = a.filter(q => q && q.text && q.correct); } catch (e) { API.pool = []; } }
-function saveCache() { store.set('qz.api2', JSON.stringify(API.pool.slice(-900))); }
-const apiOK = x => x.text && x.correct && x.text.length <= 190 && String(x.correct).length <= 26 && String(x.correct).split(/\s+/).length <= 4 && !/^(true|false|none of the above|all of the above)$/i.test(x.correct) && !/following|which of these|which one of|of these|the options|which of them/i.test(x.text);
-function addApi(list) { const seen = new Set(API.pool.map(q => q.text)); let n = 0; for (const q of list) { if (!apiOK(q) || seen.has(q.text)) continue; seen.add(q.text); q.space = SPACE_RE.test(q.text + ' ' + q.correct); API.pool.push(q); n++; } return n; }
-async function getJSON(url, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 9000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
-const diffFam = d => d === 'easy' ? 2 : d === 'hard' ? 4 : 3;
-async function fetchOpenTDB(cat) { const j = await getJSON('https://opentdb.com/api.php?amount=50&type=multiple&encode=url3986&category=' + cat); if (j.response_code === 5) throw new Error('rate'); return (j.results || []).map(x => ({ cat: dec(x.category).toUpperCase().replace(/^SCIENCE: /, ''), text: dec(x.question), correct: dec(x.correct_answer), fam: diffFam(x.difficulty) })); }
-async function fetchTriviaApi(cat) { const j = await getJSON('https://the-trivia-api.com/v2/questions?limit=50&categories=' + cat); return (Array.isArray(j) ? j : []).map(x => ({ cat: String(x.category || 'TRIVIA').toUpperCase().replace(/_/g, ' '), text: x.question && x.question.text, correct: x.correctAnswer, fam: diffFam(x.difficulty) })); }
-async function refreshApi() {
-  if (API.busy) return; API.busy = true; apiStatus();
-  const jobs = [() => fetchOpenTDB(17), () => fetchTriviaApi('science'), () => fetchOpenTDB(17), () => fetchOpenTDB(9), () => fetchTriviaApi('general_knowledge')]; let fail = 0;
-  for (const job of jobs) { try { addApi(await job()); saveCache(); apiStatus(); } catch (e) { fail++; } await new Promise(r => setTimeout(r, 5400)); if (!active) break; }
-  API.busy = false; apiStatus(fail === jobs.length && !API.pool.length ? 'Could not reach the online question services. Built-in questions only.' : '');
+// ---------------------------------------------------------------- live prompts: Wikidata SPARQL (free, no key). Popularity = how many Wikipedia languages have an article.
+const WD_CLASSES = [['Q3624078', 'Name a country'], ['Q11344', 'Name a chemical element'], ['Q39367', 'Name a dog breed'], ['Q9143', 'Name a programming language'], ['Q34379', 'Name a musical instrument'], ['Q131436', 'Name a board game'], ['Q5119', 'Name a capital city'], ['Q3314483', 'Name a fruit']];
+const WD = { busy: false, ok: 0 }, WD_TTL = 14 * 864e5;
+function wdCache() { try { return JSON.parse(store.get('qz.wd1') || '{}') || {}; } catch (e) { return {}; } }
+async function wdFetch(qid) {
+  const sparql = 'SELECT ?itemLabel ?sl (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE { ?item wdt:P31 wd:' + qid + '; wikibase:sitelinks ?sl . FILTER(?sl > 6) OPTIONAL { ?item skos:altLabel ?alt . FILTER(LANG(?alt) = "en") } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?itemLabel ?sl ORDER BY DESC(?sl) LIMIT 150';
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 20000);
+  try { const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql), { signal: c.signal, headers: { Accept: 'application/sparql-results+json' } }); if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
+    return j.results.bindings.map(b => [b.itemLabel.value, (b.alts ? b.alts.value : '').split('|').filter(x => x && x.length < 40).slice(0, 4), +b.sl.value]).filter(x => !/^Q\d+$/.test(x[0])); } finally { clearTimeout(tm); }
 }
-function apiPool() { const spaceOnly = $('qzSpaceOnly').checked, l = API.pool.filter(q => !spaceOnly || q.space); return l.length >= 6 ? l : []; }
-function apiStatus(msg) { const sp = API.pool.filter(q => q.space).length; $('qzApiMsg').textContent = msg || ('Online questions on this device: ' + API.pool.length + ' (' + sp + ' about space).' + (API.busy ? ' Fetching more...' : '')); }
-const apiQ = x => mkQ(x.cat || 'TRIVIA', x.text, [{ name: x.correct, aliases: aliasesFor(x.correct), p: FAM_P[x.fam] || 40 }], true);
+function wdPrompt(text, rows) {
+  const seen = new Set(), entries = [];
+  for (const [name, alts, sl] of rows) { const k = norm(name); if (!k || seen.has(k)) continue; seen.add(k); entries.push({ name, aliases: [k].concat(alts.map(norm)).filter(Boolean), w: Math.pow(sl, 1.6) }); }
+  return entries.length >= 12 ? mkPrompt('live', text, entries) : null;
+}
+async function loadLive() {
+  WD.busy = true; LIVE.length = 0; const cache = wdCache(); let done = 0, changed = false;
+  const jobs = WD_CLASSES.map(async ([qid, text]) => {
+    try { let rec = cache[qid]; if (!rec || Date.now() - rec.t > WD_TTL) { try { rec = { t: Date.now(), rows: await wdFetch(qid) }; cache[qid] = rec; changed = true; } catch (e) { if (!rec) throw e; } }
+      const p = wdPrompt(text, rec.rows); if (p) LIVE.push(p); } catch (e) { /* skip this class */ }
+    done++; $('qzApiMsg').textContent = 'Asking Wikidata for fresh prompts... ' + done + '/' + WD_CLASSES.length;
+  });
+  await Promise.all(jobs); if (changed) store.set('qz.wd1', JSON.stringify(cache)); WD.busy = false; WD.ok = LIVE.length; return LIVE.length;
+}
 
 // ---------------------------------------------------------------- decks
-function dailyDeck(dateKey) {
-  const r = mulberry(hashStr('quasar-' + dateKey)), lists = shuffle(LIST_QS, r).slice(0, 3), singles = shuffle(QS, r).slice(0, 4);
-  return [singles[0], lists[0], singles[1], lists[1], singles[2], singles[3], lists[2]];
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => dayKey(new Date());
+function pastDays(n) { const out = []; for (let i = 0; i < n; i++) { const d = new Date(); d.setDate(d.getDate() - i); out.push(dayKey(d)); } return out; }
+function makeDeck(seed, packId, avoid) {
+  const r = mulberry(hashStr('quasar-' + seed)); let pool = packId === 'live' ? LIVE.slice() : packId === 'all' ? BUILT.slice() : BUILT.filter(p => p.pack === packId);
+  if (packId === 'live' && pool.length < 7) pool = pool.concat(BUILT.filter(p => p.pack !== 'words'));
+  let sh = shuffle(pool, r); if (avoid && avoid.size) { const fresh = sh.filter(p => !avoid.has(p.text)); if (fresh.length >= 7) sh = fresh; }
+  if (packId !== 'all') return sh.slice(0, 7);
+  const out = [], cnt = {};
+  for (const p of sh) { if (out.length >= 7) break; if ((cnt[p.pack] || 0) >= 2) continue; cnt[p.pack] = (cnt[p.pack] || 0) + 1; out.push(p); }
+  return out;
 }
-let seen = new Set();
-function nextEndless(r) {
-  for (let tries = 0; tries < 40; tries++) {
-    const x = r(), ap = $('qzOnline').checked ? apiPool() : []; let q;
-    if (x < .3) q = pick(LIST_QS, r); else if (ap.length && x < .55) q = apiQ(pick(ap, r)); else q = pick(QS, r);
-    if (seen.has(q.text)) continue; seen.add(q.text); return q;
-  }
-  seen = new Set(); return pick(QS, r);
-}
-
-// ---------------------------------------------------------------- scoring: the rarer the answer, the higher the ship climbs
-const TIERS = [[12, 'COMMON', '#9fb4d6'], [5, 'UNCOMMON', '#6fe0a0'], [2, 'RARE', '#6fb7ff'], [.7, 'EPIC', '#c792ff'], [0, 'LEGENDARY', '#ffd24a']];
-const tierOf = p => TIERS.find(t => p >= t[0]) || TIERS[4];
-const baseGain = p => Math.round(600 + 5400 * Math.pow(clamp(1 - Math.sqrt(p / 60), 0, 1), 1.2));
-const TITLES = [[0, 'Launchpad hopper'], [1500, 'Suborbital flyer'], [6000, 'Low Earth Orbit pilot'], [20200, 'GPS-orbit navigator'], [35786, 'Geostationary captain'], [100000, 'Cislunar voyager'], [384400, 'Lunar orbit commander'], [1500000, 'Deep-space legend']];
-const titleOf = km => TITLES.filter(t => km >= t[0]).pop()[1];
-const MILES = [[100, 'KARMAN LINE', '#7ac8ff'], [408, 'ISS', '#ffffff'], [2000, 'LOW EARTH ORBIT ENDS', '#7ac8ff'], [20200, 'GPS SATELLITES', '#9be06a'], [35786, 'GEOSTATIONARY ORBIT', '#ffd166'], [384400, 'THE MOON', '#e8e8f0'], [1500000, 'JAMES WEBB (L2)', '#c792ff'], [3000000, 'DEEP SPACE', '#6fe0ff']];
 
 // ---------------------------------------------------------------- game state
-let unlocked = false, active = false, mode = store.get('qz.mode') || 'daily';
-let state = 'title', deck = [], ri = 0, hull = 3, alt = 0, targetAlt = 0, shownAlt = 0, streak = 0, q = null, tLeft = 0, tTotal = 25, tries = 0, rafId = 0, lastT = 0, rr = Math.random, shake = 0, flash = 0, thrust = 0, results = [], clock = 0;
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let unlocked = false, active = false, mode = store.get('qz.mode') || 'daily', pack = store.get('qz.pack') || 'all', arcDate = null, recent = new Set();
+if (!['daily', 'archive', 'unlimited'].includes(mode)) mode = 'daily'; if (!PACK_NAME[pack]) pack = 'all';
+let state = 'title', deck = [], ri = 0, alt = 0, targetAlt = 0, shownAlt = 0, q = null, tLeft = 25, tTotal = 25, tries = 0, rafId = 0, lastT = 0, shake = 0, flash = 0, thrust = 0, results = [], clock = 0, runKey = '', runLabel = '';
 const cv = $('qzCv'), g = cv.getContext('2d');
-let CW = 600, CH = 400, DPR = 1, stars = [], parts = [], shoots = [];
+let CW = 600, CH = 400, DPR = 1, stars = [], parts = [], shoots = [], pops = [], rings = [], cities = [];
 function resize() { const r = cv.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2); CW = Math.max(100, r.width); CH = Math.max(100, r.height); cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR); }
-for (let i = 0; i < 220; i++) stars.push({ x: Math.random(), y: Math.random(), z: Math.random() < .6 ? 1 : Math.random() < .7 ? 2 : 3, s: Math.random(), tw: Math.random() * 6 });
+for (let i = 0; i < 260; i++) stars.push({ x: Math.random(), y: Math.random(), z: Math.random() < .6 ? 1 : Math.random() < .7 ? 2 : 3, tw: Math.random() * 6 });
+for (let i = 0; i < 90; i++) cities.push({ x: Math.random(), y: Math.random(), s: .6 + Math.random() * 1.6 });
 const NEB = [[.2, .25, .55, '110,70,220'], [.8, .6, .6, '40,150,220'], [.45, .85, .5, '210,70,150'], [.9, .1, .4, '80,60,200']];
+const CLOUDS = Array.from({ length: 16 }, (_, i) => ({ x: Math.random(), a: 6 + Math.random() * 9, s: .6 + Math.random() * .9, v: .004 + Math.random() * .01, k: i }));
 
 function showPanel(w) { for (const p of ['Lock', 'Start', 'Over']) $('qz' + p).classList.toggle('show', w === p); root.classList.toggle('playing', w === null); }
+function packKey() { return mode === 'daily' ? 'daily.' + today() : mode === 'archive' ? 'daily.' + (arcDate || '') : 'unl.' + pack; }
 function refreshPick() {
-  for (const b of document.querySelectorAll('.qzMode')) b.classList.toggle('on', b.dataset.m === mode);
-  $('qzModeDesc').textContent = mode === 'daily' ? 'Seven questions, the same for every pilot today. Three hull points. Aim for geostationary orbit (35,786 km).' : 'Endless questions until your hull gives out. Built-in questions plus online ones. How far can you go?';
-  const best = +store.get(mode === 'daily' ? 'qz.best.' + today() : 'qz.best.endless') || 0; $('qzBest').textContent = best ? (mode === 'daily' ? 'Your best today: ' : 'Your best voyage: ') + fmt(best) + ' km' : 'No flight logged yet.';
-  $('qzOnlineRow').style.display = mode === 'daily' ? 'none' : ''; apiStatus();
+  for (const b of document.querySelectorAll('.qzMode[data-m]')) b.classList.toggle('on', b.dataset.m === mode);
+  $('qzModeDesc').textContent = mode === 'daily' ? 'Today\'s seven prompts, the same for every pilot. Your best run is kept.' : mode === 'archive' ? 'Replay the dive from a past day.' : 'Pick a themed pack and dive as often as you like.';
+  const arc = $('qzArcRow'); arc.style.display = mode === 'archive' ? '' : 'none'; $('qzPackRow').style.display = mode === 'unlimited' ? '' : 'none';
+  if (mode === 'archive') { if (!arcDate) arcDate = pastDays(2)[1]; arc.innerHTML = pastDays(15).slice(1).map(d => { const b = store.get('qz.best.daily.' + d); return '<button class="qzMode' + (d === arcDate ? ' on' : '') + '" data-d="' + d + '" type="button">' + d.slice(5) + '<small>' + (b ? fmt(b) + ' km' : 'not played') + '</small></button>'; }).join(''); }
+  $('qzPackRow').innerHTML = PACKS.map(([id, n]) => '<button class="qzMode' + (id === pack ? ' on' : '') + '" data-p="' + id + '" type="button">' + esc(n) + '</button>').join('');
+  const best = +store.get('qz.best.' + packKey()) || 0; $('qzBest').textContent = best ? 'Your best here: ' + fmt(best) + ' km' : 'No dive logged here yet.';
+  $('qzApiMsg').textContent = mode === 'unlimited' && pack === 'live' ? 'Live prompts are built from Wikidata when you launch (needs an internet connection).' : mode === 'unlimited' ? BUILT.filter(p => pack === 'all' || p.pack === pack).length + ' prompts in this pack.' : BUILT.length + ' hand-built prompts, more every dive in Unlimited.';
 }
 function open() {
-  active = true; state = 'title'; cancelAnimationFrame(rafId); loadCache(); resize();
-  if (!unlocked) { $('qzPass').value = ''; $('qzErr').textContent = ''; showPanel('Lock'); setTimeout(() => { try { $('qzPass').focus(); } catch (e) { /* ignore */ } }, 50); } else { refreshPick(); showPanel('Start'); refreshApi(); }
+  active = true; state = 'title'; cancelAnimationFrame(rafId); resize();
+  if (!unlocked) { $('qzPass').value = ''; $('qzErr').textContent = ''; showPanel('Lock'); setTimeout(() => { try { $('qzPass').focus(); } catch (e) { /* ignore */ } }, 50); } else { refreshPick(); showPanel('Start'); }
   lastT = performance.now(); loop(lastT);
 }
 function exit() { active = false; state = 'title'; cancelAnimationFrame(rafId); showPanel(null); root.classList.remove('playing'); document.body.classList.remove('qz'); document.body.classList.add('home'); try { $('cardMore').focus(); } catch (e) { /* ignore */ } }
-function tryPass() { if ($('qzPass').value === 'banana314') { unlocked = true; refreshPick(); showPanel('Start'); refreshApi(); } else { $('qzErr').textContent = 'Wrong password.'; $('qzPass').select(); } }
+function tryPass() { if ($('qzPass').value === 'banana314') { unlocked = true; refreshPick(); showPanel('Start'); } else { $('qzErr').textContent = 'Wrong password.'; $('qzPass').select(); } }
 
-function start() {
-  store.set('qz.mode', mode); resize(); seen = new Set(); results = []; hull = 3; alt = targetAlt = shownAlt = 0; streak = 0; ri = 0; parts = [];
-  if (mode === 'daily') { deck = dailyDeck(today()); } else { deck = []; rr = Math.random; }
+async function start() {
+  store.set('qz.mode', mode); store.set('qz.pack', pack);
+  let usePack = mode === 'unlimited' ? pack : 'all', seed;
+  if (mode === 'daily') seed = today(); else if (mode === 'archive') seed = arcDate || today(); else seed = 'u' + Math.random();
+  if (usePack === 'live') { $('qzPlay').disabled = true; $('qzApiMsg').textContent = 'Asking Wikidata for fresh prompts...'; let n = 0; try { n = await loadLive(); } catch (e) { n = 0; } $('qzPlay').disabled = false;
+    if (n < 3) { $('qzApiMsg').textContent = 'Could not reach Wikidata, so this dive uses built-in prompts.'; usePack = 'all'; } }
+  resize(); results = []; alt = targetAlt = shownAlt = 0; ri = 0; parts = []; pops = []; rings = [];
+  deck = makeDeck(seed, usePack, mode === 'unlimited' ? recent : null); if (mode === 'unlimited') deck.forEach(p => recent.add(p.text)); if (recent.size > 160) recent = new Set();
+  runKey = packKey(); runLabel = mode === 'daily' ? 'Daily Dive ' + today() : mode === 'archive' ? 'Archive ' + arcDate : 'Unlimited: ' + PACK_NAME[pack];
   showPanel(null); next();
 }
+function pipsHtml() { return deck.map((p, i) => { const r = results[i]; return '<span class="qzPip' + (r ? ' done' : i === ri ? ' cur' : '') + '"' + (r ? ' style="background:' + r.tier[2] + ';box-shadow:0 0 8px ' + r.tier[2] + '"' : '') + '></span>'; }).join(''); }
 function next() {
-  if (hull <= 0 || (mode === 'daily' && ri >= deck.length)) { finish(); return; }
-  q = mode === 'daily' ? deck[ri] : nextEndless(rr); if (mode !== 'daily') deck[ri] = q;
-  state = 'ask'; tries = 0; tTotal = q.single ? 22 : 30; tLeft = tTotal; $('qzResult').classList.remove('show'); $('qzTypeRow').style.display = 'flex';
-  $('qzCat').textContent = q.cat; $('qzQ').textContent = q.text; $('qzCount').textContent = mode === 'daily' ? 'Question ' + (ri + 1) + ' of ' + deck.length : 'Question ' + (ri + 1);
-  $('qzIn').value = ''; $('qzIn').disabled = false; $('qzSubmit').disabled = false;
-  $('qzHint').textContent = q.single ? 'One right answer. The fewer pilots know it, the higher you climb.' : 'Many answers work. The rarer your answer, the higher you climb.';
+  if (ri >= deck.length) { finish(); return; }
+  q = deck[ri]; state = 'ask'; pops = []; tries = 0; tTotal = 25; tLeft = tTotal; $('qzResult').classList.remove('show'); $('qzTypeRow').style.display = 'flex';
+  $('qzCat').textContent = PACK_NAME[q.pack].toUpperCase().replace(' & ', ' + '); $('qzQ').textContent = q.text; $('qzCount').textContent = 'Prompt ' + (ri + 1) + ' of ' + deck.length;
+  $('qzIn').value = ''; $('qzIn').disabled = false; $('qzSubmit').disabled = false; $('qzHint').textContent = 'Many answers work. The rarer your answer, the higher you climb.';
   setTimeout(() => { try { $('qzIn').focus(); } catch (e) { /* ignore */ } }, 60); hud();
 }
-function hud() {
-  $('qzHull').innerHTML = [0, 1, 2].map(i => '<span class="' + (i < hull ? 'on' : '') + '">&#9829;</span>').join('');
-  $('qzAlt').textContent = fmt(shownAlt) + ' km'; $('qzStreak').textContent = streak > 1 ? 'STREAK x' + (1 + .1 * Math.min(streak, 5)).toFixed(1) : '';
-}
-function loseHull() { hull--; shake = 1; flash = 1; streak = 0; for (let i = 0; i < 26; i++) parts.push({ x: CW / 2, y: CH * .64, vx: (Math.random() - .5) * 220, vy: (Math.random() - .6) * 220, l: .8, m: .8, r: 2 + Math.random() * 3, c: '255,120,60', add: true }); hud(); }
-function gainFor(p) { return Math.round(baseGain(p) * (1 + .1 * Math.min(streak, 5))); }
-function resolve(ok, p, said, extra) {
-  state = 'result'; let gain = 0, tier = null;
-  if (ok) { gain = gainFor(p); alt += gain; targetAlt = alt; streak++; thrust = 1; tier = tierOf(p); } else loseHull();
-  results.push({ ok, gain, p });
-  const R = $('qzResult'); R.classList.add('show'); R.classList.toggle('good', ok); R.classList.toggle('bad', !ok); $('qzTypeRow').style.display = 'none';
-  $('qzVerdict').textContent = ok ? tier[1] + ' ANSWER' : (said === null ? 'OUT OF TIME' : 'HULL DAMAGED'); $('qzVerdict').style.color = ok ? tier[2] : '#ff8a8a';
-  $('qzGain').textContent = ok ? '+' + fmt(gain) + ' km' : ''; $('qzExplain').innerHTML = extra;
-  $('qzNextBtn').textContent = (hull <= 0 || (mode === 'daily' && ri + 1 >= deck.length)) ? 'See flight report' : 'Next question';
+function hud() { $('qzPips').innerHTML = pipsHtml(); $('qzAlt').textContent = fmt(shownAlt) + ' km'; }
+const pct = p => p >= 10 ? String(Math.round(p)) : p >= 1 ? p.toFixed(1) : p.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+function resolve(entry, said) {
+  state = 'result'; const pts = entry ? ptsOf(entry, q) : 0, km = pts * 10, tier = entry ? tierOf(pts) : ['', 'NO POINTS', '#ff8a8a'];
+  alt = Math.min(MAXKM, alt + km); targetAlt = alt; if (entry) { thrust = .4 + pts / 100; for (let i = 0; i < 18; i++) parts.push({ x: CW / 2, y: CH * .6 + 30, vx: (Math.random() - .5) * 260, vy: 40 + Math.random() * 200, l: .8, m: .8, r: 2 + Math.random() * 3, c: hexRgb(tier[2]), add: true }); rings.push({ r: 20, a: 1, c: hexRgb(tier[2]) }); pops.push({ x: CW / 2, y: CH * .6 - 40, t: '+' + fmt(km) + ' km', c: tier[2], l: 1.8 }); } else { shake = 1; flash = 1; }
+  results.push({ text: q.text, said: entry ? entry.name : null, pts, km, tier });
+  const R = $('qzResult'); R.classList.add('show'); R.classList.toggle('good', !!entry); R.classList.toggle('bad', !entry); $('qzTypeRow').style.display = 'none';
+  $('qzVerdict').textContent = entry ? tier[1] + ' ANSWER' : (said === null ? 'OUT OF TIME' : 'NOT ON THE LIST'); $('qzVerdict').style.color = tier[2];
+  $('qzGain').innerHTML = entry ? '+' + fmt(km) + ' km<small>' + pts + ' points</small>' : '0 km';
+  $('qzSay').innerHTML = entry ? 'You said <b>' + esc(entry.name) + '</b>. About <b>' + pct(entry.p) + '%</b> of players would say it' + (entry.p < 20 ? ' (roughly 1 in ' + fmt(100 / entry.p) + ').' : '.') : (said ? '<b>' + esc(said.trim()) + '</b> is not an answer we recognise.' : 'You ran out of time.');
+  const top = q.entries.slice().sort((a, b) => b.p - a.p), rows = top.slice(0, 5); if (entry && !rows.includes(entry)) rows.push(entry);
+  $('qzChart').innerHTML = rows.map(e => '<div class="qzRow' + (e === entry ? ' me' : '') + '"><i style="width:' + Math.max(2, e.p / q.maxP * 100) + '%"></i><span>' + esc(e.name) + '</span><span>' + pct(e.p) + '%</span></div>').join('');
+  const rare = q.entries.slice().sort((a, b) => a.p - b.p).slice(0, 3).map(e => esc(e.name)).join(', ');
+  $('qzExplain').innerHTML = 'Rarest accepted answers: <b>' + rare + '</b>. Shares are our own estimate of how players answer.';
+  $('qzNextBtn').textContent = ri + 1 >= deck.length ? 'See dive report' : 'Next prompt';
   hud(); setTimeout(() => { try { $('qzNextBtn').focus(); } catch (e) { /* ignore */ } }, 30);
 }
-const pct = p => p < 1 ? p.toFixed(1) : String(Math.round(p));
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255); }
 function submit() {
   if (state !== 'ask') return; const typed = $('qzIn').value; if (!norm(typed)) return;
   const e = matchEntry(q, typed);
-  if (!e) {
-    tries++; if (tries < 2) { $('qzHint').textContent = q.single ? '"' + typed.trim() + '" is not it. One more try.' : '"' + typed.trim() + '" is not on our list. Try another answer (one more try).'; $('qzIn').select(); return; }
-    resolve(false, 0, typed, q.single ? 'The answer was <b>' + q.entries[0].name + '</b>.' : 'Not on the list. Some accepted answers: <b>' + q.entries.slice().sort((a, b) => b.p - a.p).slice(0, 4).map(x => x.name).join(', ') + '</b>.'); return;
-  }
-  if (q.single) resolve(true, e.p, e.name, '<b>' + e.name + '</b> is right. About <b>' + Math.round(e.p) + '%</b> of pilots know this one.');
-  else resolve(true, e.p, e.name, 'You said <b>' + e.name + '</b>. <b>' + pct(e.p) + '%</b> of pilots said the same. Rarest answers on the list: ' + q.entries.slice().sort((a, b) => a.p - b.p).slice(0, 2).map(x => x.name).join(', ') + '.');
+  if (!e) { tries++; if (tries < 2) { $('qzHint').textContent = '"' + typed.trim() + '" is not on our list. Try another answer (one more try).'; $('qzIn').select(); return; } resolve(null, typed); return; }
+  resolve(e, typed);
 }
-function timeUp() { if (state !== 'ask') return; resolve(false, 0, null, q.single ? 'The answer was <b>' + q.entries[0].name + '</b>.' : 'Time ran out. Some accepted answers: <b>' + q.entries.slice().sort((a, b) => b.p - a.p).slice(0, 4).map(x => x.name).join(', ') + '</b>.'); }
+function timeUp() { if (state === 'ask') resolve(null, null); }
 function advance() { if (state !== 'result') return; ri++; next(); }
+function shareText() { const km = Math.round(alt); return 'Quasar Quiz | ' + runLabel + '\n' + fmt(km) + ' / ' + fmt(MAXKM) + ' km\n' + results.map(r => r.pts ? SQ[r.tier[1]] : '⬛').join('') + '\ncometbound-games'; }
 function finish() {
-  state = 'over'; const km = Math.round(alt), key = mode === 'daily' ? 'qz.best.' + today() : 'qz.best.endless', best = +store.get(key) || 0; if (km > best) store.set(key, String(km));
+  state = 'over'; const km = Math.round(alt), key = 'qz.best.' + runKey, best = +store.get(key) || 0; if (km > best) store.set(key, String(km));
   $('qzOverTitle').textContent = titleOf(km); $('qzOverKm').textContent = fmt(km) + ' km';
-  const rare = results.filter(r => r.ok && r.p < 2).length, right = results.filter(r => r.ok).length;
-  $('qzOverMsg').textContent = (km > best && best ? 'New personal best! ' : '') + right + ' of ' + results.length + ' correct, ' + rare + ' rare finds.' + (mode === 'daily' && km >= 35786 ? ' You reached geostationary orbit!' : '');
-  const nx = MILES.find(m => m[0] > km); $('qzOverNext').textContent = nx ? 'Next milestone: ' + nx[1].toLowerCase() + ' at ' + fmt(nx[0]) + ' km.' : 'You passed every milestone.';
-  showPanel('Over');
+  const rare = results.filter(r => r.pts >= 60).length, miss = results.filter(r => !r.said).length;
+  $('qzOverMsg').textContent = (km > best && best ? 'New personal best! ' : '') + runLabel + ' | ' + rare + ' rare finds' + (miss ? ', ' + miss + ' misses.' : '.');
+  $('qzRounds').innerHTML = results.map(r => '<div class="qzRd"><u style="background:' + r.tier[2] + '"></u><span title="' + esc(r.text) + '">' + esc(r.said || 'no answer') + '</span><b>' + r.pts + ' pts</b><em>' + fmt(r.km) + ' km</em></div>').join('');
+  $('qzAgain').textContent = mode === 'unlimited' ? 'Dive again' : 'Replay'; $('qzShare').textContent = 'Copy result'; showPanel('Over');
 }
 
 // ---------------------------------------------------------------- scene
 const logy = h => Math.log10(h + 60);
 function glow(x, y, r, rgb, a) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
-function drawEarth(w, h, ey) {
-  const er = w * 1.7, cx = w * .5, cy = ey + er; if (ey > h + 40) return;
-  g.save(); g.beginPath(); g.arc(cx, cy, er, 0, 7); g.clip();
-  const og = g.createRadialGradient(cx - er * .25, cy - er * .6, er * .2, cx, cy, er); og.addColorStop(0, '#2f8fe0'); og.addColorStop(.6, '#1a5db0'); og.addColorStop(1, '#0a2b66'); g.fillStyle = og; g.fillRect(cx - er, ey - 10, er * 2, er);
-  g.fillStyle = '#3f9a55'; for (const [dx, dy, rx, ry, rot] of [[-.35, .05, .22, .05, .2], [-.1, .12, .16, .04, -.1], [.28, .07, .2, .05, .3], [.55, .16, .14, .04, 0], [-.7, .12, .18, .05, -.2]]) { g.beginPath(); g.ellipse(cx + dx * er * .55, ey + dy * er * .4 + 18, rx * er * .55, ry * er * .55, rot, 0, 7); g.fill(); }
-  g.fillStyle = 'rgba(255,255,255,.55)'; for (const [dx, dy, rx] of [[-.55, .06, .2], [-.15, .16, .25], [.3, .1, .22], [.62, .2, .18], [.05, .04, .12]]) { g.beginPath(); g.ellipse(cx + dx * er * .55 + clock * 4 % 40, ey + dy * er * .4 + 10, rx * er * .5, 6, 0, 0, 7); g.fill(); }
-  const sh = g.createLinearGradient(cx - er, 0, cx + er, 0); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.15)'); g.fillStyle = sh; g.fillRect(cx - er, ey - 10, er * 2, er);
-  g.restore();
-  const ag = g.createRadialGradient(cx, cy, er * .985, cx, cy, er * 1.06); ag.addColorStop(0, 'rgba(160,220,255,.9)'); ag.addColorStop(.25, 'rgba(90,170,255,.45)'); ag.addColorStop(1, 'rgba(60,120,255,0)'); g.fillStyle = ag; g.beginPath(); g.arc(cx, cy, er * 1.06, 0, 7); g.arc(cx, cy, er * .98, 0, 7, true); g.fill();
-}
 function drawMoon(x, y, r) {
   const mg = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); mg.addColorStop(0, '#f4f4fa'); mg.addColorStop(1, '#8e8ea0'); g.fillStyle = mg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   g.fillStyle = 'rgba(70,70,90,.3)'; for (const [dx, dy, rr2] of [[-.3, -.2, .2], [.25, .15, .25], [-.05, .4, .14], [.35, -.35, .1], [-.45, .2, .1]]) { g.beginPath(); g.arc(x + dx * r, y + dy * r, rr2 * r, 0, 7); g.fill(); }
@@ -6361,38 +6267,74 @@ function drawShip(x, y, th) {
   if (flash > .02) { g.globalAlpha = flash * .55; g.fillStyle = '#ff4d4d'; g.beginPath(); g.arc(0, 0, 56, 0, 7); g.fill(); g.globalAlpha = 1; }
   g.restore();
 }
+
+function drawEarth(w, h, ey, space) {
+  const er = w * (1.7 - .95 * space), cx = w * .5, cy = ey + er; if (ey > h + 40) return;
+  g.save(); g.beginPath(); g.arc(cx, cy, er, 0, 7); g.clip();
+  const og = g.createRadialGradient(cx - er * .2, cy - er * .75, er * .15, cx, cy, er); og.addColorStop(0, '#3aa0f0'); og.addColorStop(.55, '#1a5db0'); og.addColorStop(1, '#0a2b66'); g.fillStyle = og; g.fillRect(cx - er, ey - 10, er * 2, er);
+  const sc = (clock * 6) % (w * 1.6);
+  g.fillStyle = '#3f9a55'; for (const [dx, dy, rx, ry, rot] of [[-.35, .05, .22, .05, .2], [-.1, .12, .16, .04, -.1], [.28, .07, .2, .05, .3], [.55, .16, .14, .04, 0], [-.7, .12, .18, .05, -.2], [.05, .02, .1, .03, .4]]) for (const off of [0, w * 1.6]) { g.beginPath(); g.ellipse(cx + dx * er * .55 + sc - off, ey + dy * er * .4 + 18, rx * er * .55, ry * er * .55, rot, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(150,120,70,.55)'; for (const [dx, dy, rx] of [[-.3, .08, .06], [.3, .1, .05], [.6, .2, .05]]) for (const off of [0, w * 1.6]) { g.beginPath(); g.ellipse(cx + dx * er * .55 + sc - off, ey + dy * er * .4 + 18, rx * er * .55, rx * er * .25, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.5)'; for (const [dx, dy, rx] of [[-.55, .06, .2], [-.15, .16, .25], [.3, .1, .22], [.62, .2, .18], [.05, .04, .12]]) for (const off of [0, w * 1.6]) { g.beginPath(); g.ellipse(cx + dx * er * .55 + sc * 1.8 % (w * 1.6) - off, ey + dy * er * .4 + 10, rx * er * .5, 6, 0, 0, 7); g.fill(); }
+  const sh = g.createLinearGradient(cx - er, 0, cx + er, 0); sh.addColorStop(0, 'rgba(0,4,20,.75)'); sh.addColorStop(.42, 'rgba(0,4,20,0)'); sh.addColorStop(1, 'rgba(0,4,20,.2)'); g.fillStyle = sh; g.fillRect(cx - er, ey - 10, er * 2, er);
+  g.globalCompositeOperation = 'lighter'; for (const c of cities) { const x = c.x * w * .45, y = ey + 6 + c.y * er * .13; g.fillStyle = 'rgba(255,205,110,' + (.4 + .4 * Math.sin(clock * 3 + c.x * 40)) + ')'; g.fillRect(x, y, c.s, c.s); } g.globalCompositeOperation = 'source-over';
+  g.restore();
+  const ag = g.createRadialGradient(cx, cy, er * .985, cx, cy, er * 1.07); ag.addColorStop(0, 'rgba(170,225,255,.95)'); ag.addColorStop(.2, 'rgba(90,170,255,.5)'); ag.addColorStop(1, 'rgba(60,120,255,0)'); g.fillStyle = ag; g.beginPath(); g.arc(cx, cy, er * 1.07, 0, 7); g.arc(cx, cy, er * .98, 0, 7, true); g.fill();
+  g.strokeStyle = 'rgba(210,240,255,.8)'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, er, 0, 7); g.stroke();
+}
+function drawBelt(w, yLo, yHi) {
+  const a = Math.min(yLo, yHi), b = Math.max(yLo, yHi); if (b < -30 || a > CH + 30) return;
+  const gr = g.createLinearGradient(0, a, 0, b); gr.addColorStop(0, 'rgba(90,255,170,0)'); gr.addColorStop(.25, 'rgba(90,255,170,.16)'); gr.addColorStop(.6, 'rgba(120,200,255,.14)'); gr.addColorStop(1, 'rgba(255,140,90,0)'); g.fillStyle = gr; g.fillRect(0, a, w, b - a);
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const x = ((i * 53 + clock * (20 + i % 5 * 8)) % (w + 40)) - 20, y = a + (b - a) * (.1 + .8 * ((i * 37) % 100) / 100); g.fillStyle = 'rgba(150,255,210,' + (.25 + .25 * Math.sin(clock * 3 + i)) + ')'; g.fillRect(x, y, 2, 2); } g.globalCompositeOperation = 'source-over';
+}
+function drawAurora(w, y, k) {
+  if (k < .02) return; g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) { const gr = g.createLinearGradient(0, y - 90, 0, y + 10); gr.addColorStop(0, 'rgba(80,255,170,0)'); gr.addColorStop(.7, 'rgba(80,255,170,' + .28 * k + ')'); gr.addColorStop(1, 'rgba(160,110,255,' + .05 * k + ')'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, y + 10); for (let x = 0; x <= w; x += 12) g.lineTo(x, y - 40 - 38 * Math.sin(x * .012 + clock * (.8 + i * .3) + i * 2) * Math.sin(x * .004 + i)); g.lineTo(w, y + 10); g.closePath(); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+}
+function drawGauge(w, h) {
+  if (w < 260) return; const x = w - 26, y0 = h - 28, y1 = 54, pos = a => y0 - (y0 - y1) * (logy(a) - logy(0)) / (logy(MAXKM) - logy(0));
+  g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+  const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#6fe0ff'); gr.addColorStop(1, '#c792ff'); g.strokeStyle = gr; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, pos(clamp(shownAlt, 0, MAXKM))); g.stroke();
+  g.font = '700 9.5px -apple-system, system-ui, sans-serif'; g.textAlign = 'right'; g.fillStyle = 'rgba(200,215,255,.75)';
+  for (const a of [0, 100, 408, 1000, 2000, 4000, 7000]) { const y = pos(a); g.fillRect(x - 5, y - 1, 10, 2); g.fillText(a >= 1000 ? (a / 1000) + 'k' : String(a), x - 9, y + 3); }
+  let c = 0; for (const r of results) { c += r.km; g.fillStyle = r.tier[2]; g.beginPath(); g.arc(x, pos(Math.min(c, MAXKM)), 4, 0, 7); g.fill(); }
+  const sy = pos(clamp(shownAlt, 0, MAXKM)); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 7, sy); g.lineTo(x - 17, sy - 6); g.lineTo(x - 17, sy + 6); g.fill(); g.textAlign = 'left';
+}
 function draw(dt) {
   const w = CW, h = CH; g.setTransform(DPR, 0, 0, DPR, 0, 0); clock += dt;
-  shownAlt += (targetAlt - shownAlt) * Math.min(1, dt * 2.2); if (Math.abs(targetAlt - shownAlt) < 1) shownAlt = targetAlt;
-  const ppd = h * .62, shipY = h * .62 + Math.sin(clock * 2) * 2.5, cur = logy(shownAlt), yOf = a => shipY + 30 - (logy(a) - cur) * ppd, space = clamp(cur - 1.8, 0, 2) / 2, t = clamp(1 - space * 1.3, 0, 1), dyn = (cur - 1.78) * 60;
-  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, 'rgb(' + (3 + 8 * t | 0) + ',' + (4 + 10 * t | 0) + ',' + (16 + 26 * t | 0) + ')'); sky.addColorStop(1, 'rgb(' + (8 + 38 * t | 0) + ',' + (10 + 62 * t | 0) + ',' + (30 + 120 * t | 0) + ')'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  for (const [nx, ny, nr, rgb] of NEB) glow(nx * w, ((ny * h + dyn * .25) % (h * 1.4) + h * 1.4) % (h * 1.4) - h * .2, nr * Math.max(w, h) * .5, rgb, .13 * (.35 + space));
-  glow(w * .86, h * .08, h * .75, '255,225,160', .16 * (.3 + space));
+  shownAlt += (targetAlt - shownAlt) * Math.min(1, dt * 2.2); if (Math.abs(targetAlt - shownAlt) < .5) shownAlt = targetAlt;
+  const ppd = h * .66, shipY = h * .6 + Math.sin(clock * 2) * 2.5, cur = logy(shownAlt), yOf = a => shipY + 30 - (logy(a) - cur) * ppd, space = clamp(cur - 1.8, 0, 2.05) / 2.05, t = clamp(1 - space * 1.5, 0, 1), dyn = (cur - 1.78) * 60;
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, 'rgb(' + (3 + 20 * t | 0) + ',' + (4 + 40 * t | 0) + ',' + (16 + 90 * t | 0) + ')'); sky.addColorStop(1, 'rgb(' + (8 + 90 * t | 0) + ',' + (10 + 120 * t | 0) + ',' + (30 + 170 * t | 0) + ')'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (const [nx, ny, nr, rgb] of NEB) glow(nx * w, ((ny * h + dyn * .25) % (h * 1.4) + h * 1.4) % (h * 1.4) - h * .2, nr * Math.max(w, h) * .5, rgb, .14 * (.2 + space));
+  glow(w * .86, h * .08, h * .8, '255,225,160', .2 * (.3 + space * .7) + .12 * t);
   g.save(); if (shake > .02) g.translate((Math.random() - .5) * shake * 9, (Math.random() - .5) * shake * 9);
-  for (const s of stars) { const sp = s.z * .35 + .1, yy = (((s.y * h + dyn * sp * (shownAlt > 0 ? 1 : 0)) % h) + h) % h; g.globalAlpha = (.25 + .75 * Math.min(1, space + .25)) * (.55 + .45 * Math.sin(clock * 2 + s.tw)) * (s.z === 1 ? .6 : 1); g.fillStyle = s.z === 3 ? '#cfe6ff' : '#fff'; const sz = s.z === 3 ? 2.2 : s.z === 2 ? 1.5 : 1; g.fillRect(s.x * w, yy, sz, sz); } g.globalAlpha = 1;
-  if (Math.random() < dt * .35) shoots.push({ x: Math.random() * w, y: Math.random() * h * .4, vx: 380 + Math.random() * 200, vy: 160 + Math.random() * 100, l: .7 }); for (const s of shoots) { s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; g.strokeStyle = 'rgba(255,255,255,' + clamp(s.l * 1.4, 0, 1) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .06, s.y - s.vy * .06); g.stroke(); } shoots = shoots.filter(s => s.l > 0);
-  drawEarth(w, h, yOf(0));
+  for (const s of stars) { const sp = s.z * .35 + .1, yy = (((s.y * h + dyn * sp * (shownAlt > 0 ? 1 : 0)) % h) + h) % h; g.globalAlpha = (.1 + .9 * Math.min(1, space * 1.4)) * (.55 + .45 * Math.sin(clock * 2 + s.tw)) * (s.z === 1 ? .6 : 1); g.fillStyle = s.z === 3 ? '#cfe6ff' : '#fff'; const sz = s.z === 3 ? 2.2 : s.z === 2 ? 1.5 : 1; g.fillRect(s.x * w, yy, sz, sz); } g.globalAlpha = 1;
+  if (Math.random() < dt * .35 && space > .2) shoots.push({ x: Math.random() * w, y: Math.random() * h * .4, vx: 380 + Math.random() * 200, vy: 160 + Math.random() * 100, l: .7 }); for (const s of shoots) { s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; g.strokeStyle = 'rgba(255,255,255,' + clamp(s.l * 1.4, 0, 1) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .06, s.y - s.vy * .06); g.stroke(); } shoots = shoots.filter(s => s.l > 0);
+  drawBelt(w, yOf(6000), yOf(1000));
+  drawEarth(w, h, yOf(0), space); drawAurora(w, yOf(0) - 8, clamp(1.3 - Math.abs(cur - 2.2) * 1.4, 0, 1));
+  g.fillStyle = 'rgba(255,255,255,.55)'; for (const c of CLOUDS) { const y = yOf(c.a); if (y < -30 || y > h + 30) continue; const x = ((c.x + clock * c.v) % 1.2 - .1) * w, s = 26 * c.s; for (const [dx, dy, r] of [[-1, 0, .7], [0, -.3, 1], [1, 0, .75], [.4, .2, .6]]) { g.beginPath(); g.arc(x + dx * s * .8, y + dy * s * .4, r * s * .5, 0, 7); g.fill(); } }
   g.font = '700 11px -apple-system, system-ui, sans-serif'; g.textAlign = 'left';
-  for (const [a, label, col] of MILES) { const y = yOf(a); if (y < -40 || y > h + 40) continue; g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([6, 9]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = col; g.fillText(label + '  ' + fmt(a) + ' km', 10, y - 5);
-    if (label === 'THE MOON') drawMoon(w * .8, y, Math.min(46, w * .09));
-    if (label === 'ISS') { g.fillStyle = '#e8edf8'; g.fillRect(w * .74 - 14, y - 2, 28, 4); g.fillStyle = '#6fb7ff'; g.fillRect(w * .74 - 26, y - 8, 10, 16); g.fillRect(w * .74 + 16, y - 8, 10, 16); }
-    if (label === 'GPS SATELLITES') { g.fillStyle = '#cfd8f0'; for (const dx of [.3, .55, .8]) { g.fillRect(w * dx - 6, y - 3, 12, 6); g.fillStyle = '#4a8cf0'; g.fillRect(w * dx - 16, y - 2, 8, 4); g.fillRect(w * dx + 8, y - 2, 8, 4); g.fillStyle = '#cfd8f0'; } }
-    if (label.startsWith('JAMES')) { g.fillStyle = '#ffd24a'; for (let i = 0; i < 6; i++) { const ang = i * 1.047; g.beginPath(); g.arc(w * .3 + Math.cos(ang) * 9, y + Math.sin(ang) * 9, 4, 0, 7); g.fill(); } }
-  }
-  // trail + speed lines
+  g.fillStyle = 'rgba(150,255,210,.7)'; { const y = yOf(3500); if (y > 10 && y < h) g.fillText('INNER VAN ALLEN BELT  1,000-6,000 km', 10, y); }
+  for (const [a, label, col] of MILES) { const y = yOf(a); if (y < -40 || y > h + 40) continue; g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([6, 9]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = col; g.fillText(label + '  ' + fmt(a) + ' km', y < 90 ? 150 : 10, y - 5);
+    if (label === 'ISS') { g.fillStyle = '#e8edf8'; g.fillRect(w * .66 - 14, y - 2, 28, 4); g.fillStyle = '#6fb7ff'; g.fillRect(w * .66 - 26, y - 8, 10, 16); g.fillRect(w * .66 + 16, y - 8, 10, 16); }
+    if (label === 'HUBBLE') { g.fillStyle = '#c8cfe4'; g.fillRect(w * .4 - 12, y - 5, 24, 10); g.fillStyle = '#ffd166'; g.fillRect(w * .4 - 22, y - 2, 8, 4); g.fillRect(w * .4 + 14, y - 2, 8, 4); }
+    if (label === 'SUMMIT') { g.fillStyle = col; g.beginPath(); g.moveTo(w * .5, y - 16); g.lineTo(w * .5 + 8, y); g.lineTo(w * .5, y + 16); g.lineTo(w * .5 - 8, y); g.fill(); } }
   const sx = w * .5, boost = Math.max(thrust, state === 'ask' ? .12 : 0);
   if (boost > .02) for (let i = 0, n = 1 + Math.round(boost * 5); i < n; i++) parts.push({ x: sx + (Math.random() - .5) * 8, y: shipY + 30, vx: (Math.random() - .5) * 30, vy: 60 + Math.random() * 120 * (1 + boost), l: .7 + Math.random() * .6, m: 1.1, r: 2 + Math.random() * 4, c: Math.random() < .5 ? '255,170,70' : '200,205,225', add: Math.random() < .5 });
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; const a = clamp(p.l / p.m, 0, 1); g.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; g.fillStyle = 'rgba(' + p.c + ',' + a * (p.add ? .6 : .3) + ')'; g.beginPath(); g.arc(p.x, p.y, p.r * (1.5 - a * .5), 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over'; parts = parts.filter(p => p.l > 0).slice(-260);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; const a = clamp(p.l / p.m, 0, 1); g.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; g.fillStyle = 'rgba(' + p.c + ',' + a * (p.add ? .6 : .3) + ')'; g.beginPath(); g.arc(p.x, p.y, p.r * (1.5 - a * .5), 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over'; parts = parts.filter(p => p.l > 0).slice(-300);
   if (thrust > .1) { g.strokeStyle = 'rgba(255,255,255,' + thrust * .35 + ')'; g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { const x = Math.random() * w, y = Math.random() * h * .7, l = 30 + Math.random() * 90 * thrust; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); } }
+  for (const r of rings) { r.r += dt * 260; r.a -= dt * 1.1; if (r.a > 0) { g.strokeStyle = 'rgba(' + r.c + ',' + r.a + ')'; g.lineWidth = 3; g.beginPath(); g.arc(sx, shipY, r.r, 0, 7); g.stroke(); } } rings = rings.filter(r => r.a > 0);
   drawShip(sx, shipY, boost);
   g.restore();
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '800 12px -apple-system, system-ui, sans-serif'; g.textAlign = 'right'; g.fillText(fmt(shownAlt) + ' km', w - 10, shipY + 4);
+  g.textAlign = 'center'; for (const p of pops) { p.y -= dt * 38; p.l -= dt; g.globalAlpha = clamp(p.l, 0, 1); g.fillStyle = p.c; g.strokeStyle = 'rgba(0,0,20,.7)'; g.lineWidth = 4; g.font = '900 22px -apple-system, system-ui, sans-serif'; g.strokeText(p.t, p.x, p.y); g.fillText(p.t, p.x, p.y); } g.globalAlpha = 1; g.textAlign = 'left'; pops = pops.filter(p => p.l > 0);
+  drawGauge(w, h);
   shake *= Math.pow(.02, dt); flash *= Math.pow(.03, dt); thrust *= Math.pow(.3, dt);
 }
 function loop(now) {
   if (!active) return; const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
-  if (state === 'ask') { tLeft -= dt; const f = clamp(tLeft / tTotal, 0, 1); $('qzBar').style.width = f * 100 + '%'; $('qzBar').classList.toggle('urgent', tLeft < 5); $('qzTime').textContent = Math.max(0, Math.ceil(tLeft)); if (tLeft <= 0) timeUp(); }
-  draw(dt); if (Math.abs(targetAlt - shownAlt) > 1) $('qzAlt').textContent = fmt(shownAlt) + ' km'; else if (shownAlt === targetAlt) $('qzAlt').textContent = fmt(shownAlt) + ' km';
+  if (state === 'ask') { tLeft -= dt; const f = clamp(tLeft / tTotal, 0, 1); $('qzBar').style.width = f * 100 + '%'; $('qzBar').classList.toggle('urgent', tLeft < 6); $('qzTime').textContent = Math.max(0, Math.ceil(tLeft)); if (tLeft <= 0) timeUp(); }
+  draw(dt); $('qzAlt').textContent = fmt(shownAlt) + ' km';
   rafId = requestAnimationFrame(loop);
 }
 window.addEventListener('resize', () => { if (active) resize(); });
@@ -6404,12 +6346,12 @@ window.addEventListener('keydown', e => {
   if (state === 'ask' && e.key === 'Enter') submit();
   else if (state === 'result' && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); advance(); }
 });
-for (const b of document.querySelectorAll('.qzMode')) b.addEventListener('click', () => { mode = b.dataset.m; refreshPick(); });
-$('qzSpaceOnly').addEventListener('change', () => apiStatus()); $('qzOnline').addEventListener('change', () => apiStatus());
+$('qzStart').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { mode = b.dataset.m; refreshPick(); } else if (b.dataset.p) { pack = b.dataset.p; refreshPick(); } else if (b.dataset.d) { arcDate = b.dataset.d; refreshPick(); } });
 $('qzGo').addEventListener('click', tryPass); $('qzPlay').addEventListener('click', start); $('qzAgain').addEventListener('click', start);
+$('qzShare').addEventListener('click', () => { const t = shareText(); try { navigator.clipboard.writeText(t).then(() => { $('qzShare').textContent = 'Copied!'; }, () => { $('qzShare').textContent = 'Copy failed'; }); } catch (e) { $('qzShare').textContent = 'Copy failed'; } });
 for (const id of ['qzLockBack', 'qzStartMenu', 'qzOverMenu', 'qzExit']) $(id).addEventListener('click', e => { e.stopPropagation(); exit(); });
 $('qzSubmit').addEventListener('click', submit); $('qzNextBtn').addEventListener('click', advance);
-return { open, exit, api: { state: () => state, unlock() { unlocked = true; }, singles: () => QS, lists: () => LIST_QS, deck: () => deck, current: () => q, alt: () => alt, hull: () => hull, advance, matchEntry, daily: dailyDeck, start, setMode(m) { mode = m; }, apiPool: () => API.pool, addApi, baseGain, tierOf, nextEndless: () => nextEndless(Math.random), answer(t) { $('qzIn').value = t; submit(); } } };
+return { open, exit, api: { state: () => state, unlock() { unlocked = true; }, built: () => BUILT, live: () => LIVE, deck: () => deck, current: () => q, alt: () => alt, results: () => results, advance, matchEntry, ptsOf, tierOf, makeDeck, setMode(m, p) { mode = m; if (p) pack = p; }, answer(t) { $('qzIn').value = t; submit(); }, start } };
 })();
 document.getElementById('cardQuiz').addEventListener('click', () => {
   document.getElementById('moreList').classList.remove('open');
