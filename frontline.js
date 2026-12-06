@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE  v1.2-pre5  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE  v1.2  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontline is the zero-contour of an influence field summed from every unit and every owned structure,
  *  recomputed every frame from the units' rendered positions. Supply flows only through friendly-controlled ground,
@@ -1870,6 +1870,7 @@ return { open, exit, api: { Game, Bot, TERR, UT, NT, FORT_COST, playSfx, startFo
 })();
 
 document.getElementById('cardFl').addEventListener('click', () => {
+  document.getElementById('moreList').classList.remove('open');
   document.body.classList.remove('home'); document.body.classList.add('fl');
   FL.open();
 });

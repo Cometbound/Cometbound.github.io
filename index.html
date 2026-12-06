@@ -113,9 +113,14 @@
   button.mlRow:hover, button.mlRow:focus-visible { box-shadow: 0 0 22px rgba(255,90,50,.5); outline: none; }
   .mlRow.craft { border: 2px solid #f5b53a; background: linear-gradient(90deg, rgba(247,180,50,.26), rgba(10,10,30,.4)); color: #fff; }
   button.mlRow.craft:hover, button.mlRow.craft:focus-visible { box-shadow: 0 0 22px rgba(245,181,58,.5); outline: none; }
-  .mlRow.quiz { border: 2px dashed #9b7bff; background: linear-gradient(90deg, rgba(140,100,255,.26), rgba(10,10,30,.4)); color: #fff; }
-  button.mlRow.quiz:hover, button.mlRow.quiz:focus-visible { box-shadow: 0 0 22px rgba(155,123,255,.5); outline: none; }
-  .mlRow.quiz .mlTag { background: #7a5cf0; }
+  .mlRow.quiz { border: 2px dashed #8a8a96; background: linear-gradient(90deg, rgba(150,150,160,.22), rgba(10,10,30,.4)); color: #d4d4dc; }
+  button.mlRow.quiz:hover, button.mlRow.quiz:focus-visible { box-shadow: 0 0 22px rgba(170,170,180,.4); outline: none; }
+  .mlRow.quiz .mlTag { background: #6b6b78; }
+  .mlRow.fl1 { border: 2px solid #a78bfa; background: linear-gradient(90deg, rgba(150,110,255,.28), rgba(10,10,30,.4)); color: #fff; }
+  button.mlRow.fl1:hover, button.mlRow.fl1:focus-visible { box-shadow: 0 0 22px rgba(167,139,250,.5); outline: none; } .mlRow.fl1 .mlTag { background: #8b5cf6; }
+  .card.play.fl2 { border-color: #ff5fb4; background: linear-gradient(160deg, rgba(255,95,180,.30), rgba(150,30,100,.35) 60%, rgba(10,10,30,.5)); box-shadow: 0 0 28px rgba(255,95,180,.26); }
+  .card.play.fl2 .tag { background: #d4287f; }
+  .card.play.fl2:hover, .card.play.fl2:focus-visible { box-shadow: 0 0 40px rgba(255,95,180,.55); }
   .mlTag.solo.craftTag { background: #e39b12; }
   .mlIco { font-size: 22px; display: flex; flex: none; }
   .mlTxt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -603,10 +608,15 @@
   #f2Side > .flH.shut::after { background: none; content: '+'; flex: none; }
   #f2StartInfo { max-width: 520px; margin: 6px auto 4px; text-align: center; } .stDesc { font: 600 12px/1.4 -apple-system, system-ui, sans-serif; color: #e6c7dc; margin-bottom: 4px; }
   .stBuffD { margin-bottom: 0; } .stBuffD b { color: #fff; } .stGap { width: 14px; }
-  #f2Terr, #f2Info, #f2Hint { flex: none; overflow-wrap: anywhere; }
   #f2EditUI .ceI { padding: 3px; width: 54px; height: 44px; display: inline-grid; place-items: center; } #f2EditUI .ceI .ceSvg { width: 100%; height: 100%; display: block; }
   #f2EditUI .ceGrid { gap: 5px; } #c2Owner .ceO { width: 40px; height: 34px; display: inline-grid; place-items: center; padding: 0; } .ceDot { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); }
   #f2EditUI .ceI.on { box-shadow: 0 0 0 2px #ff7ac8, 0 0 14px rgba(255,95,180,.6); }
+  #f2Terr, #f2Info, #f2Hint { flex: none; overflow-wrap: anywhere; }
+  #f2Side.waiting > .flH, #f2Side.waiting > .flGrp, #f2Side.waiting #f2Info, #f2Side.waiting #f2Hint, #f2Side.waiting #f2End, #f2Side.waiting #f2Terr, #f2Side.waiting #f2CD, #f2Side.waiting #f2SugBox { display: none !important; }
+  #f2Intro { position: absolute; inset: 0; z-index: 9; display: none; background: #07030c; } #f2Intro.show { display: block; } #f2IntroCv { width: 100%; height: 100%; display: block; }
+  #f2EditUI:not(.ed3) .ceG { display: none !important; } #c2Ns .ceT { flex: 1; }
+  #f2.intro #f2Side, #f2.intro #f2Main { visibility: hidden; }
+  #f2.nogame #f2Side, #f2.nogame #f2Main { visibility: hidden; }
 </style>
 </head>
 <body class="home">
@@ -630,11 +640,11 @@
       <span class="name">CometGuessr</span>
       <span class="desc">Dropped somewhere on Earth in Street View. Guess where.</span>
     </button>
-    <button class="card play fl" id="cardFl" type="button">
-      <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-3.5 3.5 3.5 6.5 0 10s3.5 6.5 0 10"/><circle cx="5.5" cy="12" r="2.6" fill="currentColor"/><circle cx="18.5" cy="12" r="2.6"/></svg></span>
-      <span class="tag">SOLO · 1V1</span>
-      <span class="name">Frontline</span>
-      <span class="desc">Turn-based strategy. Push the line, cut their supply.</span>
+    <button class="card play fl2" id="cardFl2" type="button">
+      <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 12V1.6M12 12L3 17.6M12 12l9 5.6" stroke="currentColor" stroke-width="1.7"/><circle cx="5.2" cy="6.6" r="2.7" fill="currentColor"/><circle cx="18.8" cy="6.6" r="2.7" fill="currentColor"/><circle cx="12" cy="20" r="2.7" fill="currentColor"/></svg></span>
+      <span class="tag">SOLO · 1V1 · 3P</span>
+      <span class="name">Frontline 2</span>
+      <span class="desc">A three-way war on a shifting frontline. Pick a world and a buff.</span>
     </button>
     <button class="card play more" id="cardMore" type="button">
       <span class="thumb"><svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
@@ -656,14 +666,15 @@
       <span class="mlTxt"><b>CometCraft</b><i>Build comets for the aliens. Defend your station.</i></span>
       <span class="mlTag solo craftTag">SOLO</span>
     </button>
+    
+    <button type="button" class="mlRow fl1" id="cardFl">
+      <span class="mlIco"><svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-3.5 3.5 3.5 6.5 0 10s3.5 6.5 0 10"/><circle cx="5.5" cy="12" r="2.6" fill="currentColor"/><circle cx="18.5" cy="12" r="2.6"/></svg></span>
+      <span class="mlTxt"><b>Frontline</b><i>The original: turn-based strategy. Push the line, cut their supply.</i></span>
+      <span class="mlTag solo">SOLO</span>
+    </button>
     <button type="button" class="mlRow quiz" id="cardQuiz">
       <span class="mlIco"><svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="12" r="7"/><path d="M7.6 10.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.2.9-1.2 1.8"/><circle cx="10" cy="16.4" r=".6" fill="currentColor"/><path d="M17 4l.8 1.8L19.6 6.6 17.8 7.4 17 9.2 16.2 7.4 14.4 6.6 16.2 5.8z" fill="currentColor"/></svg></span>
       <span class="mlTxt"><b>Quasar Quiz</b><i>Name something rare: the rarer your answer, the farther your rocket flies. Under development.</i></span>
-      <span class="mlTag">DEV</span>
-    </button>
-    <button type="button" class="mlRow fl2" id="cardFl2">
-      <span class="mlIco"><svg width="1.5em" height="1.5em" viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 12V1.6M12 12L3 17.6M12 12l9 5.6" stroke="currentColor" stroke-width="1.7"/><circle cx="5.2" cy="6.6" r="2.7" fill="currentColor"/><circle cx="18.8" cy="6.6" r="2.7" fill="currentColor"/><circle cx="12" cy="20" r="2.7" fill="currentColor"/></svg></span>
-      <span class="mlTxt"><b>Frontline 2</b><i>Frontline with new terrain, units, structures, buffs and 3-player games. Under development.</i></span>
       <span class="mlTag">DEV</span>
     </button>
   </div>
@@ -686,7 +697,7 @@
     <input id="qzPass" type="password" placeholder="Password" autocomplete="off">
     <div id="qzErr" class="ccErr"></div>
     <div class="ccRow"><button id="qzGo" class="ccBtn primary" type="button">Enter</button><button id="qzLockBack" class="ccBtn" type="button">Back</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="qzStart" class="ccPanel">
     <h2>Quasar Quiz</h2>
@@ -698,7 +709,7 @@
     <p id="qzApiMsg" style="font-size:12px;opacity:.75"></p>
     <p id="qzBest" style="font-size:12px;opacity:.75"></p>
     <div class="ccRow"><button id="qzPlay" class="ccBtn primary" type="button">Launch</button><button id="qzStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="qzOver" class="ccPanel">
     <h2 id="qzOverTitle">Flight report</h2>
@@ -728,7 +739,7 @@
     <p id="crSaveInfo" style="font-size:13px;color:#7fe0c0"></p>
     <p style="font-size:12px;opacity:.7">Your contract is saved automatically while you play and when you leave. Starting a new contract erases the saved one.</p>
     <div class="ccRow"><button id="crContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="crPlay" class="ccBtn" type="button">New contract</button><button id="crStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="crWarn" class="ccPanel">
     <h2>Erase saved contract?</h2>
@@ -747,8 +758,8 @@
   </div>
 </div>
 <div id="rotHint"><svg viewBox="0 0 64 64" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/><path d="M50 52a22 22 0 0 1-30 6" stroke="#ffe27a"/><path d="M20 58l1-7 6 3" stroke="#ffe27a"/></svg><b>Rotate your phone</b><span>This game is made for landscape. Turn your phone sideways to play full screen.</span><button id="rotBack" class="ccBtn" type="button">Back to menu</button></div>
-<div id="ver"><span>v1.2-pre5</span><button id="patchBtn" type="button">Patch notes</button></div>
-<div id="patchPanel" role="dialog" aria-label="Patch notes"><div class="pnBox"><div class="pnHead"><span>Patch notes</span><button type="button" id="pnClose" class="mlX" aria-label="Close">&times;</button></div><ul class="pnList"><li><div class="pnV">v1.2-pre5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline 2 world types: Standard, Temperate, Desert, Arctic, Jungle, Archipelago and Highlands.</li><li>Frontline 2 home logo shows three players and three frontlines.</li><li>Frontline 2 custom start tools use pictures of the cells and units.</li><li>Decluttered Frontline 2 menus.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Tablet: the right-hand menus in Quasar Quiz and Frontline 2 scroll again.</li><li>Frontline 2 terrain no longer puts ice next to desert.</li><li>Frontline 2 artillery and airstrike damage now shows when the shot lands.</li><li>Frontline 2 help tabs switch.</li><li>Each game now has its own script file.</li></ul></div></li><li><div class="pnV">v1.2-pre4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline 2 added (in development): new terrain, units and structures, 3-player games, neutral ground, pre-game buffs and move suggestions.</li><li>Quasar Quiz Unlimited now always uses Wikidata.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Quasar Quiz timer keeps running when you leave the tab.</li><li>Quasar Quiz Archive dates are centered.</li><li>Quasar Quiz and Patch notes buttons no longer miss quick taps on touch screens.</li></ul></div></li><li><div class="pnV">v1.2-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz: live Wikidata prompts, a rocket route past the planets, six rarity tiers, autocorrect and full answer lists.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed ocean wording.</li></ul></div></li><li><div class="pnV">v1.2-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz rebuilt: many valid answers per prompt, rarer scores more.</li><li>Daily Flight, Archive and Unlimited packs.</li></ul></div></li><li><div class="pnV">v1.2-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz added (in development).</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed stray text on the page.</li></ul></div></li><li><div class="pnV">v1.1.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline Custom Start editor.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>CometGuessr loads a fresh view each round.</li></ul></div></li><li><div class="pnV">v1.1.5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Impossible bot gets +15% income.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline units overlapping and black map after reopening a tab.</li></ul></div></li><li><div class="pnV">v1.1.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft: Cluster Forge and EMP Emitter.</li><li>Frontline: Impossible bot, smarter eval bar, no HQ paradrops.</li></ul></div></li><li><div class="pnV">v1.1.3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline zoom, pan and manpower trading.</li><li>Raycast Arena overhaul.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Phone layouts in every game.</li></ul></div></li><li><div class="pnV">v1.1.2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Optional healing, artillery range 3, stronger airstrikes.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Smoother infiltration zones.</li></ul></div></li><li><div class="pnV">v1.1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Smarter HQ and city defense, striped contested zones.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline manpower income.</li></ul></div></li><li><div class="pnV">v1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft released.</li><li>Frontline eval bar.</li></ul></div></li><li><div class="pnV">v1.1-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Striped contested ground, Easy HQ protection, CometCraft recolor.</li></ul></div></li><li><div class="pnV">v1.1-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft saves and dust upgrades, Frontline paratroopers.</li></ul></div></li><li><div class="pnV">v1.1-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft added (in development).</li></ul></div></li><li><div class="pnV">v1.0.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline sounds and fortified cities, More Games menu.</li></ul></div></li><li><div class="pnV">v1.0</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline released, bigger Raycast map.</li></ul></div></li><li><div class="pnV">v1.0-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saves, Frontline 1v1 and manual.</li></ul></div></li><li><div class="pnV">v1.0-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline added (in development).</li></ul></div></li><li><div class="pnV">v0.9.6-4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frost slow and repair price tweaks.</li></ul></div></li><li><div class="pnV">v0.9.6-3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Endless mode, Save &amp; Exit.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Coin-farming exploit.</li></ul></div></li><li><div class="pnV">v0.9.6-2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saved runs, auto-start rounds.</li></ul></div></li><li><div class="pnV">v0.9.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>New towers, targeting menu, new asteroid.</li></ul></div></li><li><div class="pnV">v0.9.5-1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Version bump.</li></ul></div></li><li><div class="pnV">v0.9.5</div><div class="pnG"><h5 class="fix">Bug fixes</h5><ul><li>Comet Invaders level bar jumping backward.</li></ul></div></li><li><div class="pnV">v0.9.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometGuessr launched, Invaders auto-collector.</li></ul></div></li></ul></div></div>
+<div id="ver"><span>v1.2</span><button id="patchBtn" type="button">Patch notes</button></div>
+<div id="patchPanel" role="dialog" aria-label="Patch notes"><div class="pnBox"><div class="pnHead"><span>Patch notes</span><button type="button" id="pnClose" class="mlX" aria-label="Close">&times;</button></div><ul class="pnList"><li><div class="pnV">v1.2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline 2 released, with a startup animation. It replaces Frontline on the home screen; the original moves to More Games.</li><li>Frontline 2 custom start supports 3 players.</li><li>Engineers can build mines and farms too. Maps have a few more cities and factories.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline 2 sidebar stays tidy while the enemy moves.</li><li>Frontline 2 guns fire from where the unit actually is after move + attack.</li></ul></div></li><li><div class="pnV">v1.2-pre5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline 2 world types: Standard, Temperate, Desert, Arctic, Jungle, Archipelago and Highlands.</li><li>Frontline 2 home logo shows three players and three frontlines.</li><li>Frontline 2 custom start tools use pictures of the cells and units.</li><li>Decluttered Frontline 2 menus.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Tablet: the right-hand menus in Quasar Quiz and Frontline 2 scroll again.</li><li>Frontline 2 terrain no longer puts ice next to desert.</li><li>Frontline 2 artillery and airstrike damage now shows when the shot lands.</li><li>Frontline 2 help tabs switch.</li><li>Each game now has its own script file.</li></ul></div></li><li><div class="pnV">v1.2-pre4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline 2 added (in development): new terrain, units and structures, 3-player games, neutral ground, pre-game buffs and move suggestions.</li><li>Quasar Quiz Unlimited now always uses Wikidata.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Quasar Quiz timer keeps running when you leave the tab.</li><li>Quasar Quiz Archive dates are centered.</li><li>Quasar Quiz and Patch notes buttons no longer miss quick taps on touch screens.</li></ul></div></li><li><div class="pnV">v1.2-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz: live Wikidata prompts, a rocket route past the planets, six rarity tiers, autocorrect and full answer lists.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed ocean wording.</li></ul></div></li><li><div class="pnV">v1.2-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz rebuilt: many valid answers per prompt, rarer scores more.</li><li>Daily Flight, Archive and Unlimited packs.</li></ul></div></li><li><div class="pnV">v1.2-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Quasar Quiz added (in development).</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Removed stray text on the page.</li></ul></div></li><li><div class="pnV">v1.1.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline Custom Start editor.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>CometGuessr loads a fresh view each round.</li></ul></div></li><li><div class="pnV">v1.1.5</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Impossible bot gets +15% income.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline units overlapping and black map after reopening a tab.</li></ul></div></li><li><div class="pnV">v1.1.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft: Cluster Forge and EMP Emitter.</li><li>Frontline: Impossible bot, smarter eval bar, no HQ paradrops.</li></ul></div></li><li><div class="pnV">v1.1.3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline zoom, pan and manpower trading.</li><li>Raycast Arena overhaul.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Phone layouts in every game.</li></ul></div></li><li><div class="pnV">v1.1.2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Optional healing, artillery range 3, stronger airstrikes.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Smoother infiltration zones.</li></ul></div></li><li><div class="pnV">v1.1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Smarter HQ and city defense, striped contested zones.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Frontline manpower income.</li></ul></div></li><li><div class="pnV">v1.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft released.</li><li>Frontline eval bar.</li></ul></div></li><li><div class="pnV">v1.1-pre3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Striped contested ground, Easy HQ protection, CometCraft recolor.</li></ul></div></li><li><div class="pnV">v1.1-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft saves and dust upgrades, Frontline paratroopers.</li></ul></div></li><li><div class="pnV">v1.1-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometCraft added (in development).</li></ul></div></li><li><div class="pnV">v1.0.1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline sounds and fortified cities, More Games menu.</li></ul></div></li><li><div class="pnV">v1.0</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline released, bigger Raycast map.</li></ul></div></li><li><div class="pnV">v1.0-pre2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saves, Frontline 1v1 and manual.</li></ul></div></li><li><div class="pnV">v1.0-pre1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frontline added (in development).</li></ul></div></li><li><div class="pnV">v0.9.6-4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Frost slow and repair price tweaks.</li></ul></div></li><li><div class="pnV">v0.9.6-3</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Endless mode, Save &amp; Exit.</li></ul><h5 class="fix">Bug fixes</h5><ul><li>Coin-farming exploit.</li></ul></div></li><li><div class="pnV">v0.9.6-2</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Saved runs, auto-start rounds.</li></ul></div></li><li><div class="pnV">v0.9.6</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>New towers, targeting menu, new asteroid.</li></ul></div></li><li><div class="pnV">v0.9.5-1</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>Version bump.</li></ul></div></li><li><div class="pnV">v0.9.5</div><div class="pnG"><h5 class="fix">Bug fixes</h5><ul><li>Comet Invaders level bar jumping backward.</li></ul></div></li><li><div class="pnV">v0.9.4</div><div class="pnG"><h5 class="feat">New features</h5><ul><li>CometGuessr launched, Invaders auto-collector.</li></ul></div></li></ul></div></div>
 <div id="rc">
   <div id="rcStart" class="ccPanel">
     <h2>Raycast Arena</h2>
@@ -758,7 +769,7 @@
     <p id="rcStartBest"></p>
     <p id="rcSaveNote" style="font-size:12px;opacity:.7"></p>
     <div class="ccRow"><button id="rcContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="rcPlay" class="ccBtn" type="button">New game</button><button id="rcStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="rcWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -773,7 +784,7 @@
     <h2>You died</h2>
     <p id="rcOverStats"></p><p id="rcOverBest"></p>
     <div class="ccRow"><button id="rcAgain" class="ccBtn primary" type="button">Play again</button><button id="rcOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
 </div>
 <div id="si">
@@ -795,7 +806,7 @@
     <p id="siStartBest"></p>
     <p style="font-size:12px;opacity:.7">Your run is saved automatically when you leave, pause or clear a wave. Leaving in the middle of a wave returns you to the start of that wave. Starting a new game erases the saved run.</p>
     <div class="ccRow"><button id="siContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="siPlay" class="ccBtn" type="button">New game</button><button id="siStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="siWarn" class="ccPanel">
     <h2>Erase saved run?</h2>
@@ -810,7 +821,7 @@
     <h2 style="background:linear-gradient(180deg,#fff,#ff9a9a 60%,#e5484d);-webkit-background-clip:text;background-clip:text">Earth has fallen</h2>
     <p id="siOverScore"></p><p id="siOverBest"></p><p id="siOverSeed"></p>
     <div class="ccRow"><button id="siAgain" class="ccBtn primary" type="button">Play again</button><button id="siOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
 </div>
 <div id="geo">
@@ -833,7 +844,7 @@
     <div id="geoStartErr" class="ccErr" role="alert"></div>
     <div class="ccRow"><button id="geoPlay" class="ccBtn primary" type="button">Play</button><button id="geoStartMenu" class="ccBtn" type="button">Menu</button></div>
     <p style="font-size:11px;opacity:.65;margin:0">Random places from GeoNames (CC BY 4.0). Some spots may have no Street View imagery; if a round shows none, just place a pin as best you can.</p>
-    <div class="ccver">v1.2-pre5 &middot; needs an internet connection</div>
+    <div class="ccver">v1.2 &middot; needs an internet connection</div>
   </div>
   <div id="geoOver" class="ccPanel">
     <h2>Final score</h2>
@@ -841,7 +852,7 @@
     <ul id="geoList"></ul>
     <p id="geoOverBest"></p>
     <div class="ccRow"><button id="geoAgain" class="ccBtn primary" type="button">Play again</button><button id="geoOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
 </div>
 <div id="fl">
@@ -894,7 +905,7 @@
     <p><b>Mouse</b> &nbsp;click a unit, then a tile to move or an enemy to attack. Right-click or Esc cancels<br><b>Touch</b> &nbsp;tap to select, move and attack, use Cancel to deselect<br><b>Keys</b> &nbsp;Space end turn, 1-4 recruit, A airstrike, D depot, F fortify city, S supply overlay, M sound</p>
     <p style="font-size:12px;opacity:.7">Your game is saved automatically at the start of every turn. Leaving mid-turn returns you to the start of that turn. Starting a new game erases the saved one.</p>
     <div class="ccRow"><button id="flContinue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="flStartGo" class="ccBtn" type="button">New game</button><button id="flCustom" class="ccBtn" type="button">Custom start</button><button id="flStartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="flStartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="flWarn" class="ccPanel">
     <h2>Erase saved game?</h2>
@@ -1004,7 +1015,7 @@
     <h2 id="flOverTitle"></h2>
     <p id="flOverMsg"></p>
     <div class="ccRow"><button id="flOverNew" class="ccBtn primary" type="button">New game</button><button id="flOverView" class="ccBtn" type="button">View map</button><button id="flOverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
 </div>
 <div id="f2">
@@ -1013,19 +1024,20 @@
     <div class="flHead"><button id="f2Menu" class="flBtn sm" type="button">SAVE &amp; EXIT</button><h3>Frontline 2</h3><button id="f2HelpBtn" class="flBtn sm" type="button">? HELP</button></div>
     <div id="f2EditUI">
       <div class="flH">Custom start</div>
+      <div class="ceGrid" id="c2Ns"><button class="ceT" data-ns="2" type="button">2 players</button><button class="ceT" data-ns="3" type="button">3 players</button></div>
       <p class="ceHint">Pick a tool, then tap or drag on the map. Use <b>Pan</b> (or two fingers / the wheel) to move around.</p>
       <div class="ceGrid"><button class="ceT on" data-tool="pan" type="button">&#9995; Pan</button><button class="ceT" data-tool="erase" type="button">&#10005; Erase</button></div>
       <div class="flH">Units</div><div id="c2Units" class="ceGrid"></div>
       <div class="flH">Structures</div>
-      <div class="ceGrid" id="c2Owner"><button class="ceO" data-o="-1" type="button">Neutral</button><button class="ceO on" data-o="0" type="button">Blue</button><button class="ceO" data-o="1" type="button">Red</button></div>
-      <div class="ceGrid"><button class="ceT" data-tool="n:CITY" type="button">City</button><button class="ceT" data-tool="n:FACTORY" type="button">Factory</button><button class="ceT" data-tool="n:DEPOT" type="button">Depot</button><button class="ceT" data-tool="n:FARM" type="button">Farm</button><button class="ceT" data-tool="n:MINE" type="button">Mine</button><button class="ceT" data-tool="n:BUNKER" type="button">Bunker</button><button class="ceT" data-tool="n:HOSPITAL" type="button">Hospital</button><button class="ceT" data-tool="n:RADAR" type="button">Radar</button><button class="ceT" data-tool="hq:0" type="button">Move blue HQ</button><button class="ceT" data-tool="hq:1" type="button">Move red HQ</button></div>
+      <div class="ceGrid" id="c2Owner"><button class="ceO" data-o="-1" type="button">Neutral</button><button class="ceO on" data-o="0" type="button">Blue</button><button class="ceO" data-o="1" type="button">Red</button><button class="ceO ceG" data-o="2" type="button">Gold</button></div>
+      <div class="ceGrid"><button class="ceT" data-tool="n:CITY" type="button">City</button><button class="ceT" data-tool="n:FACTORY" type="button">Factory</button><button class="ceT" data-tool="n:DEPOT" type="button">Depot</button><button class="ceT" data-tool="n:FARM" type="button">Farm</button><button class="ceT" data-tool="n:MINE" type="button">Mine</button><button class="ceT" data-tool="n:BUNKER" type="button">Bunker</button><button class="ceT" data-tool="n:HOSPITAL" type="button">Hospital</button><button class="ceT" data-tool="n:RADAR" type="button">Radar</button><button class="ceT" data-tool="hq:0" type="button">Move blue HQ</button><button class="ceT" data-tool="hq:1" type="button">Move red HQ</button><button class="ceT ceG" data-tool="hq:2" type="button">Move gold HQ</button></div>
       <div class="flH">Terrain</div>
       <div class="ceGrid"><button class="ceT" data-tool="t:PLAIN" type="button">Plains</button><button class="ceT" data-tool="t:FOREST" type="button">Forest</button><button class="ceT" data-tool="t:HILL" type="button">Hills</button><button class="ceT" data-tool="t:MOUNTAIN" type="button">Mountain</button><button class="ceT" data-tool="t:WATER" type="button">Water</button><button class="ceT" data-tool="t:DESERT" type="button">Desert</button><button class="ceT" data-tool="t:SWAMP" type="button">Swamp</button><button class="ceT" data-tool="t:TUNDRA" type="button">Tundra</button><button class="ceT" data-tool="t:SHALLOWS" type="button">Shallows</button></div>
       <div class="flH">Starting resources</div>
-      <div class="ceFields"><label>Blue industry<input id="c2IndB" type="number" min="0" max="999" value="60"></label><label>Blue manpower<input id="c2ManB" type="number" min="0" max="999" value="40"></label><label>Red industry<input id="c2IndR" type="number" min="0" max="999" value="60"></label><label>Red manpower<input id="c2ManR" type="number" min="0" max="999" value="40"></label>
+      <div class="ceFields"><label>Blue industry<input id="c2IndB" type="number" min="0" max="999" value="60"></label><label>Blue manpower<input id="c2ManB" type="number" min="0" max="999" value="40"></label><label>Red industry<input id="c2IndR" type="number" min="0" max="999" value="60"></label><label>Red manpower<input id="c2ManR" type="number" min="0" max="999" value="40"></label><label class="ceG">Gold industry<input id="c2IndG" type="number" min="0" max="999" value="60"></label><label class="ceG">Gold manpower<input id="c2ManG" type="number" min="0" max="999" value="40"></label>
         <label>Start round<input id="c2Round" type="number" min="1" max="40" value="1"></label><label>Weather<select id="c2Wx"><option value="CLEAR">Clear</option><option value="RAIN">Rain</option><option value="SNOW">Snow</option></select></label></div>
       <div class="flH">Play against <small style="opacity:.6">(custom starts are 2-player)</small></div>
-      <div class="ceFields"><label>Opponent<select id="c2Opp"><option value="0">Easy bot</option><option value="1">Medium bot</option><option value="2">Hard bot</option><option value="3">Impossible bot</option><option value="d">1v1 (same device)</option></select></label></div>
+      <div class="ceFields"><label>Red opponent<select id="c2Opp"><option value="0">Easy bot</option><option value="1">Medium bot</option><option value="2">Hard bot</option><option value="3">Impossible bot</option><option value="d">same device</option></select></label><label class="ceG">Gold opponent<select id="c2Opp2"><option value="0">Easy bot</option><option value="1" selected>Medium bot</option><option value="2">Hard bot</option><option value="3">Impossible bot</option></select></label></div>
       <div id="c2Msg"></div>
       <div class="ceGrid"><button id="c2New" class="flBtn sm" type="button">New random map</button><button id="c2Clear" class="flBtn sm" type="button">Remove all units</button><button id="c2Save" class="flBtn sm" type="button">Save layout</button></div>
       <button id="c2Play" class="ccBtn primary flEnd" type="button">Play this start</button>
@@ -1042,7 +1054,7 @@
     <div id="f2Hint"></div>
     <div id="f2Terr" class="flBox">&nbsp;</div>
     <div class="flH">Recruit</div><div id="f2Rec" class="flGrp"></div>
-    <div class="flH">Orders</div><div class="flGrp"><button id="f2Air" class="flBtn two" type="button"></button><button id="f2Depot" class="flBtn two" type="button"></button><button id="f2Fort" class="flBtn two" type="button"></button><button id="f2Para" class="flBtn two" type="button"></button><button id="f2Heal" class="flBtn two" type="button"></button><button id="f2Trade" class="flBtn two" type="button"></button><button id="f2Rep" class="flBtn two" type="button" style="display:none"></button><button id="f2Sab" class="flBtn two" type="button" style="display:none"></button><button id="f2Bunk" class="flBtn two" type="button" style="display:none"></button><button id="f2Hosp" class="flBtn two" type="button" style="display:none"></button><button id="f2Rad" class="flBtn two" type="button" style="display:none"></button></div>
+    <div class="flH">Orders</div><div class="flGrp"><button id="f2Air" class="flBtn two" type="button"></button><button id="f2Depot" class="flBtn two" type="button"></button><button id="f2Fort" class="flBtn two" type="button"></button><button id="f2Para" class="flBtn two" type="button"></button><button id="f2Heal" class="flBtn two" type="button"></button><button id="f2Trade" class="flBtn two" type="button"></button><button id="f2Rep" class="flBtn two" type="button" style="display:none"></button><button id="f2Sab" class="flBtn two" type="button" style="display:none"></button><button id="f2Bunk" class="flBtn two" type="button" style="display:none"></button><button id="f2Hosp" class="flBtn two" type="button" style="display:none"></button><button id="f2Rad" class="flBtn two" type="button" style="display:none"></button><button id="f2Mine" class="flBtn two" type="button" style="display:none"></button><button id="f2Farm" class="flBtn two" type="button" style="display:none"></button></div>
     <div class="flH">Research</div><div id="f2Tech" class="flGrp"></div>
     <div class="flH">Selected unit</div><div id="f2Info" class="flBox"></div>
     <button id="f2End" class="ccBtn primary flEnd" type="button">End turn &middot; Space</button>
@@ -1060,13 +1072,14 @@
     <div id="f2BuffRows"></div>
     <div id="f2StartInfo"></div>
     <div class="ccRow"><button id="f2Continue" class="ccBtn primary" type="button" style="display:none">Continue</button><button id="f2StartGo" class="ccBtn" type="button">New game</button><button id="f2Custom" class="ccBtn" type="button">Custom start</button><button id="f2StartCancel" class="ccBtn" type="button" style="display:none">Cancel</button><button id="f2StartMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
   <div id="f2Warn" class="ccPanel">
     <h2>Erase saved game?</h2>
     <p id="f2WarnMsg"></p>
     <div class="ccRow"><button id="f2WarnGo" class="ccBtn danger" type="button">Erase save &amp; start</button><button id="f2WarnNo" class="ccBtn" type="button">Cancel</button></div>
   </div>
+  <div id="f2Intro"><canvas id="f2IntroCv"></canvas></div>
   <div id="f2Pass" class="ccPanel">
     <h2 id="f2PassTitle"></h2>
     <p id="f2PassMsg"></p>
@@ -1108,6 +1121,12 @@
         <tr><td>Commando</td><td>16 I, 6 M</td><td>13</td><td>8</td><td>4</td><td>1</td><td>Captures structures <b>without losing HP</b>. <b>Sabotage</b>: destroys an adjacent enemy depot, bunker, hospital or radar (3-turn cooldown).</td></tr>
         <tr><td>Siege Tank</td><td>30 I, 10 M</td><td>28</td><td>15</td><td>3</td><td>1</td><td>Heavy breaker: ignores most terrain cover and bunker bonus on its target.</td></tr></table>
         <p>I = industry, M = manpower. A wounded unit fights worse: strength scales with its HP. Units that move 3 or more tiles reach a <b>circle</b> (diagonals cost 1.4 move points) instead of a square, and ranged units fire in a circle too; the dashed rings on the map show both.</p>
+        <h4>Using the special units</h4>
+        <p><b>Engineer</b> (key 5 to recruit). Select it, then use the buttons that appear under Orders. <b>Repair</b> (R): heals every damaged friendly unit standing next to it by 12 HP, free; green rings show who will be healed. <b>Bunker, Field hospital, Radar, Mine, Farm</b>: builds that structure on the tile the engineer stands on. The tile must be supplied and empty, and the engineer must not have acted. Walk it to the spot first, then press the button. Structures cost industry and have a limit each. Building or repairing uses up its turn. Keep engineers behind the front: they are weak fighters.</p>
+        <p><b>Commando</b>. Move it onto an enemy structure to capture it without losing HP. To <b>sabotage</b> (X), stand next to an enemy depot, bunker, hospital or radar (orange dashed rings mark them) and press Sabotage: the structure is destroyed, and the commando needs 3 turns before it can do it again. The cooldown ring shows on the unit and in the sidebar.</p>
+        <p><b>Rocket Launcher</b>. Select it and tap an enemy 2 to 5 tiles away; adjacent enemies cannot be hit. It cannot move and fire in the same turn, so fire first or stay put. After firing it <b>reloads</b> for a turn: the pink badge shows turns left. Enemies next to the target take splash damage, so avoid hitting near your own units.</p>
+        <p><b>Anti-Air</b>. Nothing to press: keep it close to the units you want to protect. Enemy airstrikes within 3 tiles of it do half damage, and paratroopers dropped within 4 tiles lose HP.</p>
+        <p><b>Siege Tank</b>. Used like armor: move next to an enemy and attack. It ignores most forest, hill, mountain and bunker cover, so send it against dug-in units and bunkers.</p>
         <h4>Terrain</h4>
         <table class="flTbl"><tr><th>Terrain</th><th>Defence</th><th>Move cost</th></tr>
         <tr><td>Plains</td><td>x1.0</td><td>1</td></tr><tr><td>Forest</td><td>x1.3</td><td>2 (3 for armor / recon / siege)</td></tr><tr><td>Hills</td><td>x1.45</td><td>2 (3 for armor / recon / siege)</td></tr>
@@ -1199,7 +1218,7 @@
     <h2 id="f2OverTitle"></h2>
     <p id="f2OverMsg"></p>
     <div class="ccRow"><button id="f2OverNew" class="ccBtn primary" type="button">New game</button><button id="f2OverView" class="ccBtn" type="button">View map</button><button id="f2OverMenu" class="ccBtn" type="button">Menu</button></div>
-    <div class="ccver">v1.2-pre5</div>
+    <div class="ccver">v1.2</div>
   </div>
 <div id="f2Lock" class="ccPanel">
 <h2>Frontline <span class="f2num">2</span></h2>
@@ -1207,7 +1226,7 @@
 <input id="f2LockPass" type="password" placeholder="Password" autocomplete="off">
 <div id="f2LockErr" class="ccErr"></div>
 <div class="ccRow"><button id="f2LockGo" class="ccBtn primary" type="button">Enter</button><button id="f2LockBack" class="ccBtn" type="button">Back</button></div>
-<div class="ccver">v1.2-pre5</div>
+<div class="ccver">v1.2</div>
 </div>
 </div>
 

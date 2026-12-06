@@ -57,12 +57,12 @@ const BASIC = 4;                                                  // the first f
 // cap = HP the capturing unit loses when it takes the structure, so even undefended ones are not free
 const NT = {
   HQ: { label: 'Headquarters', ind: 5, man: 4, range: 22, infl: 1.6, cap: 0 }, CITY: { label: 'City', ind: 2, man: 3, range: 14, infl: 1.0, cap: 7 }, FACTORY: { label: 'Factory', ind: 5, man: 1, range: 0, infl: 0.8, cap: 8 }, DEPOT: { label: 'Depot', ind: 0, man: 0, range: 12, infl: 0.5, cap: 4 },
-  FARM: { label: 'Farm', ind: 0, man: 3, range: 0, infl: 0.6, cap: 3, desc: '+3 manpower per turn while supplied.' }, MINE: { label: 'Mine', ind: 4, man: 0, range: 0, infl: 0.6, cap: 4, desc: '+4 industry per turn while supplied.' },
+  FARM: { label: 'Farm', ind: 0, man: 3, range: 0, infl: 0.6, cap: 3, build: 14, max: 3, desc: '+3 manpower per turn while supplied.' }, MINE: { label: 'Mine', ind: 4, man: 0, range: 0, infl: 0.6, cap: 4, build: 22, max: 3, desc: '+4 industry per turn while supplied.' },
   BUNKER: { label: 'Bunker', ind: 0, man: 0, range: 0, infl: 0.6, cap: 5, build: 10, max: 4, def: 1.5, desc: 'A friendly unit standing on it gets x1.5 defence.' },
   HOSPITAL: { label: 'Field hospital', ind: 0, man: 0, range: 0, infl: 0.5, cap: 4, build: 16, max: 2, heal: 10, desc: 'Heals friendly units within 2 tiles by 10 HP at the start of your turn, free.' },
   RADAR: { label: 'Radar', ind: 0, man: 0, range: 0, infl: 0.5, cap: 4, build: 20, max: 2, desc: 'Airstrike and paratrooper cooldowns tick twice as fast; enemy airstrikes within 6 tiles do 35% less.' },
 };
-const BUILDABLE = ['DEPOT', 'BUNKER', 'HOSPITAL', 'RADAR'];
+const BUILDABLE = ['DEPOT', 'BUNKER', 'HOSPITAL', 'RADAR', 'MINE', 'FARM'];
 const WX = {
   CLEAR: { label: 'Clear', atk: 1, air: 1, pen: () => 0, fx: 'No effect on movement, attacks or air power.' },
   RAIN: { label: 'Rain', atk: 0.9, air: 0.5, pen: t => t === UT.ARMOR || t === UT.SIEGE ? 1 : 0, fx: 'Armor and siege tanks -1 move, attacks -10%, airstrikes -50%.' },
@@ -283,7 +283,7 @@ class Game {
   }
   triple(t, rmin, rmax, owner) {                                                    // one structure and its two rotated copies. owner >= 0: near HQ 0 (the copies belong to the other two sides); -1: anywhere, neutral
     const [cx, cy] = this.cen();
-    for (let tries = 0; tries < 300; tries++) {
+    for (let tries = 0; tries < 1200; tries++) {
       const r = rmin + this.rnd() * (rmax - rmin), a = owner >= 0 ? Math.PI + (this.rnd() - .5) * 1.1 : this.rnd() * 6.283, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
       const pts = [[x, y], this.rot(x, y, 1), this.rot(x, y, 2)]; let ok = true;
       for (const p of pts) { if (p[0] < 2 || p[1] < 2 || p[0] >= W - 2 || p[1] >= H - 2) ok = false; else for (const n of this.nodes) if (cheb(n.x, n.y, p[0], p[1]) < 5) ok = false; }
@@ -306,7 +306,7 @@ class Game {
     this.plain(3, hy, 2); this.plain(W - 4, H - 1 - hy, 2);
     this.nodes.push(new Node(NT.HQ, 3, hy, P)); this.nodes.push(new Node(NT.HQ, W - 4, H - 1 - hy, B));
     this.pair(NT.CITY, 7, 12, P); this.pair(NT.CITY, 8, 14, P); this.pair(NT.FACTORY, 6, 13, P); this.pair(NT.FARM, 5, 12, P);
-    this.pair(NT.CITY, 16, 20, -1); this.pair(NT.FACTORY, 16, 21, -1); this.pair(NT.CITY, 14, 21, -1); this.pair(NT.MINE, 12, 21, -1); this.pair(NT.FARM, 13, 21, -1);
+    this.pair(NT.CITY, 16, 20, -1); this.pair(NT.FACTORY, 16, 21, -1); this.pair(NT.CITY, 14, 21, -1); this.pair(NT.CITY, 10, 17, -1); this.pair(NT.FACTORY, 11, 19, -1); this.pair(NT.MINE, 12, 21, -1); this.pair(NT.FARM, 13, 21, -1);
     if (!this.connected(3, hy, W - 4, H - 1 - hy)) for (let x = 3; x < W - 3; x++) this.ter[x][hy] = TERR.PLAIN;
     const order = [UT.INF, UT.INF, UT.ARMOR, UT.INF, UT.INF, UT.ART, UT.INF, UT.ARMOR, UT.INF, UT.ART, UT.RECON], cand = [];
     for (let x = 0; x < W / 2; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable && !this.nodeAt(x, y)) cand.push([x, y]);
@@ -319,7 +319,7 @@ class Game {
     const hqs = [h0, this.rot(h0[0], h0[1], 1), this.rot(h0[0], h0[1], 2)];
     hqs.forEach((h, s) => { this.plain(h[0], h[1], 2); this.nodes.push(new Node(NT.HQ, h[0], h[1], s)); });
     this.triple(NT.CITY, 8, 14, 0); this.triple(NT.CITY, 11, 16, 0); this.triple(NT.FACTORY, 7, 13, 0); this.triple(NT.FARM, 6, 12, 0);
-    this.triple(NT.CITY, 0, 5, -1); this.triple(NT.FACTORY, 7, 15, -1); this.triple(NT.CITY, 6, 14, -1); this.triple(NT.MINE, 5, 15, -1); this.triple(NT.FARM, 6, 16, -1);
+    this.triple(NT.CITY, 0, 5, -1); this.triple(NT.FACTORY, 7, 15, -1); this.triple(NT.CITY, 6, 14, -1); this.triple(NT.MINE, 5, 15, -1); this.triple(NT.FARM, 6, 16, -1); this.triple(NT.CITY, 8, 16, -1); this.triple(NT.FACTORY, 4, 12, -1);
     for (let k = 0; k < 3; k++) {                                                    // guarantee a walkable spoke from every HQ to the centre: connected for everyone
       const h = hqs[k], n = Math.max(Math.abs(h[0] - cx), Math.abs(h[1] - cy)) | 0;
       if (!this.connected(h[0], h[1], Math.round(cx), Math.round(cy))) for (let i = 0; i <= n; i++) { const x = Math.round(h[0] + (cx - h[0]) * i / n), y = Math.round(h[1] + (cy - h[1]) * i / n); this.ter[x][y] = TERR.PLAIN; }
@@ -602,9 +602,10 @@ class Game {
     const e = this.est(a, a.x, a.y, d), ox = d.x, oy = d.y, dist = cheb(a.x, a.y, d.x, d.y), rt = this.retreatTile(d, a);
     const trapped = e[2] >= 1.3 && rt === null;
     const dd = Math.round(e[0] * (0.88 + 0.24 * this.rnd()) * (trapped ? 1.35 : 1)), da = Math.round(e[1] * (0.88 + 0.24 * this.rnd()));
-    const DL = 12; d.hold = DL; if (da > 0) a.hold = DL;                                  // the shot takes a moment to land: the screen keeps the old health / position until then
+    let lead = 0; { let dd2 = Math.hypot(a.rx - (a.x + .5), a.ry - (a.y + .5)); while (dd2 > 0.004 && lead < 80) { dd2 -= Math.min(dd2, dd2 * 0.16 + 0.03); lead++; } }      // a unit still walking to its firing tile (move + attack shortcut) fires only when it gets there
+    const DL = 12 + lead; d.hold = DL; if (da > 0) a.hold = DL;                                  // the shot takes a moment to land: the screen keeps the old health / position until then
     d.hp -= dd; a.hp -= da; a.attacked = true; a.mp = 0; a.entr = 0; d.entr = Math.max(0, d.entr - 1); if (a.t.reload) a.cd = a.t.reload;
-    this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t.range > 1 ? '#ffc800' : '#ffffff', 34); this.fire('attack', a, d, dd, da);
+    this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t.range > 1 ? '#ffc800' : '#ffffff', 34, lead); this.fire('attack', a, d, dd, da);
     this.addFx(0, d.x + .5, d.y + .1, 0, 0, '-' + dd + (trapped ? ' TRAPPED' : ''), '#ff4632', 45, DL);
     if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45, DL);
     this.say(this.pn(a.side) + ' ' + a.t.label + ' hits ' + this.pn(d.side).toLowerCase() + ' ' + d.t.label + ' (' + dd + '/' + da + ')');
@@ -1112,6 +1113,11 @@ class Bot {
     let airT = 0; for (const f of this.foeSides()) airT += (g.bf(f).k === 'air' ? 1 : 0) + (g.airUsed[f] > 0 ? 1 : 0);
     if (lvl >= 1 && (airT > 0 || st.air > 0) && fd >= 6 && pick('RADAR') && !g.nodes.some(n => n.owner === me && n.t === NT.RADAR && cheb(n.x, n.y, u.x, u.y) <= 8)) return { x: u.x, y: u.y, cost: 0, build: 'RADAR' };
     if (lvl >= 1 && fd >= 3 && pick('DEPOT')) { let d = 99; for (const n of g.nodes) if (n.owner === me && n.t.range > 0) d = Math.min(d, Math.abs(n.x - u.x) + Math.abs(n.y - u.y)); if (d >= 8) return { x: u.x, y: u.y, cost: 0, build: 'DEPOT' }; }
+    if (lvl >= 1 && fd >= 4 && g.sup[me][u.x][u.y]) {                                   // economy structures well behind the line
+      const rich = key => !g.buildReason(u, key) && g.ind[me] >= g.buildCostFor(u, key) + 35;
+      if (rich('MINE') && g.round >= 4 && g.nodeCount(me, NT.MINE) < 2) return { x: u.x, y: u.y, cost: 0, build: 'MINE' };
+      if (rich('FARM') && g.man[me] < 40 && g.round >= 4 && g.nodeCount(me, NT.FARM) < 2) return { x: u.x, y: u.y, cost: 0, build: 'FARM' };
+    }
     const cost = g.reach(u); let best = null, bs = -1e9;                                  // otherwise: walk up behind the army, next to wounded friends, never into the enemy's reach
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
       if (cost[x][y] >= BIG) continue; const o = g.grid[x][y]; if (o && o !== u) continue;
@@ -1280,7 +1286,7 @@ class Elite extends Bot {
     }
     if (p.build) {
       const key = p.build, cost = g.buildCostFor(u, key), node = new Node(NT[key], u.x, u.y, me); g.nodes.push(node); g.ind[me] -= cost; g.recompute();
-      const bn = key === 'BUNKER' ? 0.02 * this.nearFoes(u, 5) : key === 'HOSPITAL' ? 0.012 * this.hurtNear(u, 3) : key === 'RADAR' ? 0.03 * this.airThreat() : 0;
+      const bn = key === 'BUNKER' ? 0.02 * this.nearFoes(u, 5) : key === 'MINE' || key === 'FARM' ? -0.01 * this.nearFoes(u, 6) : key === 'HOSPITAL' ? 0.012 * this.hurtNear(u, 3) : key === 'RADAR' ? 0.03 * this.airThreat() : 0;
       V = this.score(u, bn); g.nodes.pop(); g.ind[me] += cost; g.recompute(); return V;
     }
     if (p.sabo) {
@@ -1490,7 +1496,7 @@ function sizeBuffers() {                                                        
 }
 let front = [];
 
-const showPanel = n => { for (const k in panels) panels[k].classList.toggle('show', k === n); };
+const showPanel = n => { for (const k in panels) panels[k].classList.toggle('show', k === n); root.classList.toggle('nogame', n === 'start' && !g); };
 const anyPanel = () => Object.values(panels).some(p => p.classList.contains('show'));
 const me = () => duo ? g.turn : P;                                                  // the side whose orders the screen currently takes
 const humanTurn = () => !!g && g.winner < 0 && (duo ? g.alive[g.turn] : g.turn === P);
@@ -2225,6 +2231,8 @@ const ICONS = {
   eng: svgI('<path d="M14.8 5.9a4.2 4.2 0 0 0-5.3 5.3L3.4 17.3a1.9 1.9 0 0 0 2.7 2.7l6.1-6.1a4.2 4.2 0 0 0 5.3-5.3l-2.7 2.7-2.5-.7-.7-2.5z"/>'),
   bunker: svgI('<path d="M3 17a9 9 0 0 1 18 0z"/><rect x="2" y="17" width="20" height="3.4" rx="1"/><rect x="8.5" y="11.5" width="7" height="2.2" fill="#12091a"/>'),
   hosp: svgI('<rect x="9" y="2.5" width="6" height="19" rx="1.2"/><rect x="2.5" y="9" width="19" height="6" rx="1.2"/>'),
+  mine: svgI('<path d="M12 2l9 10-9 12L3 12z"/>'),
+  farm: svgI('<path d="M3 11l8-8 8 8v11H3z"/><rect x="8" y="14" width="6" height="8" fill="#12091a"/>'),
   radar: svgI('<path d="M4 15a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 15v5.6M7.6 20.6h8.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="10.2" r="1.6"/><path d="M15.4 5.2a6.2 6.2 0 0 1 3.2 3.2M17.5 2.8a9.4 9.4 0 0 1 4.6 4.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
 };
 const BUFF_ICON = [svgI('<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/>'), svgI('<path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8z"/>'), svgI('<path d="M12 2.2L4 5.4v6c0 5 3.3 8.9 8 10.4 4.7-1.5 8-5.4 8-10.4v-6z"/>'), svgI('<path d="M3 21V10l6 3V9l6 3V5h3v7h3v9z"/>'), svgI('<path d="M3 12l9-8v5h9v6h-9v5z"/>'), ICONS.air, svgI('<path d="M14.8 5.9a4.2 4.2 0 0 0-5.3 5.3L3.4 17.3a1.9 1.9 0 0 0 2.7 2.7l6.1-6.1a4.2 4.2 0 0 0 5.3-5.3l-2.7 2.7-2.5-.7-.7-2.5z"/>')];
@@ -2261,6 +2269,7 @@ function refresh() {
   if (!g) return;
   sugUpdate();
   const pt = humanTurn(), s = pt ? me() : P, inc = g.income(s), ns = g.ns;
+  $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
   const turnTxt = g.winner >= 0 ? 'GAME OVER' : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
   const turnCls = g.winner >= 0 ? '' : ['blue', 'red', 'gold'][pt ? s : g.turn];
   setHTML('f2Turn', '<span class="pill ' + turnCls + '">' + turnTxt + '</span><span class="rd">Round <b>' + g.round + '</b> · ' + oppText() + '</span>');
@@ -2307,7 +2316,7 @@ function refresh() {
   setHTMLEl(depBtn, '<div class="r1"><span><small>D</small> <b>Forward depot</b></span><span>' + chip(ICON_IND, dc, g.ind[s] < dc ? 'lack' : 'ind') + '</span></div><div class="r2">' + (su && !dr ? 'Build a supply point under the selected unit' : su ? dr : 'Select a unit, then build a supply point under it') + (su && su.t === UT.ENG ? '' : ' · engineers pay half') + '</div>');
   depBtn.disabled = !(pt && su && !dr);
   const isEng = !!(su && su.t === UT.ENG), isCdo = !!(su && su.t === UT.COMMANDO);
-  for (const [id, key, ic, k] of [['f2Bunk', 'BUNKER', ICONS.bunker, 'Bunker'], ['f2Hosp', 'HOSPITAL', ICONS.hosp, 'Field hospital'], ['f2Rad', 'RADAR', ICONS.radar, 'Radar']]) {
+  for (const [id, key, ic, k] of [['f2Bunk', 'BUNKER', ICONS.bunker, 'Bunker'], ['f2Hosp', 'HOSPITAL', ICONS.hosp, 'Field hospital'], ['f2Rad', 'RADAR', ICONS.radar, 'Radar'], ['f2Mine', 'MINE', ICONS.mine, 'Mine'], ['f2Farm', 'FARM', ICONS.farm, 'Farm']]) {
     const bt = $(id); bt.style.display = isEng ? '' : 'none'; if (!isEng) continue; const r = g.buildReason(su, key), c = g.buildCostFor(su, key);
     setHTMLEl(bt, '<div class="r1"><span><b class="ico">' + ic + ' ' + k + '</b></span><span>' + chip(ICON_IND, c, g.ind[s] < c ? 'lack' : 'ind') + '</span></div><div class="r2">' + (r || NT[key].desc) + '</div>'); bt.disabled = !(pt && !r);
   }
@@ -2500,31 +2509,75 @@ function edDecorate() {
   for (const b of document.querySelectorAll('#c2Owner .ceO')) if (!b.dataset.dec) { b.dataset.dec = 1; const o = +b.dataset.o; b.title = b.textContent; b.innerHTML = '<i class="ceDot" style="background:' + (o < 0 ? '#bebebe' : SIDE_COL[o]) + '"></i>'; }
 }
 edDecorate();
+
+// ---- startup animation: three frontlines grow out of one point and the three sides flood their ground, then the title lands
+let introT = 0, introSkip = null;
+function playIntro(done) {
+  const el = $('f2Intro'), c = $('f2IntroCv'), x = c.getContext('2d'); cancelAnimationFrame(introT);
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); el.classList.add('show'); el.style.opacity = '1';
+  const cx = w / 2, cy = h * .45, R = Math.hypot(w, h), rays = [-90, 30, 150].map(d => d * Math.PI / 180), mid = [-30, 90, 210].map(d => d * Math.PI / 180);   // rays: up, down-right, down-left; the three sides sit between them
+  const cols = ['#ff4d43', '#ffc233', '#3d8bff'], ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), T0 = performance.now(); let ended = false;
+  let handed = false; const hand = () => { if (handed) return; handed = true; done(); };
+  $('f2').classList.add('intro');
+  const end = () => { if (ended) return; ended = true; hand(); $('f2').classList.remove('intro'); cancelAnimationFrame(introT); window.removeEventListener('keydown', end, true); el.removeEventListener('pointerdown', end); el.classList.remove('show'); el.style.opacity = ''; introSkip = null; };
+  introSkip = end; window.addEventListener('keydown', end, true); el.addEventListener('pointerdown', end);
+  const frame = now => {
+    const t = (now - T0) / 1000; if (t > 3.3) { end(); return; }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#07030c'; x.fillRect(0, 0, w, h);
+    const bg = x.createRadialGradient(cx, cy, 0, cx, cy, R * .6); bg.addColorStop(0, '#2a0f28'); bg.addColorStop(1, '#07030c'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(255,150,210,.07)'; x.lineWidth = 1; x.beginPath(); for (let gx = (t * 12) % 36; gx < w; gx += 36) { x.moveTo(gx, 0); x.lineTo(gx, h); } for (let gy = (t * 12) % 36; gy < h; gy += 36) { x.moveTo(0, gy); x.lineTo(w, gy); } x.stroke();
+    const flood = ease((t - .35) / 1.7), grow = ease(t / 1.1);
+    for (let i = 0; i < 3; i++) {                                                     // each side floods its wedge from its own corner
+      const a0 = rays[i], a1 = rays[(i + 1) % 3], mx = cx + Math.cos(mid[i]) * R * .22, my = cy + Math.sin(mid[i]) * R * .22, rad = flood * R * .75;
+      x.save(); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R); x.lineTo(cx + Math.cos(mid[i]) * R * 1.4, cy + Math.sin(mid[i]) * R * 1.4); x.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R); x.closePath(); x.clip();
+      const g2 = x.createRadialGradient(mx, my, 0, mx, my, Math.max(1, rad)); g2.addColorStop(0, cols[i] + 'cc'); g2.addColorStop(.7, cols[i] + '55'); g2.addColorStop(1, cols[i] + '00'); x.fillStyle = g2; x.fillRect(0, 0, w, h);
+      x.strokeStyle = cols[i]; x.lineWidth = 3; x.shadowColor = cols[i]; x.shadowBlur = 18; x.globalAlpha = .9 * (1 - clamp((t - 2.2) / 1.0, 0, .5)); x.beginPath(); x.arc(mx, my, Math.max(1, rad * .9), 0, 6.283); x.stroke(); x.restore();
+    }
+    x.save(); x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 22; x.strokeStyle = '#fff'; x.lineWidth = 4;                 // the clear frontlines
+    for (const a of rays) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R * grow, cy + Math.sin(a) * R * grow); x.stroke(); }
+    x.restore();
+    const ta = ease((t - 1) / .7), fs = Math.max(34, Math.min(w * .1, 96)); x.save(); x.globalAlpha = ta; x.textAlign = 'center'; x.font = '900 ' + fs + 'px -apple-system, system-ui, sans-serif';
+    try { x.letterSpacing = Math.round(fs * (.5 - .38 * ta)) + 'px'; } catch (e) { /* ignore */ }
+    const ty = cy + fs * .35 + (1 - ta) * 26, tg = x.createLinearGradient(0, ty - fs, 0, ty); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6');
+    x.shadowColor = '#ff5fb4'; x.shadowBlur = 28; x.fillStyle = 'rgba(7,3,12,.55)'; const tw = x.measureText('FRONTLINE 2').width; x.fillRect(cx - tw / 2 - 20, ty - fs * 1.05, tw + 40, fs * 1.3);
+    x.fillStyle = tg; x.fillText('FRONTLINE', cx - fs * .55, ty); x.fillStyle = '#ff7ac8'; x.textAlign = 'left'; x.fillText('2', cx - fs * .55 + x.measureText('FRONTLINE').width / 2 + fs * .35, ty);
+    x.restore();
+    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textAlign = 'center'; x.fillStyle = '#ffd3ec'; x.font = '700 ' + Math.max(12, fs * .22) + 'px -apple-system, system-ui, sans-serif'; try { x.letterSpacing = '4px'; } catch (e) { /* ignore */ } x.fillText('THREE SIDES  ·  ONE FRONT', cx, cy + fs * 1.15); x.restore();
+    if (t > 2.85) hand();                                                             // the menu is already in place underneath while the intro fades out
+    el.style.opacity = String(1 - clamp((t - 2.9) / .4, 0, 1));
+    introT = requestAnimationFrame(frame);
+  };
+  introT = requestAnimationFrame(frame);
+}
 // ---- custom start editor: build a position (terrain, structures, units, resources), then play it
 let editing = false, eg = null, edTool = 'pan', edOwner = 0, edPrev = null, edPainting = false, edLast = -1;
 const ED_KEY = 'fl2.custom';
 function edMsg(t) { $('c2Msg').textContent = t || ''; }
 function edBuildUnitButtons() {
   const box = $('c2Units'); if (box.childElementCount) return;
-  for (const side of [0, 1]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.innerHTML = edIcon('u:' + t.o + ':' + side); b.title = (side ? 'Red ' : 'Blue ') + t.label; b.classList.add('ceI'); box.appendChild(b); }
+  for (const side of [0, 1, 2]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side === 2 ? 'ceG' : side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.innerHTML = edIcon('u:' + t.o + ':' + side); b.title = SIDE_NAME[side] + ' ' + t.label; b.classList.add('ceI'); box.appendChild(b); }
 }
-function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false, null, { ns: 2, buff: [0, 0] }); b.fxOn = false; b.sfx = null; return b; }
+let edNs = 2;
+function edSetNs(n) { edNs = n; $('f2EditUI').classList.toggle('ed3', n === 3); for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.classList.toggle('on', +b.dataset.ns === n); if (edOwner > n - 1) { edOwner = 0; for (const c of document.querySelectorAll('#c2Owner .ceO')) c.classList.toggle('on', +c.dataset.o === 0); } }
+function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false, null, { ns: edNs, buff: new Array(edNs).fill(0) }); b.fxOn = false; b.sfx = null; return b; }
 function edLoadDraft() {
   try {
     const d = JSON.parse(store.get(ED_KEY, 'null')); if (!d || !d.sv) return null;
     const b = new Game(0, 1, false, d.sv); b.fxOn = false; b.sfx = null; b.logs = [];
-    $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
+    edSetNs(b.ns); $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2IndG').value = d.res[4] === undefined ? 60 : d.res[4]; $('c2ManG').value = d.res[5] === undefined ? 40 : d.res[5]; if (d.opp2 !== undefined) $('c2Opp2').value = d.opp2; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
     return b;
   } catch (e) { return null; }
 }
 function edDraft() {
-  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0], round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
+  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0, +$('c2IndG').value || 0, +$('c2ManG').value || 0], opp2: $('c2Opp2').value, round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
 }
 function edSaveDraft() { try { store.set(ED_KEY, JSON.stringify(edDraft())); } catch (e) { /* ignore */ } }
 function edOpen() {
   edBuildUnitButtons(); edPrev = { g, bots }; editing = true; document.body.classList.add('f2e');
   $('c2Opp').value = setup.duo ? 'd' : String(setup.diff[0]);
-  eg = edLoadDraft() || edFresh(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = 60; $('c2ManB').value = $('c2ManR').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
+  edSetNs(2); eg = edLoadDraft() || edFresh(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = $('c2IndG').value = 60; $('c2ManB').value = $('c2ManR').value = $('c2ManG').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
   g = eg; bots = [null, null, null]; sizeBuffers(); sel = null; selReach = null; mode = 0; edSetTool('pan'); edMsg(''); showPanel(null); zoom = 1; terrainK = -1; dirty = true; resize(); applyView();
 }
 function edLeave() {                                                                   // back to whatever game (or none) was open before
@@ -2562,27 +2615,28 @@ function edApply(x, y) {
 }
 function edClearUnits() { for (const u of eg.units.slice()) edDelUnit(u); eg.recompute(); dirty = true; edMsg('All units removed. Add some with the unit buttons.'); }
 function edPlay() {
-  const hqs = eg.nodes.filter(q => q.t === NT.HQ);
-  if (hqs.length < 2) { edMsg('Both headquarters are needed.'); return; }
-  if (!eg.units.some(u => u.side === P) || !eg.units.some(u => u.side === B)) { edMsg('Each side needs at least one unit.'); return; }
+  const ns = eg.ns, hqs = eg.nodes.filter(q => q.t === NT.HQ);
+  if (hqs.length < ns) { edMsg('Every side needs a headquarters.'); return; }
+  for (let s = 0; s < ns; s++) if (!eg.units.some(u => u.side === s)) { edMsg('Each side needs at least one unit.'); return; }
   edSaveDraft();
-  const d = edDraft(), sv = eg.serialize(), opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp;
-  sv.ind = [Math.max(0, d.res[0]), Math.max(0, d.res[2])]; sv.man = [Math.max(0, d.res[1]), Math.max(0, d.res[3])]; sv.round = clamp(d.round, 1, 40); sv.wx = d.wx;
-  sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = [0, 0]; sv.paraCd = [0, 0]; sv.exch = [0, 0]; sv.logs = [];
+  const d = edDraft(), sv = eg.serialize(), opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
+  sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, 40); sv.wx = d.wx;
+  sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = new Array(ns).fill(0); sv.paraCd = new Array(ns).fill(0); sv.exch = new Array(ns).fill(0); sv.logs = [];
   for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; }
   editing = false; edPainting = false; document.body.classList.remove('f2e'); edPrev = null; eg = null;
-  setup.duo = isDuo; setup.ns = 2; if (!isDuo) setup.diff[0] = lv; store.set('fl2.setup', JSON.stringify(setup));
-  sv.v = 2; sv.ns = 2; sv.buff = [0, 0]; sv.bd = [0, lv]; sv.diff = lv; sv.duo = isDuo; sv.alive = [true, true]; sv.airUsed = [0, 0]; sv.paraUsed = [0, 0];
+  setup.duo = isDuo; setup.ns = ns; if (!isDuo) { setup.diff[0] = lv; setup.diff[1] = lv2; } store.set('fl2.setup', JSON.stringify(setup));
+  sv.v = 2; sv.ns = ns; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
   const game = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv);
   game.logs = []; game.say('--- Custom start: round ' + game.round + '. Good luck! ---');
   for (const u of game.units) { u.mp = Math.max(1, game.unitMp(u) - game.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
-  if (!isDuo) game.incMul[B] = [0.8, 1.0, 1.15, 1.15][lv];
+  if (!isDuo) for (let s = 1; s < ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]];
   newBotsFor(game); startGame(game);
 }
 $('f2Custom').addEventListener('click', edOpen);
 for (const b of document.querySelectorAll('#f2EditUI .ceT')) b.addEventListener('click', () => edSetTool(b.dataset.tool));
 $('c2Units').addEventListener('click', e => { const b = e.target.closest('.ceT'); if (b) edSetTool(b.dataset.tool); });
 for (const b of document.querySelectorAll('#c2Owner .ceO')) b.addEventListener('click', () => { edOwner = +b.dataset.o; for (const c of document.querySelectorAll('#c2Owner .ceO')) c.classList.toggle('on', c === b); });
+for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.addEventListener('click', () => { edSetNs(+b.dataset.ns); eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; zoom = 1; resize(); edMsg(edNs + '-player map. Use New random map for another.'); });
 $('c2New').addEventListener('click', () => { eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; edMsg('New random map.'); });
 $('c2Clear').addEventListener('click', edClearUnits);
 $('c2Save').addEventListener('click', () => { edSaveDraft(); edMsg('Layout saved. It will be here next time you open Custom start.'); });
@@ -2668,7 +2722,7 @@ for (const b of document.querySelectorAll('#f2Help .flTab')) b.addEventListener(
 });
 $('f2New').addEventListener('click', () => openStart(true));
 $('f2Supply').addEventListener('click', () => { showSupply = !showSupply; });
-$('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
+$('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Mine').addEventListener('click', () => buildSel('MINE')); $('f2Farm').addEventListener('click', () => buildSel('FARM')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
 $('f2Eval').addEventListener('click', () => { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
 $('f2Sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
@@ -2709,13 +2763,13 @@ function loop(now) {
   if (++frameN % 5 === 0) refresh();
   draw(); raf = requestAnimationFrame(loop);
 }
-let unlocked = false;
+let unlocked = true;
 function tryPass() { if ($('f2LockPass').value === 'banana314') { unlocked = true; if (g && g.winner < 0) showPanel(null); else openStart(false); } else { $('f2LockErr').textContent = 'Wrong password.'; $('f2LockPass').select(); } }
 $('f2LockGo').addEventListener('click', tryPass); $('f2LockBack').addEventListener('click', e => { e.stopPropagation(); exit(); }); $('f2LockPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryPass(); e.stopPropagation(); });
 function open() {
   active = true; document.body.classList.add('fl2'); resize(); if (typeof initAudio === 'function') initAudio(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   if (!unlocked) { $('f2LockPass').value = ''; $('f2LockErr').textContent = ''; showPanel('lock'); setTimeout(() => { try { $('f2LockPass').focus(); } catch (e) { /* ignore */ } }, 50); return; }
-  if (g && g.winner < 0) showPanel(null); else openStart(false);
+  if (g && g.winner < 0) showPanel(null); else { showPanel(null); playIntro(() => { if (active) openStart(false); }); }
 }
 function exit() {
   active = false;                                                                  // no save here: the checkpoint is the start of the turn
