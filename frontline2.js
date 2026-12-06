@@ -2540,11 +2540,13 @@ function playIntro(done) {
     x.restore();
     const ta = ease((t - 1) / .7), fs = Math.max(34, Math.min(w * .1, 96)); x.save(); x.globalAlpha = ta; x.textAlign = 'center'; x.font = '900 ' + fs + 'px -apple-system, system-ui, sans-serif';
     try { x.letterSpacing = Math.round(fs * (.5 - .38 * ta)) + 'px'; } catch (e) { /* ignore */ }
-    const ty = cy + fs * .35 + (1 - ta) * 26, tg = x.createLinearGradient(0, ty - fs, 0, ty); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6');
-    x.shadowColor = '#ff5fb4'; x.shadowBlur = 28; x.fillStyle = 'rgba(7,3,12,.55)'; const tw = x.measureText('FRONTLINE 2').width; x.fillRect(cx - tw / 2 - 20, ty - fs * 1.05, tw + 40, fs * 1.3);
-    x.fillStyle = tg; x.fillText('FRONTLINE', cx - fs * .55, ty); x.fillStyle = '#ff7ac8'; x.textAlign = 'left'; x.fillText('2', cx - fs * .55 + x.measureText('FRONTLINE').width / 2 + fs * .35, ty);
+    const ty = cy + (1 - ta) * 26; x.textBaseline = 'middle'; x.textAlign = 'left';
+    const ls = (parseFloat(x.letterSpacing) || 0), w1 = x.measureText('FRONTLINE').width - ls, gap = fs * .4, w2 = x.measureText('2').width - ls, tw = w1 + gap + w2, x0 = cx - tw / 2;      // measured together so the glow sits exactly behind the letters
+    x.fillStyle = 'rgba(7,3,12,.55)'; x.fillRect(x0 - 28, ty - fs * .8, tw + 56, fs * 1.6);
+    const tg = x.createLinearGradient(0, ty - fs * .5, 0, ty + fs * .5); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6');
+    x.shadowColor = '#ff5fb4'; x.shadowBlur = 28; x.fillStyle = tg; x.fillText('FRONTLINE', x0, ty); x.fillStyle = '#ff7ac8'; x.fillText('2', x0 + w1 + gap, ty);
     x.restore();
-    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textAlign = 'center'; x.fillStyle = '#ffd3ec'; x.font = '700 ' + Math.max(12, fs * .22) + 'px -apple-system, system-ui, sans-serif'; try { x.letterSpacing = '4px'; } catch (e) { /* ignore */ } x.fillText('THREE SIDES  ·  ONE FRONT', cx, cy + fs * 1.15); x.restore();
+    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffd3ec'; x.font = '700 ' + Math.max(12, fs * .22) + 'px -apple-system, system-ui, sans-serif'; try { x.letterSpacing = '4px'; } catch (e) { /* ignore */ } x.fillText('THREE SIDES  ·  ONE FRONT', cx, cy + fs * 1.25); x.restore();
     if (t > 2.85) hand();                                                             // the menu is already in place underneath while the intro fades out
     el.style.opacity = String(1 - clamp((t - 2.9) / .4, 0, 1));
     introT = requestAnimationFrame(frame);
