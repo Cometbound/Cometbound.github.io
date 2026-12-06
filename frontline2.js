@@ -2552,9 +2552,14 @@ function playIntro(done) {
       // the fade is baked into every colour (fill, gradient, shadow) instead of relying on globalAlpha: some mobile canvas backends draw a
       // solid-colour glyph's shadow without applying globalAlpha, which left the pink "2" visible before the title had faded in
       const mi = inkMid(word, fs), by = ty + mi.off;
-      x.shadowColor = 'rgba(255,95,180,' + ta + ')'; x.shadowBlur = fs * .3; x.fillStyle = 'rgba(7,3,12,' + (.6 * ta) + ')'; x.fillRect(sx - fs * .35, ty - fs * .72, total + fs * .7, fs * 1.44);
+      // glow drawn by hand as stacked translucent rects rather than with shadowBlur: mobile canvas backends render (and position) blurred
+      // shadows differently once the canvas is scaled for devicePixelRatio, which pushed the glow below the box on phones and tablets
+      const bx = sx - fs * .35, bw = total + fs * .7, bt = ty - fs * .72, bh = fs * 1.44, gl = fs * .3, L = 10;
+      for (let j = L; j >= 1; j--) { const e = gl * j / L; x.fillStyle = 'rgba(255,95,180,' + (.06 * ta * (1 - (j - 1) / L)) + ')'; x.fillRect(bx - e, bt - e, bw + 2 * e, bh + 2 * e); }
+      x.fillStyle = 'rgba(7,3,12,' + (.6 * ta) + ')'; x.fillRect(bx, bt, bw, bh);
       const tg = x.createLinearGradient(0, by - mi.a, 0, by + mi.d); tg.addColorStop(0, 'rgba(255,255,255,' + ta + ')'); tg.addColorStop(1, 'rgba(255,196,230,' + ta + ')'); let px = sx;
-      [...word].forEach((ch, i) => { x.fillStyle = i === n ? 'rgba(255,122,200,' + ta + ')' : tg; x.fillText(ch, px, by); px += gw[i] + sp; });
+      x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,95,180,' + (.22 * ta) + ')'; x.lineWidth = fs * .12;       // soft pink halo around the letters (was the shadow)
+      [...word].forEach((ch, i) => { x.strokeText(ch, px, by); x.fillStyle = i === n ? 'rgba(255,122,200,' + ta + ')' : tg; x.fillText(ch, px, by); px += gw[i] + sp; });
     }
     x.restore();
     const sa = ease((t - 1.5) / .6);
