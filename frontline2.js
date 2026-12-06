@@ -2541,17 +2541,30 @@ function playIntro(done) {
     x.restore();
     // title: laid out letter by letter (no reliance on canvas letterSpacing, which some tablets lack) so the glow box is always centred on the text
     const ta = ease((t - 1) / .7), word = 'FRONTLINE 2', wfs = 100, face = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
-    x.save(); x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '900 ' + wfs + 'px ' + face;
+    // Text is placed on the alphabetic baseline from measured ink bounds, not textBaseline 'middle': 'middle' is the middle of the font's em box,
+    // which sits at a different height relative to the capitals in each platform's system font (SF / Roboto vs Segoe UI), so the glow box drifted.
+    const inkMid = (s, f) => { const m = x.measureText(s), a = m.actualBoundingBoxAscent || f * .72, d = m.actualBoundingBoxDescent || 0; return { a, d, off: (a - d) / 2 }; };
+    x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = '900 ' + wfs + 'px ' + face;
     const unit = [...word].map(ch => x.measureText(ch).width), sum = unit.reduce((p, q) => p + q, 0), n = word.length - 1;
     const fs = Math.max(26, Math.min(96, (w * .9) / ((sum + n * wfs * .5) / wfs))), k = fs / wfs, sp = fs * (.5 - .38 * ta), ty = cy + (1 - ta) * 26;       // largest size whose widest (opening) spacing still fits the screen
     x.font = '900 ' + fs + 'px ' + face; const gw = unit.map(u => u * k), total = gw.reduce((p, q) => p + q, 0) + sp * n, sx = cx - total / 2;
-    x.globalAlpha = ta; x.shadowColor = '#ff5fb4'; x.shadowBlur = fs * .3; x.fillStyle = 'rgba(7,3,12,.6)'; x.fillRect(sx - fs * .35, ty - fs * .72, total + fs * .7, fs * 1.44);
-    const tg = x.createLinearGradient(0, ty - fs * .5, 0, ty + fs * .5); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6'); let px = sx;
-    [...word].forEach((ch, i) => { x.fillStyle = i === n ? '#ff7ac8' : tg; x.fillText(ch, px, ty); px += gw[i] + sp; });
+    if (ta > 0) {
+      // the fade is baked into every colour (fill, gradient, shadow) instead of relying on globalAlpha: some mobile canvas backends draw a
+      // solid-colour glyph's shadow without applying globalAlpha, which left the pink "2" visible before the title had faded in
+      const mi = inkMid(word, fs), by = ty + mi.off;
+      x.shadowColor = 'rgba(255,95,180,' + ta + ')'; x.shadowBlur = fs * .3; x.fillStyle = 'rgba(7,3,12,' + (.6 * ta) + ')'; x.fillRect(sx - fs * .35, ty - fs * .72, total + fs * .7, fs * 1.44);
+      const tg = x.createLinearGradient(0, by - mi.a, 0, by + mi.d); tg.addColorStop(0, 'rgba(255,255,255,' + ta + ')'); tg.addColorStop(1, 'rgba(255,196,230,' + ta + ')'); let px = sx;
+      [...word].forEach((ch, i) => { x.fillStyle = i === n ? 'rgba(255,122,200,' + ta + ')' : tg; x.fillText(ch, px, by); px += gw[i] + sp; });
+    }
     x.restore();
-    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#ffd3ec'; const sub = 'THREE SIDES  ·  ONE FRONT', sfs = Math.max(11, Math.min(22, fs * .22)); x.font = '700 ' + sfs + 'px ' + face;
-    const sw = [...sub].map(ch => x.measureText(ch).width), ssp = sfs * .3, stot = sw.reduce((p, q) => p + q, 0) + ssp * (sub.length - 1); let qx = cx - stot / 2; x.save(); x.fillStyle = 'rgba(7,3,12,.6)'; x.fillRect(qx - sfs, cy + fs * .95 - sfs * .9, stot + sfs * 2, sfs * 1.8); x.restore(); [...sub].forEach((ch, i) => { x.fillText(ch, qx, cy + fs * .95); qx += sw[i] + ssp; });
-    x.restore();
+    const sa = ease((t - 1.5) / .6);
+    if (sa > 0) {
+      x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; const sub = 'THREE SIDES  ·  ONE FRONT', sfs = Math.max(11, Math.min(22, fs * .22)), sy = cy + fs * .95; x.font = '700 ' + sfs + 'px ' + face;
+      const sw = [...sub].map(ch => x.measureText(ch).width), ssp = sfs * .3, stot = sw.reduce((p, q) => p + q, 0) + ssp * (sub.length - 1), sby = sy + inkMid(sub, sfs).off; let qx = cx - stot / 2;
+      x.fillStyle = 'rgba(7,3,12,' + (.6 * sa) + ')'; x.fillRect(qx - sfs, sy - sfs * .9, stot + sfs * 2, sfs * 1.8);
+      x.fillStyle = 'rgba(255,211,236,' + sa + ')'; [...sub].forEach((ch, i) => { x.fillText(ch, qx, sby); qx += sw[i] + ssp; });
+      x.restore();
+    }
     if (t > 2.85) hand();                                                             // the menu is already in place underneath while the intro fades out
     el.style.opacity = String(1 - clamp((t - 2.9) / .4, 0, 1));
     introT = requestAnimationFrame(frame);
