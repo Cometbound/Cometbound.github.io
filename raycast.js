@@ -1,5 +1,5 @@
 /* =====================================================================
- *  COMETBOUND GAMES v1.2-pre4  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.2-pre5  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -1209,7 +1209,8 @@ window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') { if 
 window.addEventListener('pointercancel', e => { if (e.pointerType !== 'mouse') pointerEnd(e); });
 
 // stop iOS from scrolling / zooming / selecting
-document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#home, #flSide, .ccPanel, #crDock, .mlBox, #siDock, #qzMain, .pnBox')) e.preventDefault(); }, { passive: false });
+const canScroll = el => { for (; el && el !== document.body && el.nodeType === 1; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY + ' ' + cs.overflowX) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) return true; } return false; };   // any scrollable menu (Quasar Quiz, Frontline 2 sidebars) may scroll by touch
+document.addEventListener('touchmove', e => { if (!e.target.closest || !(e.target.closest('#home, #flSide, .ccPanel, #crDock, .mlBox, #siDock, #qzMain, .pnBox') || canScroll(e.target))) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 let lastTap = 0;

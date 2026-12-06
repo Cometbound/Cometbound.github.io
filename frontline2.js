@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.2-pre4  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.2-pre5  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -72,6 +72,16 @@ const WX = {
 // atk/def: damage dealt / defence multipliers; inc/man: industry / manpower income multipliers; startInd/startMan: change to the opening stockpile;
 // techStart / techCap: opening research levels and the maximum level; techCost: research price multiplier; fortCost / fortMax / entrMax: fortification price, highest city level, highest dig-in;
 // mp: extra move for every unit (mpHeavy: extra for armor and siege tanks); supply: extra supply range; airCost / airCd / airDmg / paraRound / paraCost: air power; build: structure price multiplier.
+// ---- world types. q = quantiles [water, mountain, hill, forest]; sh = share of coast water that turns into fords
+const WORLDS = [
+  { k: 'std', name: 'Standard', desc: 'A mix of plains, forest, hills and mountains, with a desert and a frozen region kept well apart.', q: [.07, .93, .78, .78], sh: .55 },
+  { k: 'temp', name: 'Temperate', desc: 'Green and gentle: plains, forests and hills. No desert, no ice.', q: [.07, .93, .78, .74], sh: .55 },
+  { k: 'desert', name: 'Desert', desc: 'Sand and dunes, rocky hills and a few oases. Little cover.', q: [.05, .95, .8, .9], sh: .5 },
+  { k: 'arctic', name: 'Arctic', desc: 'Frozen tundra, pine forest and icy fords. Slow going everywhere.', q: [.08, .93, .8, .8], sh: .7 },
+  { k: 'jungle', name: 'Jungle', desc: 'Dense forest and swamp. Cover everywhere, movement is slow.', q: [.05, .95, .85, .42], sh: .6 },
+  { k: 'islands', name: 'Archipelago', desc: 'Islands joined by fords. A lot of water, short bridges.', q: [.38, .97, .85, .8], sh: .92 },
+  { k: 'high', name: 'Highlands', desc: 'Hills and mountain passes. Strong defensive ground.', q: [.04, .84, .55, .85], sh: .5 },
+];
 const BUFFS = [
   { k: 'std', name: 'Standard', short: 'Balanced', pro: 'No bonuses', con: 'No drawbacks' },
   { k: 'aggr', name: 'Aggressive', short: 'Hits first', pro: '+15% attack; opens with Firepower 1 and may reach level 4', con: '-10% defence, Fortification capped at 2, -8% industry', atk: 1.15, def: 0.9, inc: 0.92, techStart: [1, 0, 0], techCap: [4, 2, 3] },
@@ -98,7 +108,7 @@ const hsh = (ix, iy, s) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 66
 const vn = (x, y, s) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hsh(ix, iy, s) * (1 - u) + hsh(ix + 1, iy, s) * u) * (1 - v) + (hsh(ix, iy + 1, s) * (1 - u) + hsh(ix + 1, iy + 1, s) * u) * v; };
 
 class Unit {
-  constructor(t, side, x, y) { this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
+  constructor(t, side, x, y) { this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.hold = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
 }
 class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.v = [0, 0, 0]; if (owner >= 0) this.v[owner] = 1; this.fort = 0; this.contest = 0; this.cBy = -1; } }
 
@@ -109,6 +119,7 @@ class Game {
     const ns = sv ? (sv.ns || 2) : (opt.ns || 2); setDims(ns); this.ns = ns;
     this.rng = { s: seed >>> 0 };                                                   // mulberry32; its state is saved so a restored game plays out identically
     this.rnd = () => { let t = (this.rng.s = (this.rng.s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    this.worldI = sv ? (sv.world | 0) : (opt.world | 0); this.world = WORLDS[this.worldI] || WORLDS[0];
     this.diff = diff; this.duo = !!duo; this.bd = (opt.bd || []).slice(); while (this.bd.length < ns) this.bd.push(diff);      // difficulty of the bot on each side (side 0 is the human)
     this.buff = (opt.buff || []).slice(0, ns); while (this.buff.length < ns) this.buff.push(0);
     const arr = v => new Array(ns).fill(v);
@@ -160,7 +171,7 @@ class Game {
   setBuffs(list) { for (let s = 0; s < this.ns; s++) this.buff[s] = list[s] | 0; }
   serialize() {
     return {
-      v: 2, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
+      v: 2, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy })), logs: this.logs.slice(-40),
@@ -199,18 +210,29 @@ class Game {
   biomes(el, mo, te, cells, wT, hT) {                                               // desert / tundra / swamp / shallows on top of the base terrain. cells = list of [x,y] to assign (the rest is mirrored or rotated by the caller)
     const tv = cells.map(c => te[c[0]][c[1]]).sort((a, b) => a - b), mv = cells.map(c => mo[c[0]][c[1]]).sort((a, b) => a - b);
     const hot = tv[Math.floor(tv.length * 0.88)], cold = tv[Math.floor(tv.length * 0.12)], wet = mv[Math.floor(mv.length * 0.62)];
+    const k = this.world.k, swamp = (x, y, t) => t === TERR.PLAIN && el[x][y] < wT + (hT - wT) * 0.7 && mo[x][y] >= wet ? TERR.SWAMP : t;
     return (x, y, t) => {
+      if (k === 'desert') return t === TERR.PLAIN || t === TERR.FOREST ? (mo[x][y] >= wet ? t : TERR.DESERT) : t;       // wet spots stay green: oases
+      if (k === 'arctic') return t === TERR.PLAIN ? TERR.TUNDRA : t;
+      if (k === 'jungle') return t === TERR.PLAIN && el[x][y] < wT + (hT - wT) * 0.5 ? TERR.SWAMP : t;
+      if (k !== 'std') return swamp(x, y, t);
       if (t === TERR.PLAIN && te[x][y] >= hot) return TERR.DESERT;
       if ((t === TERR.PLAIN || t === TERR.FOREST) && te[x][y] <= cold) return TERR.TUNDRA;
-      if (t === TERR.PLAIN && el[x][y] < wT + (hT - wT) * 0.7 && mo[x][y] >= wet) return TERR.SWAMP;
-      return t;
+      return swamp(x, y, t);
     };
+  }
+  climateFix() {                                                                     // never let ice touch sand: a two-tile belt of plains separates a tundra from a desert
+    const snap = this.ter.map(c => c.slice());
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+      const t = snap[x][y]; if (t !== TERR.TUNDRA && t !== TERR.DESERT) continue; const o = t === TERR.TUNDRA ? TERR.DESERT : TERR.TUNDRA;
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) { const nx = x + dx, ny = y + dy; if (inb(nx, ny) && snap[nx][ny] === o) { this.ter[x][y] = TERR.PLAIN; dx = 3; break; } }
+    }
   }
   genMap() {
     const el = this.noise(), mo = this.noise(), te = this.noise(), ev = [], mv = [], cells = [];
     for (let x = 0; x < W / 2; x++) for (let y = 0; y < H; y++) { ev.push(el[x][y]); mv.push(mo[x][y]); cells.push([x, y]); }
     ev.sort((a, b) => a - b); mv.sort((a, b) => a - b);
-    const wT = ev[Math.floor(ev.length * 0.07)], mT = ev[Math.floor(ev.length * 0.93)], hT = ev[Math.floor(ev.length * 0.78)], fT = mv[Math.floor(mv.length * 0.78)];
+    const Q = this.world.q, wT = ev[Math.floor(ev.length * Q[0])], mT = ev[Math.floor(ev.length * Q[1])], hT = ev[Math.floor(ev.length * Q[2])], fT = mv[Math.floor(mv.length * Q[3])];
     const bio = this.biomes(el, mo, te, cells, wT, hT);
     for (let x = 0; x < W / 2; x++) for (let y = 0; y < H; y++) {
       let t = el[x][y] <= wT ? TERR.WATER : el[x][y] >= mT ? TERR.MOUNTAIN : el[x][y] >= hT ? TERR.HILL : mo[x][y] >= fT ? TERR.FOREST : TERR.PLAIN;
@@ -218,9 +240,10 @@ class Game {
     }
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y] === TERR.WATER) {                  // fords: coast water next to land becomes shallow in places (same pick on both mirrored halves)
       let land = 0; for (let k = 0; k < 4; k++) { const nx = x + DX4[k], ny = y + DY4[k]; if (inb(nx, ny) && this.ter[nx][ny].passable && this.ter[nx][ny] !== TERR.SHALLOWS) land++; }
-      const c = this.canon(x, y); if (land > 0 && hsh(c[0], c[1], 91) < 0.55) this.ter[x][y] = TERR.SHALLOWS;
+      const c = this.canon(x, y); if (land > 0 && hsh(c[0], c[1], 91) < this.world.sh) this.ter[x][y] = TERR.SHALLOWS;
     }
     for (const r of [3, 9, H / 2 - 1, H - 10, H - 4]) for (let x = W / 2 - 3; x < W / 2 + 3; x++) { this.ter[x][r] = TERR.PLAIN; this.ter[x][H - 1 - r] = TERR.PLAIN; }
+    this.climateFix();
   }
   // three-fold rotation about the map centre (cells are rounded, so a copy may land half a tile off: close enough for fairness)
   cen() { return [(W - 1) / 2, (H - 1) / 2]; }
@@ -233,7 +256,7 @@ class Game {
     const el = grid2(0), mo = grid2(0), te = grid2(0), cells = [];
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) { el[x][y] = sym(x, y, sd); mo[x][y] = sym(x, y, sd + 31); te[x][y] = sym(x, y, sd + 67); if (Math.hypot(x - cx, y - cy) <= R - 1) cells.push([x, y]); }
     const ev = cells.map(c => el[c[0]][c[1]]).sort((a, b) => a - b), mv = cells.map(c => mo[c[0]][c[1]]).sort((a, b) => a - b);
-    const wT = ev[Math.floor(ev.length * 0.07)], mT = ev[Math.floor(ev.length * 0.93)], hT = ev[Math.floor(ev.length * 0.78)], fT = mv[Math.floor(mv.length * 0.78)];
+    const Q = this.world.q, wT = ev[Math.floor(ev.length * Q[0])], mT = ev[Math.floor(ev.length * Q[1])], hT = ev[Math.floor(ev.length * Q[2])], fT = mv[Math.floor(mv.length * Q[3])];
     const bio = this.biomes(el, mo, te, cells, wT, hT);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
       if (Math.hypot(x - cx, y - cy) > R - 1) { this.ter[x][y] = hsh(x, y, 5) < 0.12 ? TERR.MOUNTAIN : TERR.WATER; continue; }       // beyond the island: open sea with a few rocks
@@ -242,8 +265,9 @@ class Game {
     }
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (this.ter[x][y] === TERR.WATER && Math.hypot(x - cx, y - cy) <= R - 1) {
       let land = 0; for (let k = 0; k < 4; k++) { const nx = x + DX4[k], ny = y + DY4[k]; if (inb(nx, ny) && this.ter[nx][ny].passable && this.ter[nx][ny] !== TERR.SHALLOWS) land++; }
-      if (land > 0 && hsh(x, y, 91) < 0.5) this.ter[x][y] = TERR.SHALLOWS;
+      if (land > 0 && hsh(x, y, 91) < this.world.sh) this.ter[x][y] = TERR.SHALLOWS;
     }
+    this.climateFix();
   }
   plain(cx, cy, r) { for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) if (inb(x, y)) this.ter[x][y] = TERR.PLAIN; }
   pair(t, xmin, xmax, owner) {
@@ -571,22 +595,23 @@ class Game {
     if (u.dead) return;
     u.dead = true; this.grid[u.x][u.y] = null; this.units.splice(this.units.indexOf(u), 1); this.ghosts.push(u);
     this.say(this.pn(u.side) + ' ' + u.t.label + ' ' + why + '.'); this.fire('kill', u);
-    this.addFx(2, u.x + .5, u.y + .5, 0, 0, null, SIDE_COL[u.side], 24);
+    this.addFx(2, u.x + .5, u.y + .5, 0, 0, null, SIDE_COL[u.side], 24, u.hold || 0);
   }
   attack(a, d) {
     if (!this.canAttack(a, d)) return;
     const e = this.est(a, a.x, a.y, d), ox = d.x, oy = d.y, dist = cheb(a.x, a.y, d.x, d.y), rt = this.retreatTile(d, a);
     const trapped = e[2] >= 1.3 && rt === null;
     const dd = Math.round(e[0] * (0.88 + 0.24 * this.rnd()) * (trapped ? 1.35 : 1)), da = Math.round(e[1] * (0.88 + 0.24 * this.rnd()));
+    const DL = 12; d.hold = DL; if (da > 0) a.hold = DL;                                  // the shot takes a moment to land: the screen keeps the old health / position until then
     d.hp -= dd; a.hp -= da; a.attacked = true; a.mp = 0; a.entr = 0; d.entr = Math.max(0, d.entr - 1); if (a.t.reload) a.cd = a.t.reload;
     this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t.range > 1 ? '#ffc800' : '#ffffff', 34); this.fire('attack', a, d, dd, da);
-    this.addFx(0, d.x + .5, d.y + .1, 0, 0, '-' + dd + (trapped ? ' TRAPPED' : ''), '#ff4632', 45);
-    if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45);
+    this.addFx(0, d.x + .5, d.y + .1, 0, 0, '-' + dd + (trapped ? ' TRAPPED' : ''), '#ff4632', 45, DL);
+    if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45, DL);
     this.say(this.pn(a.side) + ' ' + a.t.label + ' hits ' + this.pn(d.side).toLowerCase() + ' ' + d.t.label + ' (' + dd + '/' + da + ')');
     const splashed = [];
     if (a.t.splash) for (let k = 0; k < 8; k++) {                                       // rocket salvo: the tiles around the target are hit too
       const nx = ox + DX8[k], ny = oy + DY8[k]; if (!inb(nx, ny)) continue; const o = this.grid[nx][ny];
-      if (o && o.side !== a.side && o !== d) { const sd = Math.round(dd * a.t.splash); if (sd > 0) { o.hp -= sd; o.entr = 0; splashed.push(o); this.addFx(0, o.x + .5, o.y + .1, 0, 0, '-' + sd, '#ffbe3c', 45); } }
+      if (o && o.side !== a.side && o !== d) { const sd = Math.round(dd * a.t.splash); if (sd > 0) { o.hp -= sd; o.entr = 0; o.hold = DL; splashed.push(o); this.addFx(0, o.x + .5, o.y + .1, 0, 0, '-' + sd, '#ffbe3c', 45, DL); } }
     }
     let advance = false;
     if (d.hp <= 0) { this.kill(d, 'is destroyed'); advance = true; }
@@ -614,7 +639,7 @@ class Game {
     const dmg = this.airDamage(s, d, x, y, this.airDmg(s) * (0.85 + 0.3 * this.rnd()));
     this.fire('air'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#ffc800', 64);
     this.addFx(2, x + .5, y + .5, 0, 0, null, '#ffc800', 30);
-    this.addFx(0, x + .5, y + .1, 0, 0, 'AIR -' + dmg, '#ffbe3c', 55);
+    const AD = 26; d.hold = AD; this.addFx(0, x + .5, y + .1, 0, 0, 'AIR -' + dmg, '#ffbe3c', 55, AD);
     this.say(this.pn(s) + ' airstrike hits ' + d.t.label + ' (' + dmg + ' + splash within 2 tiles)' + (this.airCover(d.side, x, y) < 1 ? ' - air defence reduces it' : ''));
     d.hp -= dmg; d.entr = 0;
     const hit = [], k = this.bf(s).airDmg || 1;
@@ -623,7 +648,7 @@ class Game {
       const nx = x + dx, ny = y + dy; if (!inb(nx, ny) || !this.grid[nx][ny] || this.grid[nx][ny].side === s) continue;
       const o = this.grid[nx][ny]; hit.push([o, this.airDamage(s, o, x, y, (Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? AIR_SPLASH1 : AIR_SPLASH2) * k)]);
     }
-    for (const h of hit) { h[0].hp -= h[1]; h[0].entr = 0; this.addFx(0, h[0].x + .5, h[0].y + .1, 0, 0, '-' + h[1], '#ffbe3c', 45); }
+    for (const h of hit) { h[0].hp -= h[1]; h[0].entr = 0; h[0].hold = AD; this.addFx(0, h[0].x + .5, h[0].y + .1, 0, 0, '-' + h[1], '#ffbe3c', 45, AD); }
     if (d.hp <= 0) this.kill(d, 'is destroyed');
     for (const h of hit) if (h[0].hp <= 0) this.kill(h[0], 'is destroyed');
     this.contestCheck(); this.recompute(); this.checkElim(); return true;
@@ -852,7 +877,7 @@ class Game {
       }
     }
   }
-  addFx(kind, x, y, x2, y2, text, c, life) { if (!this.fxOn) return; this.fx.push({ kind, x, y, x2, y2, text, c, life, age: 0 }); }
+  addFx(kind, x, y, x2, y2, text, c, life, delay) { if (!this.fxOn) return; this.fx.push({ kind, x, y, x2, y2, text, c, life, age: -(delay || 0) }); }       // delay: ticks before the effect starts (damage shows when the shell lands)
 }
 
 // ------------------------------------------------------------------ bot AI
@@ -1444,9 +1469,9 @@ const root = $('f2'), cv = $('f2Canvas'), ctx = cv.getContext('2d'), mainEl = $(
 const panels = { lock: $('f2Lock'), start: $('f2Start'), help: $('f2Help'), over: $('f2Over'), warn: $('f2Warn'), pass: $('f2Pass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 // setup = what the start screen offers: number of sides, hot-seat or bots, each bot's difficulty and every side's buff (-1 = the bot picks / random)
-const defSetup = () => ({ ns: 2, duo: false, diff: [1, 1], buff: [-1, -1, -1] });
+const defSetup = () => ({ ns: 2, duo: false, diff: [1, 1], buff: [-1, -1, -1], world: 0 });
 function loadSetup() {
-  try { const s = JSON.parse(store.get('fl2.setup', 'null')); if (s && (s.ns === 2 || s.ns === 3) && Array.isArray(s.diff) && Array.isArray(s.buff)) return { ns: s.ns, duo: !!s.duo, diff: [clamp(s.diff[0] | 0, 0, 3), clamp(s.diff[1] | 0, 0, 3)], buff: [0, 1, 2].map(i => clamp(s.buff[i] === undefined ? -1 : s.buff[i] | 0, -1, BUFFS.length - 1)) }; } catch (e) { /* ignore */ }
+  try { const s = JSON.parse(store.get('fl2.setup', 'null')); if (s && (s.ns === 2 || s.ns === 3) && Array.isArray(s.diff) && Array.isArray(s.buff)) return { world: clamp(s.world | 0, 0, WORLDS.length - 1), ns: s.ns, duo: !!s.duo, diff: [clamp(s.diff[0] | 0, 0, 3), clamp(s.diff[1] | 0, 0, 3)], buff: [0, 1, 2].map(i => clamp(s.buff[i] === undefined ? -1 : s.buff[i] | 0, -1, BUFFS.length - 1)) }; } catch (e) { /* ignore */ }
   return defSetup();
 }
 let g = null, bots = [null, null, null], duo = false, setup = loadSetup(), pick = loadSetup(), pendingNew = null;
@@ -1488,7 +1513,7 @@ function loadSave() {
   } catch (e) { return null; }
 }
 const clearSave = () => store.set('fl2.save', '');
-const saveLabel = sv => 'Round ' + sv.g.round + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
+const saveLabel = sv => 'Round ' + sv.g.round + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.world ? WORLDS[sv.g.world].name + ', ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
 
 // ---- sound effects: synthesized with WebAudio on the site's shared audio context (initAudio / actx / soundOn come from the Raycast script)
 let noiseBuf = null; const sndT = {};
@@ -1564,7 +1589,7 @@ function startGame(game) {
 }
 function beginNew(st) {
   setup = JSON.parse(JSON.stringify(st)); store.set('fl2.setup', JSON.stringify(setup));
-  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.duo, null, { ns: st.ns, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
+  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.duo, null, { ns: st.ns, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
   if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]];
   newBotsFor(game); startGame(game);
 }
@@ -1658,6 +1683,7 @@ function endPlayerTurn() {
 
 // ---- per-tick update (animation + bot sequencing), 40 ticks per second
 function animate(u, target) {
+  if (u.hold > 0) { u.hold--; return true; }                                          // a shot is still in flight: keep showing the unit as it was
   let ch = false;
   const tx = u.x + .5, ty = u.y + .5, dx = tx - u.rx, dy = ty - u.ry, d = Math.hypot(dx, dy);
   if (d > 0.004) { const st = Math.min(d, d * 0.16 + 0.03); u.rx += dx / d * st; u.ry += dy / d * st; ch = true; } else { u.rx = tx; u.ry = ty; }
@@ -1854,9 +1880,11 @@ function drawNode(n) {
   } else if (n.t === NT.DEPOT) {
     ctx.fillRect(cx - 5 * u, cy - 5 * u, 10 * u, 10 * u); ctx.strokeStyle = 'rgb(8,14,36)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - 5 * u, cy - 5 * u); ctx.lineTo(cx + 5 * u, cy + 5 * u); ctx.moveTo(cx + 5 * u, cy - 5 * u); ctx.lineTo(cx - 5 * u, cy + 5 * u); ctx.stroke();
-  } else if (n.t === NT.FARM) {                                                     // ploughed rows and a barn roof
-    for (let i = 0; i < 3; i++) ctx.fillRect(cx - 7 * u, cy - 1 * u + i * 3.6 * u, 14 * u, 2.2 * u);
-    ctx.beginPath(); ctx.moveTo(cx - 7 * u, cy - 2 * u); ctx.lineTo(cx - 2 * u, cy - 7 * u); ctx.lineTo(cx + 3 * u, cy - 2 * u); ctx.closePath(); ctx.fill();
+  } else if (n.t === NT.FARM) {                                                     // barn with a door, and a silo
+    ctx.fillRect(cx - 8 * u, cy - 2 * u, 11 * u, 9 * u);
+    ctx.beginPath(); ctx.moveTo(cx - 9 * u, cy - 2 * u); ctx.lineTo(cx - 2.5 * u, cy - 8 * u); ctx.lineTo(cx + 4 * u, cy - 2 * u); ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx + 4.5 * u, cy - 3 * u, 4 * u, 10 * u); ctx.beginPath(); ctx.arc(cx + 6.5 * u, cy - 3 * u, 2 * u, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = 'rgb(8,14,36)'; ctx.fillRect(cx - 5 * u, cy + 1 * u, 5 * u, 6 * u); ctx.strokeStyle = ctx.fillStyle = 'rgb(8,14,36)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 5 * u, cy + 1 * u); ctx.lineTo(cx, cy + 7 * u); ctx.moveTo(cx, cy + 1 * u); ctx.lineTo(cx - 5 * u, cy + 7 * u); ctx.stroke();
   } else if (n.t === NT.MINE) {                                                     // ore gem on a pick
     ctx.beginPath(); ctx.moveTo(cx, cy - 7 * u); ctx.lineTo(cx + 6 * u, cy - 1 * u); ctx.lineTo(cx, cy + 6 * u); ctx.lineTo(cx - 6 * u, cy - 1 * u); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgb(8,14,36)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 6 * u, cy - 1 * u); ctx.lineTo(cx + 6 * u, cy - 1 * u); ctx.moveTo(cx, cy - 7 * u); ctx.lineTo(cx - 2 * u, cy - 1 * u); ctx.lineTo(cx, cy + 6 * u); ctx.stroke();
@@ -1922,6 +1950,7 @@ const tileSoft = (x, y, c, a) => { const px = ox + x * ts, py = oy + y * ts; ctx
 // ---- combat effects
 function drawFx(dtp) {
   for (const f of g.fx) {
+    if (f.age < 0) continue;
     const k = f.age / f.life, X = ox + f.x * ts, Y = oy + f.y * ts;
     if (f.kind === 0) { ctx.font = 'bold ' + Math.max(11, ts / 2) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.globalAlpha = clamp(2.2 - 2.2 * k, 0, 1); outlined(f.text, X, oy + (f.y - k * .9) * ts, f.c); ctx.globalAlpha = 1; }
     else if (f.kind === 1) {
@@ -2082,8 +2111,6 @@ function draw() {
   if (sel && selReach && !sel.dead) {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (selReach[x][y] < BIG && selReach[x][y] <= sel.mp + 1e-6 && !g.grid[x][y]) tileSoft(x, y, 'rgb(255,255,255)', .26 + .06 * Math.sin(T * 4 + x + y));
     const ux = ox + (sel.x + .5) * ts, uy = oy + (sel.y + .5) * ts; ctx.save(); ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -T * 10;
-    if (g.unitMp(sel) >= 3 && sel.mp >= 1) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(ux, uy, sel.mp * ts, 0, 6.283); ctx.stroke(); }                                // movement radius
-    if (sel.t.range > 1 && sel.side === me()) { ctx.strokeStyle = 'rgba(255,90,70,.85)'; ctx.beginPath(); ctx.arc(ux, uy, (sel.t.range + .35) * ts, 0, 6.283); ctx.stroke(); if (sel.t.minr > 1) { ctx.beginPath(); ctx.arc(ux, uy, (sel.t.minr - .05) * ts, 0, 6.283); ctx.stroke(); } }   // firing radius
     ctx.restore();
     ctx.font = 'bold ' + Math.max(9, ts / 3) + 'px ' + SANS_; ctx.textAlign = 'left';
     for (const f of g.units) if (f.side !== sel.side) {
@@ -2238,7 +2265,7 @@ function refresh() {
   const turnCls = g.winner >= 0 ? '' : ['blue', 'red', 'gold'][pt ? s : g.turn];
   setHTML('f2Turn', '<span class="pill ' + turnCls + '">' + turnTxt + '</span><span class="rd">Round <b>' + g.round + '</b> · ' + oppText() + '</span>');
   const wk = WX_KEYS.find(k => WX[k] === g.wx);
-  setHTML('f2Wx', '<span class="wxI wx' + wk + '">' + ICONS[wk] + '</span><span class="wxT"><b>' + g.wx.label + '</b><small>' + g.wx.fx + '</small><small>Changes at round ' + nextWx() + ' at the earliest.</small></span>');
+  setHTML('f2Wx', '<span class="wxI wx' + wk + '" title="' + g.wx.fx + '">' + ICONS[wk] + '</span><span class="wxT" title="' + g.wx.fx + '"><b>' + g.wx.label + '</b><small>' + g.wx.fx.split(',')[0].split('.')[0] + ' · may change at round ' + nextWx() + '</small></span>');
   const cardHtml = (icon, label, val, incv, cls) => '<div class="resCard ' + cls + '"><div class="ic">' + icon + '</div><div><div class="lbl">' + label + '</div><div class="val">' + val + '</div><div class="inc">' + (incv >= 0 ? '+' : '') + incv + ' per turn</div></div></div>';
   setHTML('f2Res', cardHtml(ICON_IND, 'Industry', g.ind[s], inc[0], 'ind') + cardHtml(ICON_MAN, 'Manpower', g.man[s], inc[1], 'man'));
   const ac = g.airCost(s), pc = g.paraCost(s), roc = g.units.filter(u => u.side === s && u.t === UT.ROCKET), cdo = g.units.filter(u => u.side === s && u.t === UT.COMMANDO);
@@ -2301,7 +2328,7 @@ function refresh() {
   } else setHTML('f2Terr', 'Hover or tap a tile for details.');
   const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); logEl.scrollTop = logEl.scrollHeight; }
 }
-function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; const r2 = el.querySelector('.r2'); if (r2 && el.classList.contains('flBtn')) el.title = r2.textContent; } }
 function showOver() {
   const win = g.winner === P, t = $('f2OverTitle');
   t.textContent = duo ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = duo ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
@@ -2414,13 +2441,72 @@ $('f2SugBox').addEventListener('click', e => { const li = e.target.closest('li[d
 $('f2SugBox').addEventListener('pointerover', e => { const li = e.target.closest('li[data-i]'); sugHover = li ? +li.dataset.i : -1; });
 $('f2SugBox').addEventListener('pointerleave', () => { sugHover = -1; });
 $('f2Sug').addEventListener('click', () => { sugOn = !sugOn; store.set('fl2.sug', sugOn ? '1' : '0'); sug.cur = ''; });
+
+// collapsible sidebar sections (click a heading); Research starts collapsed
+for (const h of document.querySelectorAll('#f2Side > .flH')) {
+  const nx = h.nextElementSibling; if (!nx) continue; const key = 'fl2.col.' + h.textContent.trim().slice(0, 8);
+  h.style.cursor = 'pointer'; h.title = 'Click to collapse or expand';
+  const set = shut => { nx.style.display = shut ? 'none' : ''; h.classList.toggle('shut', shut); };
+  set(store.get(key, h.textContent.startsWith('Research') ? '1' : '0') === '1');
+  h.addEventListener('click', () => { const shut = nx.style.display !== 'none'; set(shut); store.set(key, shut ? '1' : '0'); });
+}
+
+// ---- custom start editor: every tool shows the picture of the cell / unit / structure it places (the name is the tooltip)
+const SV = (vb, inner) => '<svg class="ceSvg" viewBox="' + vb + '" aria-hidden="true">' + inner + '</svg>';
+function edUnitIcon(o, col) {
+  const w = 'stroke="#fff" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"', f = 'fill="#fff"', sym = [
+    '<path ' + w + ' d="M13 9l14 12M13 21L27 9"/>', '<ellipse ' + w + ' cx="20" cy="15" rx="9" ry="6"/>', '<circle ' + f + ' cx="20" cy="15" r="5"/>', '<path ' + w + ' d="M12 22L28 8"/>',
+    '<circle ' + w + ' cx="20" cy="15" r="4.5"/><path ' + w + ' d="M20 5v5M20 20v5M10 15h5M25 15h5"/>', '<path ' + w + ' d="M12 17l8-7 8 7M12 24l8-7 8 7"/>',
+    '<path ' + f + ' d="M20 5l5 11 3 8H12l3-8z"/>', '<path ' + f + ' d="M20 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>', '<ellipse ' + w + ' cx="17" cy="15" rx="8" ry="7"/><path ' + w + ' d="M20 15h15"/>'][o];
+  return SV('0 0 40 30', '<rect x="2" y="3" width="36" height="24" rx="6" fill="' + col + '" stroke="#0f1218" stroke-width="2"/>' + sym);
+}
+function edNodeIcon(k, col) {
+  const f = 'fill="' + col + '"', w = 'stroke="' + col + '" fill="none" stroke-width="2.4" stroke-linecap="round"', sym = {
+    HQ: '<path ' + f + ' d="M15 4l3.2 7 7.6.7-5.8 5 1.8 7.5L15 20.2 8.2 24.2 10 16.7 4.2 11.7 11.8 11z"/>',
+    CITY: '<rect ' + f + ' x="5" y="14" width="6" height="11"/><rect ' + f + ' x="12" y="6" width="7" height="19"/><rect ' + f + ' x="20" y="16" width="6" height="9"/>',
+    FACTORY: '<rect ' + f + ' x="5" y="14" width="20" height="11"/><rect ' + f + ' x="6" y="6" width="4" height="9"/><rect ' + f + ' x="14" y="9" width="4" height="6"/>',
+    DEPOT: '<rect ' + f + ' x="7" y="7" width="16" height="16"/><path stroke="#0b1024" stroke-width="1.6" d="M7 7l16 16M23 7L7 23"/>',
+    FARM: '<rect ' + f + ' x="4" y="12" width="14" height="13"/><path ' + f + ' d="M3 12l8-8 8 8z"/><rect ' + f + ' x="20" y="10" width="6" height="15"/><path ' + f + ' d="M20 10a3 3 0 0 1 6 0z"/><rect x="8" y="16" width="6" height="9" fill="#0b1024"/><path stroke="' + col + '" stroke-width="1.2" d="M8 16l6 9M14 16l-6 9"/>',
+    MINE: '<path ' + f + ' d="M15 4l9 10-9 12L6 14z"/><path stroke="#0b1024" stroke-width="1.4" fill="none" d="M6 14h18M15 4l-3 10 3 12"/>',
+    BUNKER: '<path ' + f + ' d="M4 20a11 11 0 0 1 22 0z"/><rect ' + f + ' x="3" y="20" width="24" height="4"/><rect x="10" y="14" width="10" height="3" fill="#0b1024"/>',
+    HOSPITAL: '<rect ' + f + ' x="12" y="4" width="6" height="22"/><rect ' + f + ' x="4" y="12" width="22" height="6"/>',
+    RADAR: '<path ' + w + ' d="M6 20a9 9 0 0 1 18 0"/><path ' + w + ' d="M15 20v6M10 26h10"/><circle ' + f + ' cx="15" cy="14" r="2"/>',
+  }[k];
+  return SV('0 0 30 30', '<rect x="1.5" y="1.5" width="27" height="27" rx="6" fill="#0b1024" stroke="' + col + '" stroke-width="2"/>' + sym);
+}
+function edTerrIcon(k) {
+  const base = { PLAIN: '#92aa6c', FOREST: '#5c8254', HILL: '#b09e70', MOUNTAIN: '#80808a', WATER: '#5480b2', DESERT: '#dec482', SWAMP: '#607054', TUNDRA: '#cedeea', SHALLOWS: '#7ab2cc' }[k];
+  const s = 'stroke="rgba(0,0,0,.45)" fill="none" stroke-width="1.8" stroke-linecap="round"', sym = {
+    PLAIN: '<path ' + s + ' d="M8 20l3-3M17 12l3-3M20 23l3-3"/>', FOREST: '<circle cx="10" cy="12" r="4.5" fill="#285632"/><circle cx="20" cy="19" r="5" fill="#285632"/><circle cx="19" cy="9" r="3" fill="#285632"/>',
+    HILL: '<path ' + s + ' d="M5 16a5 5 0 0 1 10 0M13 24a6 6 0 0 1 12 0" stroke="#6e5a37"/>', MOUNTAIN: '<path fill="#585860" d="M3 25l8-16 8 16zM14 25l7-12 7 12z"/><path fill="#fff" d="M11 9l-3 6h6zM21 13l-2.5 5h5z"/>',
+    WATER: '<path stroke="rgba(255,255,255,.6)" fill="none" stroke-width="1.8" stroke-linecap="round" d="M5 12q3-4 6 0M16 21q3-4 6 0"/>', DESERT: '<path ' + s + ' stroke="#a07832" d="M4 18q6-6 12 0M14 25q5-4 11 0"/><path stroke="#46783c" stroke-width="2.4" fill="none" stroke-linecap="round" d="M21 14V7M18 11v-3M24 12v-3M18 11h6"/>',
+    SWAMP: '<ellipse cx="11" cy="12" rx="6" ry="3" fill="#34565c"/><ellipse cx="20" cy="21" rx="6" ry="3" fill="#34565c"/><path stroke="#3a4a2c" stroke-width="1.6" d="M22 12l1-5M25 13l1-4"/>',
+    TUNDRA: '<circle cx="9" cy="10" r="2.2" fill="#fff"/><circle cx="20" cy="9" r="1.8" fill="#fff"/><circle cx="15" cy="20" r="2.6" fill="#fff"/><path fill="#567878" d="M24 25l-4-12-4 12z"/>',
+    SHALLOWS: '<ellipse cx="10" cy="11" rx="5" ry="2.4" fill="#e8d6a0"/><ellipse cx="20" cy="20" rx="5" ry="2.4" fill="#e8d6a0"/><path stroke="rgba(255,255,255,.6)" fill="none" stroke-width="1.6" d="M5 24q4-3 8 0"/>' }[k];
+  return SV('0 0 30 30', '<rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="' + base + '" stroke="rgba(0,0,0,.5)" stroke-width="1.5"/>' + sym);
+}
+function edIcon(tool) {
+  const [k, a, b] = tool.split(':');
+  if (k === 'u') return edUnitIcon(+a, SIDE_COL[+b]); if (k === 'n') return edNodeIcon(a, '#e6e6e6'); if (k === 't') return edTerrIcon(a);
+  if (k === 'hq') return edNodeIcon('HQ', SIDE_COL[+a]);
+  if (k === 'erase') return SV('0 0 30 30', '<path stroke="#ff9ad1" stroke-width="3.4" stroke-linecap="round" d="M7 7l16 16M23 7L7 23"/>');
+  return SV('0 0 30 30', '<path fill="#ff9ad1" d="M11 3a1.6 1.6 0 0 1 3.2 0v8h.6V4a1.6 1.6 0 0 1 3.2 0v7.4h.6V6.4a1.6 1.6 0 0 1 3.2 0V17c0 5-3 9-8 9-3.600 0-5.400-1.600-7.200-4.400L5 16.200c-.8-1.400.8-2.800 2-1.600L11 18z"/>');
+}
+function edDecorate() {
+  for (const b of document.querySelectorAll('#f2EditUI .ceT[data-tool]')) {
+    if (b.classList.contains('ceI')) continue; const t = b.dataset.tool; if (t === 'pan' || t.startsWith('u:')) { if (t !== 'pan') continue; }
+    b.title = b.textContent.replace(/[^\w ]/g, '').trim() || t; b.setAttribute('aria-label', b.title); b.innerHTML = edIcon(t); b.classList.add('ceI');
+  }
+  for (const b of document.querySelectorAll('#c2Owner .ceO')) if (!b.dataset.dec) { b.dataset.dec = 1; const o = +b.dataset.o; b.title = b.textContent; b.innerHTML = '<i class="ceDot" style="background:' + (o < 0 ? '#bebebe' : SIDE_COL[o]) + '"></i>'; }
+}
+edDecorate();
 // ---- custom start editor: build a position (terrain, structures, units, resources), then play it
 let editing = false, eg = null, edTool = 'pan', edOwner = 0, edPrev = null, edPainting = false, edLast = -1;
 const ED_KEY = 'fl2.custom';
 function edMsg(t) { $('c2Msg').textContent = t || ''; }
 function edBuildUnitButtons() {
   const box = $('c2Units'); if (box.childElementCount) return;
-  for (const side of [0, 1]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.textContent = (side ? 'Red ' : 'Blue ') + t.label; box.appendChild(b); }
+  for (const side of [0, 1]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.innerHTML = edIcon('u:' + t.o + ':' + side); b.title = (side ? 'Red ' : 'Blue ') + t.label; b.classList.add('ceI'); box.appendChild(b); }
 }
 function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false, null, { ns: 2, buff: [0, 0] }); b.fxOn = false; b.sfx = null; return b; }
 function edLoadDraft() {
@@ -2541,28 +2627,30 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income. Never builds support units.', 'Weighs objectives, terrain, danger and supply. Reads buffs and answers them. Uses engineers, anti-air and rockets.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, bunkers and radar, researches, uses air support and commandos, counter-picks buffs. +15% income.', '+15% income, and no fixed thresholds: every move, attack, recruit, research, airstrike, paradrop, fortification, repair, structure, sabotage, treatment and trade is scored with the same position model (which includes every side\'s buff), including what the enemy can do in reply.'];
 function openStart(canCancel) { pick = JSON.parse(JSON.stringify(setup)); renderStart(); $('f2StartCancel').style.display = canCancel ? '' : 'none'; showPanel('start'); }
+let pickInfo = 0;
 function renderStart() {
   const p = pick, ns = p.ns;
   for (const b of document.querySelectorAll('#f2Start [data-n]')) b.classList.toggle('on', +b.dataset.n === ns);
   for (const b of document.querySelectorAll('#f2Start [data-m]')) b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo);
+  setHTML('f2WorldRow', '<span class="stLbl">World</span><select class="stSel" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select>');
   let bots_ = '';
-  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" type="button">' + n + '</button>').join('') + '</div>';
+  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + DIFF_DESC[d] + '" type="button">' + n + '</button>').join('') + '</div>';
   setHTML('f2BotRows', bots_);
-  let bu = '<div class="stHead">Pre-game buffs <small>every buff has a drawback</small></div>';
+  let bu = '';
   for (let s = 0; s < ns; s++) {
-    const label = p.duo ? SIDE_NAME[s] + ' player' : s === 0 ? 'Your buff' : SIDE_NAME[s] + ' bot', auto = s === 0 || p.duo ? 'Random' : 'Bot picks';
-    bu += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + label + '</span><select class="stSel" data-b="' + s + '"><option value="-1"' + (p.buff[s] < 0 ? ' selected' : '') + '>' + auto + '</option>' + BUFFS.map((b, i) => '<option value="' + i + '"' + (p.buff[s] === i ? ' selected' : '') + '>' + b.name + ' - ' + b.short + '</option>').join('') + '</select></div>';
-    const b = BUFFS[p.buff[s]]; bu += '<div class="stBuffD">' + (b ? '<span class="pro">+ ' + b.pro + '</span><span class="con">- ' + b.con + '</span>' : (s === 0 || p.duo ? 'A random buff is drawn when the game starts.' : 'The bot picks after you do: Easy at random, Medium for the map, Hard and Impossible the best answer to your buff.')) + '</div>';
+    const label = p.duo ? SIDE_NAME[s] : s === 0 ? 'You' : SIDE_NAME[s] + ' bot', auto = s === 0 || p.duo ? 'Random buff' : 'Bot picks';
+    bu += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + label + '</span><select class="stSel" data-b="' + s + '"><option value="-1"' + (p.buff[s] < 0 ? ' selected' : '') + '>' + auto + '</option>' + BUFFS.map((b, i) => '<option value="' + i + '"' + (p.buff[s] === i ? ' selected' : '') + '>' + b.name + '</option>').join('') + '</select></div>';
   }
   setHTML('f2BuffRows', bu);
-  $('f2DiffDesc').innerHTML = p.duo ? (ns === 3 ? 'Three players share this device and take turns: Blue, Red, then Gold. A "pass the device" screen appears between turns. The last army standing wins.' : 'Two players share this device and take turns: Player 1 (Blue) moves first, then Player 2 (Red). A "pass the device" screen appears between turns.') + (ns === 3 ? '' : '') : [...Array(ns - 1).keys()].map(i => '<b style="color:' + SIDE_COL[i + 1] + '">' + SIDE_NAME[i + 1] + ' (' + DIFF[p.diff[i]] + ')</b>: ' + DIFF_DESC[p.diff[i]]).join('<br>') + (ns === 3 ? '<br><i>Three armies, three headquarters. Capture an HQ to knock its owner out; last one standing wins. If you are knocked out, the game ends.</i>' : '');
+  const bi = BUFFS[p.buff[Math.min(pickInfo, ns - 1)]];
+  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
   const sv = loadSave(); $('f2Continue').style.display = sv ? '' : 'none'; if (sv) $('f2Continue').textContent = 'Continue · ' + saveLabel(sv);
 }
 $('f2Start').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.n) { pick.ns = +b.dataset.n; renderStart(); } else if (b.dataset.m) { pick.duo = b.dataset.m === 'duo'; renderStart(); } else if (b.dataset.s) { pick.diff[+b.dataset.s - 1] = +b.dataset.d; renderStart(); }
 });
-$('f2Start').addEventListener('change', e => { const s = e.target.closest('select[data-b]'); if (s) { pick.buff[+s.dataset.b] = +s.value; renderStart(); } });
+$('f2Start').addEventListener('change', e => { const w = e.target.closest('select[data-w]'); if (w) { pick.world = +w.value; renderStart(); return; } const s = e.target.closest('select[data-b]'); if (s) { pick.buff[+s.dataset.b] = +s.value; pickInfo = +s.dataset.b; renderStart(); } });
 $('f2StartGo').addEventListener('click', () => requestNew(pick));
 $('f2Continue').addEventListener('click', continueGame);
 $('f2WarnGo').addEventListener('click', () => { clearSave(); beginNew(pendingNew || pick); });
