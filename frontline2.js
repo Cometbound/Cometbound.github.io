@@ -2515,9 +2515,9 @@ let introT = 0, introSkip = null;
 function playIntro(done) {
   const el = $('f2Intro'), c = $('f2IntroCv'), x = c.getContext('2d'); cancelAnimationFrame(introT);
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
-  const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1); let w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); el.classList.add('show'); el.style.opacity = '1';
-  const cx = w / 2, cy = h * .45, R = Math.hypot(w, h), rays = [-90, 30, 150].map(d => d * Math.PI / 180), mid = [-30, 90, 210].map(d => d * Math.PI / 180);   // rays: up, down-right, down-left; the three sides sit between them
+  let cx = w / 2, cy = h * .45, R = Math.hypot(w, h); const rays = [-90, 30, 150].map(d => d * Math.PI / 180), mid = [-30, 90, 210].map(d => d * Math.PI / 180);   // rays: up, down-right, down-left; the three sides sit between them
   const cols = ['#ff4d43', '#ffc233', '#3d8bff'], ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), T0 = performance.now(); let ended = false;
   let handed = false; const hand = () => { if (handed) return; handed = true; done(); };
   $('f2').classList.add('intro');
@@ -2525,6 +2525,7 @@ function playIntro(done) {
   introSkip = end; window.addEventListener('keydown', end, true); el.addEventListener('pointerdown', end);
   const frame = now => {
     const t = (now - T0) / 1000; if (t > 3.3) { end(); return; }
+    { const nw = el.clientWidth || window.innerWidth, nh = el.clientHeight || window.innerHeight; if (nw !== w || nh !== h) { w = nw; h = nh; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); cx = w / 2; cy = h * .45; R = Math.hypot(w, h); } }       // rotating a tablet mid-intro
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#07030c'; x.fillRect(0, 0, w, h);
     const bg = x.createRadialGradient(cx, cy, 0, cx, cy, R * .6); bg.addColorStop(0, '#2a0f28'); bg.addColorStop(1, '#07030c'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
     x.strokeStyle = 'rgba(255,150,210,.07)'; x.lineWidth = 1; x.beginPath(); for (let gx = (t * 12) % 36; gx < w; gx += 36) { x.moveTo(gx, 0); x.lineTo(gx, h); } for (let gy = (t * 12) % 36; gy < h; gy += 36) { x.moveTo(0, gy); x.lineTo(w, gy); } x.stroke();
@@ -2538,15 +2539,19 @@ function playIntro(done) {
     x.save(); x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 22; x.strokeStyle = '#fff'; x.lineWidth = 4;                 // the clear frontlines
     for (const a of rays) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R * grow, cy + Math.sin(a) * R * grow); x.stroke(); }
     x.restore();
-    const ta = ease((t - 1) / .7), fs = Math.max(34, Math.min(w * .1, 96)); x.save(); x.globalAlpha = ta; x.textAlign = 'center'; x.font = '900 ' + fs + 'px -apple-system, system-ui, sans-serif';
-    try { x.letterSpacing = Math.round(fs * (.5 - .38 * ta)) + 'px'; } catch (e) { /* ignore */ }
-    const ty = cy + (1 - ta) * 26; x.textBaseline = 'middle'; x.textAlign = 'left';
-    const ls = (parseFloat(x.letterSpacing) || 0), w1 = x.measureText('FRONTLINE').width - ls, gap = fs * .4, w2 = x.measureText('2').width - ls, tw = w1 + gap + w2, x0 = cx - tw / 2;      // measured together so the glow sits exactly behind the letters
-    x.fillStyle = 'rgba(7,3,12,.55)'; x.fillRect(x0 - 28, ty - fs * .8, tw + 56, fs * 1.6);
-    const tg = x.createLinearGradient(0, ty - fs * .5, 0, ty + fs * .5); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6');
-    x.shadowColor = '#ff5fb4'; x.shadowBlur = 28; x.fillStyle = tg; x.fillText('FRONTLINE', x0, ty); x.fillStyle = '#ff7ac8'; x.fillText('2', x0 + w1 + gap, ty);
+    // title: laid out letter by letter (no reliance on canvas letterSpacing, which some tablets lack) so the glow box is always centred on the text
+    const ta = ease((t - 1) / .7), word = 'FRONTLINE 2', wfs = 100, face = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
+    x.save(); x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '900 ' + wfs + 'px ' + face;
+    const unit = [...word].map(ch => x.measureText(ch).width), sum = unit.reduce((p, q) => p + q, 0), n = word.length - 1;
+    const fs = Math.max(26, Math.min(96, (w * .9) / ((sum + n * wfs * .5) / wfs))), k = fs / wfs, sp = fs * (.5 - .38 * ta), ty = cy + (1 - ta) * 26;       // largest size whose widest (opening) spacing still fits the screen
+    x.font = '900 ' + fs + 'px ' + face; const gw = unit.map(u => u * k), total = gw.reduce((p, q) => p + q, 0) + sp * n, sx = cx - total / 2;
+    x.globalAlpha = ta; x.shadowColor = '#ff5fb4'; x.shadowBlur = fs * .3; x.fillStyle = 'rgba(7,3,12,.6)'; x.fillRect(sx - fs * .35, ty - fs * .72, total + fs * .7, fs * 1.44);
+    const tg = x.createLinearGradient(0, ty - fs * .5, 0, ty + fs * .5); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffc4e6'); let px = sx;
+    [...word].forEach((ch, i) => { x.fillStyle = i === n ? '#ff7ac8' : tg; x.fillText(ch, px, ty); px += gw[i] + sp; });
     x.restore();
-    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffd3ec'; x.font = '700 ' + Math.max(12, fs * .22) + 'px -apple-system, system-ui, sans-serif'; try { x.letterSpacing = '4px'; } catch (e) { /* ignore */ } x.fillText('THREE SIDES  ·  ONE FRONT', cx, cy + fs * 1.25); x.restore();
+    x.save(); x.globalAlpha = ease((t - 1.5) / .6); x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#ffd3ec'; const sub = 'THREE SIDES  ·  ONE FRONT', sfs = Math.max(11, Math.min(22, fs * .22)); x.font = '700 ' + sfs + 'px ' + face;
+    const sw = [...sub].map(ch => x.measureText(ch).width), ssp = sfs * .3, stot = sw.reduce((p, q) => p + q, 0) + ssp * (sub.length - 1); let qx = cx - stot / 2; x.save(); x.fillStyle = 'rgba(7,3,12,.6)'; x.fillRect(qx - sfs, cy + fs * .95 - sfs * .9, stot + sfs * 2, sfs * 1.8); x.restore(); [...sub].forEach((ch, i) => { x.fillText(ch, qx, cy + fs * .95); qx += sw[i] + ssp; });
+    x.restore();
     if (t > 2.85) hand();                                                             // the menu is already in place underneath while the intro fades out
     el.style.opacity = String(1 - clamp((t - 2.9) / .4, 0, 1));
     introT = requestAnimationFrame(frame);
