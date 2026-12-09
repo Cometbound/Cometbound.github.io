@@ -657,7 +657,7 @@ class Game {
       this.grid[d.x][d.y] = null; d.x = rt[0]; d.y = rt[1]; this.grid[d.x][d.y] = d; d.entr = 0;
       this.say(this.pn(d.side) + ' ' + d.t.label + ' falls back.'); advance = true;
     }
-    if (advance && !a.dead && dist === 1 && !a.t.stat && a.t.range <= 1 && !this.grid[ox][oy]) { a.moved = true; this.relocate(a, ox, oy); }
+    if (advance && !a.dead && dist === 1 && !a.t.stat && a.t.range <= 1 && !this.grid[ox][oy]) { a.moved = true; a.anchor = { x: a.x, y: a.y, t: DL }; this.relocate(a, ox, oy); }       // on screen the unit stays on its firing tile until the shot has landed, then steps forward
     this.contestCheck(); this.recompute(); this.checkElim();
   }
   // air defence: anti-air units near the target halve the blow, a radar of the victim's side within 6 tiles takes another 35% off
@@ -1740,7 +1740,8 @@ function endPlayerTurn() {
 function animate(u, target) {
   if (u.hold > 0) { u.hold--; return true; }                                          // a shot is still in flight at this defender: keep showing it as it was
   let ch = false; const wait = u.hpHold > 0; if (wait) { u.hpHold--; ch = true; }      // an attacker walks to its firing tile at once, but its own damage waits for the shot to land
-  const tx = u.x + .5, ty = u.y + .5, dx = tx - u.rx, dy = ty - u.ry, d = Math.hypot(dx, dy);
+  let tx = u.x + .5, ty = u.y + .5; if (u.anchor) { if (u.anchor.t-- > 0) { tx = u.anchor.x + .5; ty = u.anchor.y + .5; } else u.anchor = null; }
+  const dx = tx - u.rx, dy = ty - u.ry, d = Math.hypot(dx, dy);
   if (d > 0.004) { const st = Math.min(d, d * 0.16 + 0.03); u.rx += dx / d * st; u.ry += dy / d * st; ch = true; } else { u.rx = tx; u.ry = ty; }
   if (wait) return ch;
   if (Math.abs(u.vhp - u.hp) > 0.3) { u.vhp += (u.hp - u.vhp) * 0.14; ch = true; } else u.vhp = u.hp;
