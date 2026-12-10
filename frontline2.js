@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.2-pre5  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.2.2  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -55,6 +55,8 @@ const UT = {
 UT.CONVOY = mkU(9, 'Convoy', 0, 0, 3, 0, 12, 1, 0.5, { role: 'conv', noAtk: true, desc: 'Carry the Convoy: an unarmed truck that must reach the flag.' });
 const UTYPES = [UT.INF, UT.ARMOR, UT.ART, UT.RECON, UT.ENG, UT.AA, UT.ROCKET, UT.COMMANDO, UT.SIEGE];
 const UT_ALL = UTYPES.concat([UT.CONVOY]);                         // UTYPES = what can be recruited; the convoy truck only exists in its game mode
+const CONV_INC = [[1.6, 1.35, 1.35, 1.35], [0.8, 0.85, 0.9, 0.9]];      // Carry the Convoy: income multiplier of a bot by difficulty [bot carries the convoy, bot hunts it] (the mode favours the hunter, so the bots are handicapped to match)
+const CONV_AIR = 0.4;                                              // airstrikes do 40% damage to the convoy truck
 const BASIC = 4;                                                  // the first four are the original unit types
 // cap = HP the capturing unit loses when it takes the structure, so even undefended ones are not free
 const NT = {
@@ -95,7 +97,7 @@ const BUFFS = [
 ];
 const GAMEMODES = [
   { k: 'std', name: 'Standard', desc: 'The classic game: capture a headquarters or starve the enemy.' },
-  { k: 'fog', name: 'Fog of War', desc: 'You only see enemy units that are inside the sight range of your own units and structures. Everything else is hidden in the dark.' },
+  { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
   { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag beside the enemy HQ; the other side must destroy it. Choose your role. Two players only.' },
 ];
 const NT_KEYS = Object.keys(NT), WX_KEYS = Object.keys(WX), TERR_BY_ID = Object.values(TERR).sort((a, b) => a.id - b.id);
@@ -117,7 +119,7 @@ const vn = (x, y, s) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x -
 class Unit {
   constructor(t, side, x, y) { this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.hold = 0; this.hpHold = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
 }
-class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.v = [0, 0, 0]; if (owner >= 0) this.v[owner] = 1; this.fort = 0; this.contest = 0; this.cBy = -1; } }
+class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.v = [0, 0, 0]; if (owner >= 0) this.v[owner] = 1; this.fort = 0; this.contest = 0; this.cBy = -1; this.built = false; } }
 
 // ------------------------------------------------------------------ game model
 class Game {
@@ -150,6 +152,7 @@ class Game {
   sn(s) { return this.duo || this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'You' : 'Enemy'); }                 // "You" / "Enemy"  or  "Blue" / "Red" / "Gold"
   pn(s) { return this.duo ? SIDE_NAME[s] : this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'Your' : 'Enemy'); }   // possessive form: "Your" / "Enemy"
   say(s) { this.logs.push(s); }
+  hush(side, x, y) { return this.gm === 1 && !this.duo && side !== P && !this.visible(P)[x][y]; }       // Fog of War: what the enemy does to a structure outside your sight is not announced (no text, no log line; the UI mutes the sound)
   fire(name, a, b, c, d) { if (this.sfx) this.sfx(name, a, b, c, d); }                         // sound-effect hook (set by the UI)
   isBot(s) { return !this.duo && s !== P; }
   // ---- buffs: every number that a buff changes goes through one of these, so the models (and the bots) read the same values the rules use
@@ -182,7 +185,7 @@ class Game {
       v: 2, gm: this.gm, conv: this.conv, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
-      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy })), logs: this.logs.slice(-40),
+      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0 })), logs: this.logs.slice(-40),
     };
   }
   load(sv) {
@@ -193,7 +196,7 @@ class Game {
     this.ind = fill(sv.ind, 0); this.man = fill(sv.man, 0); this.airCd = fill(sv.airCd, 0); this.paraCd = fill(sv.paraCd, 0); this.exch = fill(sv.exch, 0); this.incMul = fill(sv.incMul, 1);
     this.tech = Array.from({ length: ns }, (_, s) => (sv.tech[s] || [0, 0, 0]).slice());
     for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = o.cd | 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
-    for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; this.nodes.push(nd); }
+    for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; this.nodes.push(nd); }
     this.conv = sv.conv || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
   }
@@ -339,11 +342,13 @@ class Game {
   }
   convProgress() { const u = this.convoyUnit(); if (!u || !this.conv) return 0; return clamp(1 - cheb(u.x, u.y, this.conv.dest[0], this.conv.dest[1]) / this.conv.d0, 0, 1); }
   // ---- fog of war: tiles the given side can see (sight radius around its units and structures)
-  sightR(u) { const t = u.t; return t === UT.RECON ? 7 : t.role === 'conv' ? 4 : t.stat ? t.range + 1 : t.role === 'eng' ? 3.5 : Math.max(4, t.range + 1); }
+  // a unit sees exactly as far as it could move or shoot; a structure sees much less
+  sightR(u) { const t = u.t; return t.stat ? t.range : Math.max(this.unitMp(u), t.range); }
+  nodeSight(n) { return n.t === NT.HQ ? 3.5 : n.t === NT.CITY ? 2.2 : n.t === NT.FACTORY ? 1.6 : 1; }
   visible(s) {
     const v = grid2(false), mark = (cx, cy, r) => { for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, Math.ceil(cy + r)); y++) if (Math.hypot(x - cx, y - cy) <= r + 0.4) v[x][y] = true; };
     for (const u of this.units) if (u.side === s) mark(u.x, u.y, this.sightR(u));
-    for (const n of this.nodes) if (n.owner === s) mark(n.x, n.y, n.t === NT.HQ ? 7 : n.t === NT.CITY ? 5 : n.t === NT.FACTORY ? 4 : 3.5);
+    for (const n of this.nodes) if (n.owner === s) mark(n.x, n.y, this.nodeSight(n));
     return v;
   }
   setup3() {
@@ -523,17 +528,18 @@ class Game {
         if (!(n.contest > 0 && n.cBy === u.side)) {
           n.contest = n.fort; n.cBy = u.side;
           this.say(this.pn(u.side) + ' ' + u.t.label + ' entered the fortified ' + n.t.label + ' (level ' + n.fort + '): CONTESTED, it falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') + ' if the unit holds.');
-          this.addFx(0, x + .5, y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 70); this.fire('contest', n, u.side);
+          if (!this.hush(u.side, x, y)) { this.addFx(0, x + .5, y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 70); this.fire('contest', n, u.side); }
         }
       } else this.captureNode(n, u);
     }
   }
   captureNode(n, u) {
-    const prev = n.owner; n.owner = u.side; n.fort = 0; n.contest = 0; n.cBy = -1;   // taking a structure also destroys its fortification
+    const quiet = this.hush(u.side, n.x, n.y), prev = n.owner; n.owner = u.side; n.fort = 0;      // (sight is judged before the structure changes hands: losing one of yours in plain view is still announced)
+    n.contest = 0; n.cBy = -1;   // taking a structure also destroys its fortification
     const cost = u.t === UT.COMMANDO ? 0 : Math.min(n.t.cap, Math.max(0, u.hp - 1)); // taking a structure costs HP (never fatal), even if nobody defends it; commandos slip in free
     if (cost > 0) u.hp -= cost;
-    this.say(this.sn(u.side) + ' captured the ' + n.t.label + (cost > 0 ? ' (' + this.pn(u.side).toLowerCase() + ' ' + u.t.label + ' lost ' + cost + ' HP).' : '.'));
-    this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Captured!' + (cost > 0 ? ' -' + cost : ''), SIDE_COL[u.side], 60); this.fire('capture', n, u.side);
+    if (!quiet) this.say(this.sn(u.side) + ' captured the ' + n.t.label + (cost > 0 ? ' (' + this.pn(u.side).toLowerCase() + ' ' + u.t.label + ' lost ' + cost + ' HP).' : '.'));
+    if (!quiet) { this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Captured!' + (cost > 0 ? ' -' + cost : ''), SIDE_COL[u.side], 60); this.fire('capture', n, u.side); }
     if (n.t === NT.HQ) {
       if (this.ns === 2) { this.winner = u.side; this.endReason = this.duo ? SIDE_NAME[u.side] + ' captured the ' + SIDE_NAME[1 - u.side] + ' headquarters.' : (u.side === P ? 'You captured the enemy headquarters.' : 'The enemy captured your headquarters.'); }
       else { n.t = NT.CITY; this.eliminate(prev, u.side, this.sn(u.side) + ' captured ' + (this.duo || prev > 0 ? SIDE_NAME[prev] + "'s" : 'your') + ' headquarters.'); }
@@ -667,10 +673,10 @@ class Game {
     for (const n of this.nodes) if (n.owner === side && n.t === NT.RADAR && Math.hypot(n.x - x, n.y - y) <= 6.35) { f *= 0.65; break; }
     return f;
   }
-  airDamage(s, d, x, y, base) { return Math.round(base * this.wx.air * this.airCover(d.side, x, y)); }
-  airStrike(s, x, y) {
+  airDamage(s, d, x, y, base) { return Math.round(base * this.wx.air * this.airCover(d.side, x, y) * (d.t.role === 'conv' ? CONV_AIR : 1)); }      // a lone truck on open road is a soft target, but a bomb is not meant to end the mode at once
+  airStrike(s, x, y, vis) {                                                        // vis (fog of war): the tiles the striking side can see; nothing in the dark can be targeted
     const d = this.grid[x][y];
-    if (!d || d.side === s || this.ind[s] < this.airCost(s) || this.airCd[s] > 0) return false;
+    if (!d || d.side === s || (vis && !vis[x][y]) || this.ind[s] < this.airCost(s) || this.airCd[s] > 0) return false;
     this.ind[s] -= this.airCost(s); this.airCd[s] = this.airBaseCd(s); this.airUsed[s]++;
     const dmg = this.airDamage(s, d, x, y, this.airDmg(s) * (0.85 + 0.3 * this.rnd()));
     this.fire('air'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#ffc800', 64);
@@ -779,7 +785,7 @@ class Game {
     if (u.hp >= 100) return 'This unit is at full health.';
     if (u.fresh) return 'New units cannot act yet.';
     if (u.attacked) return 'This unit has already acted this turn.';
-    if (!this.sup[u.side][u.x][u.y]) return 'A cut-off unit cannot be healed.';
+    if (!this.sup[u.side][u.x][u.y] && u.t.role !== 'conv') return 'A cut-off unit cannot be healed.';      // the convoy carries its own medics
     if (this.man[u.side] < 1) return 'Healing costs manpower and you have none.';
     return '';
   }
@@ -807,7 +813,7 @@ class Game {
   buildCostFor(u, key) { return Math.max(4, Math.round(this.buildCost(u.side, key) * (key === 'DEPOT' && u.t === UT.ENG ? 0.5 : 1))); }
   buildStruct(u, key) {
     if (this.buildReason(u, key)) return false;
-    const s = u.side; this.ind[s] -= this.buildCostFor(u, key); this.nodes.push(new Node(NT[key], u.x, u.y, s));
+    const s = u.side; this.ind[s] -= this.buildCostFor(u, key); { const nn = new Node(NT[key], u.x, u.y, s); nn.v = [0, 0, 0]; nn.built = true; this.nodes.push(nn); }                 // the new structure's pull on the frontline grows in smoothly on screen
     u.attacked = true; u.mp = 0;
     this.say(this.sn(s) + ' built a ' + NT[key].label.toLowerCase() + '.');
     this.addFx(0, u.x + .5, u.y - .1, 0, 0, NT[key].label, '#ffffff', 45); this.fire('depot', u);
@@ -862,7 +868,7 @@ class Game {
     this.turn = s; this.recompute();
     for (const n of this.nodes) if (n.contest > 0 && n.cBy === s) {                  // the capturing unit has held the fortified city through another round
       const o = this.grid[n.x][n.y];
-      if (o && o.side === s) { if (--n.contest <= 0) this.captureNode(n, o); else { this.say(this.pn(s) + ' ' + o.t.label + ' is still contesting the ' + n.t.label + ': ' + n.contest + ' more round' + (n.contest > 1 ? 's' : '') + '.'); this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 60); } }
+      if (o && o.side === s) { if (--n.contest <= 0) this.captureNode(n, o); else { this.say(this.pn(s) + ' ' + o.t.label + ' is still contesting the ' + n.t.label + ': ' + n.contest + ' more round' + (n.contest > 1 ? 's' : '') + '.'); if (!this.hush(s, n.x, n.y)) this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 60); } }
       else { n.contest = 0; n.cBy = -1; }
     }
     if (this.winner >= 0 || !this.alive[s]) return;
@@ -927,6 +933,8 @@ const BUFF_VS = (() => {
   set(4, 5, -.1); set(4, 6, .25); set(5, 6, .15);
   return m;
 })();
+// Carry the Convoy, hunter side: how hard each difficulty is drawn to the truck [map pull], and what a hit on it is worth [flat, extra for a kill, per damage point]
+const CONV_PULL = [-2, -7, -13], CONV_HIT = [[25, 60, 0], [45, 120, .4], [70, 200, .9]];
 class Bot {
   constructor(g, lvl, side) { this.alert = []; this.paraT = []; this.distPara = null; this.g = g; this.lvl = lvl; this.me = side; this.hqx = -1; this.hqy = -1; this.riskW = [0.5, 0.9, 0.9][lvl]; this.caution = [0, 0.6, 0.6][lvl]; this.SIMW = 1.0; this.focus = -1; this.st = this.style(); }
   foes() { return this.g.units.filter(u => u.side !== this.me); }
@@ -973,7 +981,7 @@ class Bot {
     }
     for (const u of g.units) if (u.side !== me) o.push([u.x, u.y, (this.lvl === 0 ? 0 : 3) - (u.side === this.focus ? 1.5 : 0)]);
     this.distDest = this.distCv = null;                                                // Carry the Convoy: escort it to the flag, or hunt it down
-    if (g.conv) { const cu = g.convoyUnit(); if (cu && cu.side === me) { this.distDest = g.distMap([[g.conv.dest[0], g.conv.dest[1], 0]]); this.distCv = g.distMap([[cu.x, cu.y, 0]]); } else if (cu) o.push([cu.x, cu.y, -8]); }
+    if (g.conv) { const cu = g.convoyUnit(); if (cu && cu.side === me) { this.distDest = g.distMap([[g.conv.dest[0], g.conv.dest[1], 0]]); this.distCv = g.distMap([[cu.x, cu.y, 0]]); } else if (cu) o.push([cu.x, cu.y, CONV_PULL[Math.min(this.lvl, 2)]]); }
     this.distObj = g.distMap(o); this.distHome = g.distMap(h); this.distDef = null;
     const hq = g.hqOf(me); if (hq) { this.hqx = hq.x; this.hqy = hq.y; }
     this.alert = []; this.paraT = []; this.distPara = null;                                  // Medium / Hard: enemies threatening the HQ; Hard: infiltrators next to my cities and factories
@@ -1037,7 +1045,7 @@ class Bot {
     if (lvl >= 1 && g.airCd[me] === 0 && g.ind[me] >= ac + (lvl === 2 ? 0 : 8)) {
       let best = null, bs = (lvl === 2 ? 16 : 24) - 4 * st.air;
       for (const f of this.foes()) {
-        const cov = g.airCover(f.side, f.x, f.y), dm = g.airDmg(me) * cov;
+        const cov = g.airCover(f.side, f.x, f.y) * (f.t.role === 'conv' ? CONV_AIR : 1), dm = g.airDmg(me) * cov;
         let s = Math.min(f.hp, dm) * Bot.val(f.t) + (f.hp <= dm ? 12 : 0);
         for (let k = 0; k < 8; k++) { const nx = f.x + DX8[k], ny = f.y + DY8[k]; if (inb(nx, ny) && g.grid[nx][ny] && g.grid[nx][ny].side === me) s += 4; }
         for (const o of this.foes()) if (o !== f && cheb(o.x, o.y, f.x, f.y) <= 2) s += 3 + Math.min(o.hp, AIR_SPLASH2) * Bot.val(o.t) * 0.3;     // splash value
@@ -1090,7 +1098,8 @@ class Bot {
   afford(t, reserve) { return this.g.ind[this.me] - t.ind >= reserve && this.g.man[this.me] >= t.man; }
   order() {
     const g = this.g, fs = this.foes(), l = g.units.filter(u => u.side === this.me && !u.fresh), key = new Map();
-    for (const u of l) { let d = 99; for (const f of fs) d = Math.min(d, cheb(u.x, u.y, f.x, f.y)); key.set(u, d + (u.t.stat ? -50 : 0) + (u.t.role === 'eng' ? 40 : 0)); }
+    const cu = g.conv && this.lvl >= 1 ? g.convoyUnit() : null, hunt = cu && cu.side !== this.me;
+    for (const u of l) { let d = 99; for (const f of fs) d = Math.min(d, cheb(u.x, u.y, f.x, f.y)); key.set(u, d + (u.t.stat ? -50 : 0) + (u.t.role === 'eng' ? 40 : 0) + (hunt && !u.t.noAtk && cheb(u.x, u.y, cu.x, cu.y) <= u.t.mp + u.t.range + 1 ? -300 : 0) + (cu && u === cu ? 200 : 0)); }
     l.sort((a, b) => key.get(a) - key.get(b));
     return l;
   }
@@ -1130,7 +1139,7 @@ class Bot {
   attackValue(u, f, e) {
     const g = this.g; let v = e[0] * Bot.val(f.t) - e[1] * Bot.val(u.t) * this.riskW * (1 - 0.25 * this.st.aggr);
     if (e[0] >= f.hp) v += 14 * Bot.val(f.t);
-    if (f.t.role === 'conv') v += 40 + (e[0] >= f.hp ? 120 : 0);                              // killing the convoy wins the game
+    if (f.t.role === 'conv') { const k = CONV_HIT[Math.min(this.lvl, 2)]; v += k[0] + (e[0] >= f.hp ? k[1] : 0) + k[2] * e[0]; }                              // killing the convoy wins the game
     if (!g.sup[f.side][f.x][f.y]) v += 6;
     if (this.alert.includes(f)) v += 20 + 6 * Bot.val(f.t);                                    // a threat to the HQ: hit it first
     if (this.paraT.includes(f)) v += 16 + 4 * Bot.val(f.t);
@@ -1200,7 +1209,7 @@ class Bot {
       for (const f of fs) fd = Math.min(fd, cheb(u.x, u.y, f.x, f.y));
       if (d >= 9 - (this.st.guard > .8 ? 1 : 0) && fd >= 3 && Math.floor(Math.random() * 3) === 0 && !g.buildReason(u, 'DEPOT')) return { x: u.x, y: u.y, cost: 0, build: 'DEPOT' };
     }
-    if (lvl === 0 && Math.floor(Math.random() * 5) === 0) return null;
+    if (lvl === 0 && u.t.role !== 'conv' && Math.floor(Math.random() * 5) === 0) return null;
     const cost = g.reach(u), weak = lvl >= 1 && u.hp < 35, cands = [], fire = this.canFire(u);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
       if (cost[x][y] >= BIG) continue;
@@ -1239,7 +1248,7 @@ class Bot {
       g.recompute();
       return best;
     }
-    if (lvl === 0) return cands[Math.floor(Math.random() * Math.min(3, cands.length))];
+    if (lvl === 0) return u.t.role === 'conv' ? cands[Math.floor(Math.random() * Math.min(2, cands.length))] : cands[Math.floor(Math.random() * Math.min(3, cands.length))];
     return cands[0];
   }
   exec(u, p) {
@@ -1253,6 +1262,12 @@ class Bot {
   }
   tryHeal(u) {                                                                      // wounded units that are not in the thick of it rest and get treated
     const g = this.g, me = this.me, lvl = this.lvl;
+    if (u.t.role === 'conv') {                                                     // the truck is the whole game for its side: Medium and above patch it up as soon as it is hurt
+      if (u.hp >= [60, 76, 86][Math.min(lvl, 2)] || g.healReason(u) || g.man[me] < Math.ceil(g.healAmount(u) / 4)) return false;
+      if (lvl >= 2) { let d = 99; for (const f of this.foes()) d = Math.min(d, cheb(u.x, u.y, f.x, f.y) - f.t.mp - f.t.range); if (d <= 0 && u.hp >= 40) return false; }          // Hard: do not park under the guns when it can run instead
+      return g.heal(u);
+    }
+    return false;                                                                     // (the other units are not treated by Easy, Medium or Hard bots: only the convoy truck is)
     if (u.hp >= (lvl === 0 ? 45 : 62) || g.healReason(u)) return false;
     let fd = 99; for (const f of this.foes()) fd = Math.min(fd, cheb(u.x, u.y, f.x, f.y));
     if (fd <= 1 && u.hp >= 30) return false;
@@ -1325,7 +1340,7 @@ class Elite extends Bot {
   trial(u, p) {
     const g = this.g, me = this.me, ox = u.x, oy = u.y, uh = u.hp; let bonus = 0, V;
     if (p.heal) {
-      const amt = g.healAmount(u), cost = Math.ceil(amt / 4); u.hp += amt; g.man[me] -= cost; V = this.score(u, 0); u.hp = uh; g.man[me] += cost; return V;
+      const amt = g.healAmount(u), cost = Math.ceil(amt / 4); u.hp += amt; g.man[me] -= cost; V = this.score(u, u.t.role === 'conv' ? 0.0045 * amt : 0); u.hp = uh; g.man[me] += cost; return V;
     }
     if (p.repair) {
       const t = g.repairTargets(u), amt = g.repairAmount(u), old = t.map(o => o.hp); t.forEach(o => { o.hp = Math.min(100, o.hp + amt); }); V = this.score(u, 0.004 * t.length); t.forEach((o, i) => { o.hp = old[i]; }); return V;
@@ -1344,6 +1359,7 @@ class Elite extends Bot {
     if (t) {
       const e = g.est(u, p.x, p.y, t); th = t.hp; tx = t.x; ty = t.y; t.hp -= e[0]; u.hp = Math.max(1, u.hp - e[1]); u.entr = 0;
       bonus += tv('atk', 0.35) * (0.7 + 0.6 * (1 - 1 / (1 + Math.exp(-this.U())))) * (Bot.val(t.t) * (Math.min(th, e[0]) / 100 + (t.hp <= 0 ? 0.5 : 0)) - Bot.val(u.t) * e[1] / 100);   // damage traded: dealing it compounds, and it matters most when behind       // the attacker takes the counter-fire even when it kills
+      if (t.t.role === 'conv') bonus += 1.1 * Math.min(th, e[0]) / 100 + (t.hp <= 0 ? 8 : 0);          // the truck decides the game: hitting it is worth far more than its material
       if (u.t.splash) for (let k = 0; k < 8; k++) { const nx = tx + DX8[k], ny = ty + DY8[k]; if (inb(nx, ny) && g.grid[nx][ny] && g.grid[nx][ny].side !== me && g.grid[nx][ny] !== t) { const o = g.grid[nx][ny], sd = e[0] * u.t.splash; sp.push([o, o.hp]); o.hp -= sd; bonus += tv('atk', 0.35) * Bot.val(o.t) * Math.min(sd, sp[sp.length - 1][1]) / 100; } }
       if (t.hp <= 0) { killed = true; idx = g.units.indexOf(t); g.units.splice(idx, 1); g.grid[tx][ty] = null; if (cheb(p.x, p.y, tx, ty) === 1 && !u.t.stat && u.t.range <= 1) { g.grid[p.x][p.y] = null; ex = tx; ey = ty; u.x = ex; u.y = ey; g.grid[ex][ey] = u; } }   // a melee kill advances into the empty tile
     }
@@ -1517,7 +1533,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
 };
 
-const root = $('f2'), cv = $('f2Canvas'), ctx = cv.getContext('2d'), mainEl = $('f2Main');
+const root = $('f2'), cv = $('f2Canvas'), mainEl = $('f2Main');
+let ctx = cv.getContext('2d');                                                        // (reassigned for a moment while the fog-masked layer is drawn)
 const panels = { lock: $('f2Lock'), start: $('f2Start'), help: $('f2Help'), over: $('f2Over'), warn: $('f2Warn'), pass: $('f2Pass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 // setup = what the start screen offers: number of sides, hot-seat or bots, each bot's difficulty and every side's buff (-1 = the bot picks / random)
@@ -1541,9 +1558,54 @@ function sizeBuffers() {                                                        
   tintCv.width = NX; tintCv.height = NY; tintData = tintCtx.createImageData(NX, NY); front = [];
 }
 let front = [];
-let nodeSig = '', fogV = null, fogSig = '';                                           // fog of war: tiles the viewing side can see (null = everything)
+let nodeSig = '', fogV = null;                                                        // fog of war: tiles the viewing side can see (null = everything)
 const seenU = u => !fogV || !u || u.side === me() || (fogV[u.x] && fogV[u.x][u.y]);
-function fogUpdate() { fogV = g && g.gm === 1 && g.winner < 0 ? g.visible(me()) : null; if (g && g.gm === 1 && g.winner >= 0) fogV = null; }
+const nodeSeen = n => !fogV || n.owner === me() || (fogV[n.x] && fogV[n.x][n.y]);     // a structure outside the fog is not known to belong to anyone else: it looks neutral
+const nodeShown = n => nodeSeen(n) || !n.built;                                         // ...and a support structure somebody built in the dark is not on the map at all
+function fogUpdate() { fogV = g && g.gm === 1 && g.winner < 0 ? g.visible(me()) : null; }
+// the fog itself: a small canvas (FOGS px per tile) redrawn every frame from the viewer's units at their ANIMATED positions, so the mist drifts with them
+const FOGS = 8, fogCv = document.createElement('canvas'), fogCx = fogCv.getContext('2d', { willReadFrequently: true }), layerCv = document.createElement('canvas'), layerCx = layerCv.getContext('2d');
+let mistPat = null;
+function mistNoise() {                                                                // one tile of soft cloud noise (tileable), made once
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); if (!x) return null;
+  const im = x.createImageData(n, n), r = mulberry(7), sm = t => t * t * (3 - 2 * t), octs = [];
+  for (let o = 1; o <= 3; o++) { const m = 4 * o, gr = []; for (let i = 0; i < m * m; i++) gr.push(r()); octs.push({ m, gr }); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let v = 0, a = .55, tot = 0;
+    for (const { m, gr } of octs) {
+      const X = i / n * m, Y = j / n * m, x0 = Math.floor(X), y0 = Math.floor(Y), tx = sm(X - x0), ty = sm(Y - y0), q = (a0, b0) => gr[(b0 % m) * m + (a0 % m)];
+      v += a * ((q(x0, y0) * (1 - tx) + q(x0 + 1, y0) * tx) * (1 - ty) + (q(x0, y0 + 1) * (1 - tx) + q(x0 + 1, y0 + 1) * tx) * ty); tot += a; a *= .5;
+    }
+    v /= tot; const k = (j * n + i) * 4; im.data[k] = 150; im.data[k + 1] = 170; im.data[k + 2] = 215; im.data[k + 3] = Math.max(0, Math.min(255, Math.round((v - .3) * 360)));
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+let fogSeed = 1;
+function fogSources() {                                                               // [x, y, radius] in tiles for everything of the viewing side that can see
+  const s = me(), out = [];
+  for (const u of g.units) if (u.side === s) { if (u.fs === undefined) u.fs = fogSeed++; out.push([u.rx, u.ry, g.sightR(u), u.fs]); }          // every source keeps its own seed, so its lumps do not swirl when it moves
+  for (const n of g.nodes) if (n.owner === s) out.push([n.x + .5, n.y + .5, g.nodeSight(n), n.x * 13 + n.y * 7]);
+  return out;
+}
+function drawFogCanvas(T) {                                                           // thick, drifting mist with soft, uneven holes around every sight source
+  const w = W * FOGS, h = H * FOGS; if (fogCv.width !== w || fogCv.height !== h) { fogCv.width = w; fogCv.height = h; }
+  const c = fogCx; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
+  c.fillStyle = 'rgba(7,11,26,.90)'; c.fillRect(0, 0, w, h);
+  if (!mistPat) { const nz = mistNoise(); if (nz) mistPat = c.createPattern(nz, 'repeat'); }
+  if (mistPat) {                                                                        // two layers of cloud sliding past each other
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = mistPat;
+    for (let k = 0; k < 2; k++) { c.save(); c.globalAlpha = k ? .22 : .3; const sc = k ? 1.6 : 1; c.setTransform(sc, 0, 0, sc, ((T * (k ? -2 : 2.5)) % 128) * sc, ((T * (k ? 1.4 : .8)) % 128) * sc); c.fillRect(-400, -400, w + 800, h + 800); c.restore(); }
+  }
+  c.globalCompositeOperation = 'destination-out';
+  for (const [x, y, r, sd] of fogSources()) {
+    const blob = (bx, by, br, fade) => { const X = bx * FOGS, Y = by * FOGS, R = (br + fade) * FOGS, gr = c.createRadialGradient(X, Y, 0, X, Y, R), k = br * FOGS / R; gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(Math.min(.98, k), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); };
+    blob(x, y, r * .8, 1.5);                                                            // a clear core (sight is r + .4 tile-wise: nothing is crisp beyond that) ...
+    for (let k = 0; k < 6; k++) { const a = k * 1.047 + sd * 2.1, d = r * (.5 + .05 * Math.sin(T * .3 + k * 2 + sd)); blob(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.46 + .05 * Math.sin(T * .25 + k * 3 + sd)), 1.2); }   // ... plus fixed lumps (they only breathe a little), so the edge is uneven and never a circle
+  }
+  c.globalCompositeOperation = 'source-over';
+}
+const fogAt = (x, y) => { try { return fogCx.getImageData(clamp(Math.floor(x * FOGS), 0, W * FOGS - 1), clamp(Math.floor(y * FOGS), 0, H * FOGS - 1), 1, 1).data[3] / 255; } catch (e) { return 0; } };      // how thick the mist is at a point
+function drawFog() { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fogCv, ox, oy, W * ts, H * ts); }
 
 const showPanel = n => { for (const k in panels) panels[k].classList.toggle('show', k === n); root.classList.toggle('nogame', n === 'start' && !g); };
 const anyPanel = () => Object.values(panels).some(p => p.classList.contains('show'));
@@ -1632,6 +1694,10 @@ function playSfx(name, a, b, c, d) {
 }
 function onSfx(name, a, b, c, d) {                                                    // hook from the game model
   if (name === 'cutoff' && !(duo || a === P)) return;                                 // only alarm the human side
+  if (g && g.gm === 1 && !duo) {                                                       // Fog of War: the enemy's moves are only heard where you can see them (captures are muted by the model)
+    fogUpdate();
+    if (name === 'move' && a && a.side !== me() && !seenU(a)) return;
+  }
   if (name === 'contest' || name === 'capture' || name === 'fortify') { playSfx(name); return; }
   playSfx(name, a, b, c, d);
 }
@@ -1645,7 +1711,7 @@ function startGame(game) {
 function beginNew(st) {
   setup = JSON.parse(JSON.stringify(st)); store.set('fl2.setup', JSON.stringify(setup));
   const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.duo, null, { ns: st.ns, gm: st.gm | 0, convSide: st.role ? 1 : 0, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
-  if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]];
+  if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]] * (game.gm === 2 && game.conv ? CONV_INC[game.conv.side === s ? 0 : 1][game.bd[s]] : 1);
   newBotsFor(game); startGame(game);
 }
 function continueGame() {
@@ -1668,7 +1734,7 @@ function select(u) { sel = u; selReach = u ? g.reach(u) : null; mode = 0; }
 function click(x, y) {
   if (editing || !inb(x, y) || !humanTurn()) return;
   fogUpdate(); const s = me(), u0 = g.grid[x][y], u = u0 && seenU(u0) ? u0 : null;
-  if (mode === 2) { if (u && g.airStrike(s, x, y)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
+  if (mode === 2) { if (u && g.airStrike(s, x, y, fogV)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
   if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
   if (mode === 4) { if (g.paradrop(s, x, y)) mode = 0; else { g.say(g.paraReason(s) || 'Paradrop: choose a highlighted tile deep in enemy territory, away from enemy units' + ' (not within ' + PARA_HQ_SAFE + ' tiles of an enemy HQ).'); playSfx('deny'); } return; }
   if (mode === 3) {                                                                   // fortify a city
@@ -1756,7 +1822,7 @@ function tick() {
   for (let i = g.ghosts.length - 1; i >= 0; i--) { const u = g.ghosts[i]; animate(u, 0); ch = true; if (u.vis <= 0.01) g.ghosts.splice(i, 1); }
   for (const n of g.nodes) {
     const sp = n.contest > 0 ? 0.5 : 1;                                             // a contested city splits its influence, so the frontline runs through it
-    for (let s = 0; s < 3; s++) { const tp = n.owner === s ? sp : (n.contest > 0 && n.cBy === s ? 0.5 : 0); if (Math.abs(n.v[s] - tp) > 0.002) { n.v[s] += (tp - n.v[s]) * 0.1; ch = true; } else n.v[s] = tp; }
+    for (let s = 0; s < 3; s++) { const tp = n.owner === s ? sp : (n.contest > 0 && n.cBy === s ? 0.5 : 0); if (Math.abs(n.v[s] - tp) > 0.002) { n.v[s] += (tp - n.v[s]) * 0.07 + Math.sign(tp - n.v[s]) * 0.004; ch = true; } else n.v[s] = tp; }
   }
   { const sig = g.nodes.length + ':' + g.nodes.map(n => n.owner + n.t.label[0] + n.fort).join(''); if (sig !== nodeSig) { nodeSig = sig; dirty = true; } }      // a structure built, captured or destroyed moves the frontline at once
   if (ch) dirty = true;
@@ -1774,6 +1840,7 @@ function botStep(idle) {
   if (pendA) { if (!pendA.dead && !pendD.dead) g.attack(pendA, pendD); pendA = pendD = null; botWait = 16; return; }
   while (botQ.length) {
     const u = botQ.shift(); if (u.dead) continue;
+    if (u.t.role === 'conv' && bot.tryHeal && bot.tryHeal(u)) { botWait = 10; return; }          // a hurt convoy truck is patched up before anything else
     const p = bot.plan(u); if (!p) continue;
     if (p.build) { g.buildStruct(u, p.build); botWait = 10; return; }
     if (p.heal) { g.heal(u); botWait = 10; return; }
@@ -1821,8 +1888,8 @@ function computeField() {
   if (domA.length !== 3 || domA[0].length !== N) domA = [0, 1, 2].map(() => new Float32Array(N));
   for (let s = 0; s < ns; s++) field[s].fill(0);
   const wt = u => u.t.infl * u.vis * (0.35 + 0.65 * u.vhp / 100);
-  for (const u of g.units) if (seenU(u)) addSource(field[u.side], u.rx, u.ry, wt(u));
-  for (const u of g.ghosts) if (seenU(u)) addSource(field[u.side], u.rx, u.ry, wt(u));
+  for (const u of g.units) addSource(field[u.side], u.rx, u.ry, wt(u));                 // the true field: in fog of war the fog hides it, see draw()
+  for (const u of g.ghosts) addSource(field[u.side], u.rx, u.ry, wt(u));
   for (const n of g.nodes) for (let s = 0; s < ns; s++) if (n.v[s] > 0.001) addSource(field[s], n.x + .5, n.y + .5, n.t.infl * n.v[s]);
   for (let i = 0; i < N; i++) for (let s = 0; s < ns; s++) { let m = -1e9; for (let k = 0; k < ns; k++) if (k !== s && field[k][i] > m) m = field[k][i]; domA[s][i] = field[s][i] - m; }
   const d = tintData.data;                                                          // territory tint, one texel per field sample
@@ -1918,7 +1985,8 @@ function addScar(x, y, r) { if (scarsFor !== g) { scars = []; scarsFor = g; } sc
 
 
 // ---- structures and units: the original flat badges and symbols, plus the new ones
-function drawNode(n) {
+function drawNode(n0) {
+  const seen = nodeSeen(n0), n = seen ? n0 : Object.assign(Object.create(Object.getPrototypeOf(n0)), n0, { owner: -1, fort: 0, contest: 0 });          // in the fog a structure shows as neutral, whoever holds it
   const cx = ox + (n.x + .5) * ts, cy = oy + (n.y + .5) * ts, s = ts * 0.86, oc = n.owner < 0 ? '#bebebe' : SIDE_COL[n.owner], u = ts / 24, T = performance.now() / 1000;
   rr(ctx, cx - s / 2, cy - s / 2, s, s, 6 * u); ctx.fillStyle = 'rgba(8,14,36,.82)'; ctx.fill();
   if (n.contest > 0) {                                                              // contested: the border alternates between the two sides' colours
@@ -1969,7 +2037,7 @@ function drawNode(n) {
 function face(u, a) { u._a = a; }
 function drawUnit(u, ghost) {
   const cx = ox + u.rx * ts, cy = oy + u.ry * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && u.mp <= 0 && u.attacked;
-  ctx.save(); ctx.globalAlpha = clamp(u.vis, 0, 1) * (spent ? 0.72 : 1);
+  ctx.save(); ctx.globalAlpha = clamp(u.vis, 0, 1) * (spent ? 0.72 : 1) * (fogV && u.side !== me() ? 1 - .7 * fogAt(u.rx, u.ry) : 1);      // an enemy at the edge of your sight is seen through the mist
   rr(ctx, cx - w / 2 + 1.5, cy - h / 2 + 2, w, h, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
   const c = SIDE_COL[u.side], gr = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); gr.addColorStop(0, shade(c, 1.43)); gr.addColorStop(1, shade(c, 0.7));
   rr(ctx, cx - w / 2, cy - h / 2, w, h, 5); ctx.fillStyle = gr; ctx.fill();
@@ -2134,7 +2202,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); drawBackdrop();
   if (!g) return;
   if (terrainK !== terrK()) buildTerrain();
-  fogUpdate(); if (fogV) { const sg = g.units.filter(u => !seenU(u)).map(u => u.x + ',' + u.y).join(';'); if (sg !== fogSig) { fogSig = sg; dirty = true; } } else if (fogSig) { fogSig = ''; dirty = true; }
+  fogUpdate(); if (fogV) drawFogCanvas(T);
   if (dirty) { computeField(); dirty = false; }
   if (scarsFor !== g) { scars = []; scarsFor = g; parts.length = 0; }
   updateParts(dtp);
@@ -2142,14 +2210,17 @@ function draw() {
   ctx.imageSmoothingEnabled = true; if (terrainCv) ctx.drawImage(terrainCv, ox, oy, W * ts, H * ts);
   ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W * ts, H * ts); ctx.clip();         // territory tint (bilinear = soft blending), clipped to the map
   for (const s of scars) { const sx = ox + s.x * ts, sy = oy + s.y * ts, r = ts * s.r; ctx.fillStyle = 'rgba(20,16,12,.38)'; ctx.beginPath(); ctx.ellipse(sx, sy, r * 1.25, r, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(8,6,4,.45)'; ctx.beginPath(); ctx.ellipse(sx, sy, r * .8, r * .62, 0, 0, 6.283); ctx.fill(); }
-  const cs = ts / RES; ctx.drawImage(tintCv, ox - cs / 2, oy - cs / 2, NX * cs, NY * cs); ctx.restore();
+  ctx.restore();
   ctx.strokeStyle = 'rgba(0,0,0,.09)'; ctx.lineWidth = 1; ctx.beginPath();
   for (let x = 0; x <= W; x++) { ctx.moveTo(ox + x * ts, oy); ctx.lineTo(ox + x * ts, oy + H * ts); }
   for (let y = 0; y <= H; y++) { ctx.moveTo(ox, oy + y * ts); ctx.lineTo(ox + W * ts, oy + y * ts); }
   ctx.stroke();
-  if (showSupply) for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (g.ter[x][y].passable) for (let s = 0; s < g.ns; s++) {
+  if (showSupply) for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (g.ter[x][y].passable && (!fogV || fogV[x][y])) for (let s = 0; s < g.ns; s++) {
     const c = SIDE_RGB[s]; if (g.sup[s][x][y]) tileSoft(x, y, 'rgb(' + c.join(',') + ')', .2); else if (g.own(s, x, y) > 0) tileSoft(x, y, 'rgb(255,70,60)', .26);
   }
+  let realCtx = null;                                                                 // in fog of war the territory tint and the frontlines go on their own layer, which the fog then erases
+  if (fogV) { if (layerCv.width !== cv.width || layerCv.height !== cv.height) { layerCv.width = cv.width; layerCv.height = cv.height; } layerCx.setTransform(1, 0, 0, 1, 0, 0); layerCx.clearRect(0, 0, layerCv.width, layerCv.height); layerCx.setTransform(dpr, 0, 0, dpr, 0, 0); realCtx = ctx; ctx = layerCx; }
+  { const cs = ts / RES; ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W * ts, H * ts); ctx.clip(); ctx.drawImage(tintCv, ox - cs / 2, oy - cs / 2, NX * cs, NY * cs); ctx.restore(); }
   drawContested();
   ctx.save(); ctx.translate(ox, oy); ctx.scale(ts, ts); ctx.lineCap = 'round'; ctx.lineJoin = 'round';                       // the frontlines
   const stroke = (segs, w, col, dash, off) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.setLineDash(dash || []); ctx.lineDashOffset = off || 0; ctx.beginPath(); for (let i = 0; i < segs.length; i += 4) { ctx.moveTo(segs[i], segs[i + 1]); ctx.lineTo(segs[i + 2], segs[i + 3]); } ctx.stroke(); };
@@ -2157,13 +2228,17 @@ function draw() {
   for (let s = 0; s < g.ns; s++) { const c3 = SIDE_RGB[s].join(','); stroke(frontT[s], 1.3, 'rgba(' + c3 + ',.08)'); stroke(frontT[s], .75, 'rgba(' + c3 + ',.14)'); stroke(frontT[s], .4, 'rgba(' + c3 + ',.24)'); }      // glow behind each side's line
   ctx.globalCompositeOperation = 'source-over';
   for (let s = 0; s < g.ns; s++) { const c = SIDE_COL[s]; stroke(frontT[s], .3, 'rgba(8,10,20,.5)'); stroke(frontT[s], .12, c); stroke(frontT[s], .04, 'rgba(255,255,255,.55)'); }      // each side's edge of the territory
-  stroke(frontZ, .2, 'rgba(8,10,20,.45)'); stroke(frontZ, .085, 'rgba(255,255,255,.95)'); stroke(frontZ, .035, 'rgba(120,130,150,.9)', [.28, .46], -T * .9);   // the clear line: nobody holds the ground in between
+  stroke(frontZ, .2, 'rgba(8,10,20,.45)'); stroke(frontZ, .085, 'rgba(255,255,255,.95)'); stroke(frontZ, .035, 'rgba(120,130,150,.9)', [.28, .46], fogV ? 0 : -T * .9);   // the clear line: nobody holds the ground in between
   { const pulse = .55 + .45 * Math.sin(T * 5.5); for (const n of g.nodes) if (n.contest > 0) { const cx = n.x + .5, cy = n.y + .5; ctx.setLineDash([]); ctx.lineWidth = .1; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(cx, cy, 1.05 + .12 * pulse, 0, 6.283); ctx.stroke(); } }
   ctx.restore();
-  if (fogV) { ctx.fillStyle = 'rgba(5,8,22,.58)'; for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (!fogV[x][y]) ctx.fillRect(ox + x * ts, oy + y * ts, ts + .5, ts + .5); }       // fog of war
-  for (const n of g.nodes) drawNode(n);
+  if (realCtx) {                                                                      // erase the layer wherever the fog is, then lay it on the map
+    layerCx.globalCompositeOperation = 'destination-out'; layerCx.imageSmoothingEnabled = true; for (let k = 0; k < 3; k++) layerCx.drawImage(fogCv, ox, oy, W * ts, H * ts); layerCx.globalCompositeOperation = 'source-over';
+    ctx = realCtx; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layerCv, 0, 0); ctx.restore();
+  }
+  for (const n of g.nodes) if (nodeShown(n)) drawNode(n);
+  if (fogV) drawFog();                                                                // fog of war: mist over everything the viewer cannot see (structures included)
   if (g.conv) { const fx = ox + (g.conv.dest[0] + .5) * ts, fy = oy + (g.conv.dest[1] + .5) * ts, pu = .5 + .5 * Math.sin(T * 4); ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(2, ts * .1); ctx.beginPath(); ctx.moveTo(fx - ts * .25, fy + ts * .4); ctx.lineTo(fx - ts * .25, fy - ts * .45); ctx.stroke(); ctx.fillStyle = SIDE_COL[g.conv.side]; ctx.beginPath(); ctx.moveTo(fx - ts * .25, fy - ts * .45); ctx.lineTo(fx + ts * .3, fy - ts * .28); ctx.lineTo(fx - ts * .25, fy - ts * .1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,' + (.35 + .4 * pu) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx, fy, ts * (.6 + .12 * pu), 0, 6.283); ctx.stroke(); ctx.restore(); }
-  for (const n of g.nodes) if (n.contest > 0) { ctx.font = 'bold ' + Math.max(9, ts / 2.6) + 'px ' + SANS_; ctx.textAlign = 'center'; outlined('CONTESTED · ' + n.contest, ox + (n.x + .5) * ts, oy + (n.y + 1.9) * ts, '#ffb347'); }
+  for (const n of g.nodes) if (n.contest > 0 && nodeSeen(n)) { ctx.font = 'bold ' + Math.max(9, ts / 2.6) + 'px ' + SANS_; ctx.textAlign = 'center'; outlined('CONTESTED · ' + n.contest, ox + (n.x + .5) * ts, oy + (n.y + 1.9) * ts, '#ffb347'); }
   if (mode === 1 && spawn) for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (spawn[x][y]) tileSoft(x, y, 'rgb(90,255,150)', .28 + .1 * Math.sin(T * 4));
   if (mode === 4 && humanTurn()) { const pt4 = g.paraTiles(me()), a4 = .26 + .1 * Math.sin(T * 5); for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (pt4[x][y]) tileSoft(x, y, 'rgb(60,170,255)', a4); }
   if (mode === 3 && humanTurn()) for (const n of g.nodes) if (n.t === NT.CITY && n.owner === me()) {
@@ -2195,7 +2270,7 @@ function draw() {
   if (mode === 2 && inb(hx, hy)) {
     const t = g.grid[hx][hy];
     for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) { const x = hx + dx, y = hy + dy; if (inb(x, y)) tileSoft(x, y, Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? 'rgb(255,140,40)' : 'rgb(255,210,80)', Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? .34 : .2); }
-    if (t && t.side !== me()) { ctx.strokeStyle = '#ffa500'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ox + (hx + .5) * ts, oy + (hy + .5) * ts, ts * .8, 0, 6.283); ctx.stroke(); }
+    if (t && t.side !== me() && seenU(t)) { ctx.strokeStyle = '#ffa500'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ox + (hx + .5) * ts, oy + (hy + .5) * ts, ts * .8, 0, 6.283); ctx.stroke(); }
   }
   if (inb(hx, hy)) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; rr(ctx, ox + hx * ts + 1, oy + hy * ts + 1, ts - 2, ts - 2, Math.max(2, ts * .14)); ctx.stroke(); }
   const all = g.units.filter(seenU).sort((a, b) => a.ry - b.ry);
@@ -2349,9 +2424,10 @@ function refresh() {
   setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
   const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? g.airCd[s] : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? 'R' + g.paraRound(s) : g.paraCd[s] > 0 ? g.paraCd[s] : '&#10003;') + '</span>';
   setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">Round ' + g.round + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + g.ind[s] + ' <i>(' + (inc[0] >= 0 ? '+' : '') + inc[0] + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + g.man[s] + ' <i>(+' + inc[1] + ')</i></span>' + wxHud + cdHud);
-  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Enemy units show only inside your sight range.</span></div>' : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
+  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
   setHTML('f2Hint', hintText(s, pt));
   const tr = territory(), seg = [], lab = [];
+  if (g.gm === 1 && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
   for (let k = 0; k < ns; k++) { const pc2 = Math.round(100 * tr.c[k] / tr.tot); seg.push('<i style="width:' + (100 * tr.c[k] / tr.tot) + '%;background:' + SIDE_COL[k] + '"></i>'); lab.push(SIDE_NAME[k] + ' ' + pc2 + '%'); if (k === 0 && ns === 2 || k === 1 && ns === 3) { seg.push('<i class="neu" style="width:' + (100 * tr.neu / tr.tot) + '%"></i>'); lab.push('Neutral ' + Math.round(100 * tr.neu / tr.tot) + '%'); } }
   setHTML('f2BarSeg', seg.join('')); $('f2BarTxt').textContent = lab.join(' · ');
   UTYPES.forEach((t, i) => {
@@ -2395,8 +2471,8 @@ function refresh() {
   if (u && !u.dead) { const t = g.ter[u.x][u.y], cv2 = g.coverAt(u); setHTML('f2Info', '<b>' + u.t.label + '</b> &nbsp; HP <b>' + Math.round(u.hp) + '</b>/100 &nbsp; Move left <b>' + mpText(u.mp) + '</b><br>ATK ' + u.t.atk + ' · DEF ' + u.t.def + (u.t.range > 1 ? ' · RANGE ' + u.t.range + (u.t.minr > 1 ? ' (min ' + u.t.minr + ')' : '') : '') + '<br>Dug in: ' + u.entr + '/' + g.entrMax(u.side) + ' &nbsp; on ' + t.label + ' (defence x' + t.def + ')' + (cv2 ? ' + bunker' : '') + '<br>' + (g.sup[u.side][u.x][u.y] ? '<span class="ok">Supplied</span>' : '<span class="bad">CUT OFF - losing HP every turn</span>') + (u.attacked ? ' &nbsp;(has acted)' : '') + (u.cd > 0 ? '<br><span class="bad">' + (u.t.reload ? 'Reloading' : 'Recovering') + ': ' + u.cd + ' turn' + (u.cd > 1 ? 's' : '') + '</span>' : '') + (u.t.desc && u.t.o >= BASIC ? '<br><i>' + u.t.desc + '</i>' : '')); }
   else setHTML('f2Info', '<i>No unit selected.</i>');
   if (inb(hx, hy)) {
-    const t = g.ter[hx][hy], n = g.nodeAt(hx, hy), h0 = g.grid[hx][hy], h = h0 && seenU(h0) ? h0 : null; let who = 'Neutral ground'; for (let k = 0; k < ns; k++) if (g.own(k, hx, hy) > NEUT) who = SIDE_NAME[k] + ' territory';
-    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 ? ' - CONTESTED, falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
+    const t = g.ter[hx][hy], n0 = g.nodeAt(hx, hy), n = n0 && nodeShown(n0) ? n0 : null, nSeen = !n || nodeSeen(n), h0 = g.grid[hx][hy], h = h0 && seenU(h0) ? h0 : null, fogged = fogV && !fogV[hx][hy]; let who = fogged ? 'Hidden by fog' : 'Neutral ground'; if (!fogged) for (let k = 0; k < ns; k++) if (g.own(k, hx, hy) > NEUT) who = SIDE_NAME[k] + ' territory';
+    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
   } else setHTML('f2Terr', 'Hover or tap a tile for details.');
   const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); logEl.scrollTop = logEl.scrollHeight; }
 }
@@ -2869,7 +2945,7 @@ function exit() {
   try { $('cardMore').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
+return { open, exit, api: { WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, fogDebug: T => { fogUpdate(); drawFogCanvas(T); return fogCx.getImageData(0, 0, fogCv.width, fogCv.height); }, fogW: () => W * FOGS, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
 })();
 
 document.getElementById('cardFl2').addEventListener('click', () => {
