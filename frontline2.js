@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.2.2  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.2.3  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -98,7 +98,7 @@ const BUFFS = [
 const GAMEMODES = [
   { k: 'std', name: 'Standard', desc: 'The classic game: capture a headquarters or starve the enemy.' },
   { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
-  { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag beside the enemy HQ; the other side must destroy it. Choose your role. Two players only.' },
+  { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag in front of the enemy base; the other side must destroy it, and cannot lose any other way. Choose your role. Two players only.' },
 ];
 const NT_KEYS = Object.keys(NT), WX_KEYS = Object.keys(WX), TERR_BY_ID = Object.values(TERR).sort((a, b) => a.id - b.id);
 
@@ -326,13 +326,14 @@ class Game {
     this.ind[P] = this.ind[B] = 45; this.man[P] = this.man[B] = 35;
     if (this.gm === 2) this.setupConvoy(this.convSide);
   }
-  setupConvoy(cs) {                                                                  // Carry the Convoy: the truck starts beside its HQ, the flag stands beside the enemy HQ
+  setupConvoy(cs) {                                                                  // Carry the Convoy: the truck starts beside its HQ, the flag stands in front of the ambushers' base
     const hq = this.hqOf(cs), eh = this.hqOf(1 - cs), dir = Math.sign((W - 1) / 2 - hq.x) || 1; let best = null, bd = 1e9;
     for (let x = hq.x - 3; x <= hq.x + 3; x++) for (let y = hq.y - 3; y <= hq.y + 3; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y)) { const d = Math.abs(x - (hq.x + dir * 2)) + Math.abs(y - hq.y); if (d < bd) { bd = d; best = [x, y]; } }
     const u = new Unit(UT.CONVOY, cs, best[0], best[1]); this.addUnit(u, 1); this.ind[cs] += 30; this.man[cs] += 20;        // the convoy side gets a bigger opening stockpile for escorts
-    let dest = null; bd = 1e9; const tx = eh.x - dir * 3;
+    let dest = null; bd = 1e9; const tx = eh.x - dir * 6;                          // the flag stands 6 tiles in front of the ambushers' base
     for (let x = tx - 3; x <= tx + 3; x++) for (let y = eh.y - 4; y <= eh.y + 4; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y)) { const d = Math.abs(x - tx) + Math.abs(y - eh.y); if (d < bd) { bd = d; dest = [x, y]; } }
-    this.conv = { side: cs, dest, d0: Math.max(1, cheb(best[0], best[1], dest[0], dest[1])) };
+    this.conv = { side: cs, dest, d0: Math.max(1, cheb(best[0], best[1], dest[0], dest[1])), home: [eh.x, eh.y] };
+    eh.t = NT.CITY;                                                                  // the ambushers have no headquarters: it is an ordinary city, and only the convoy reaching the flag can beat them
   }
   convoyUnit() { for (const u of this.units) if (u.t === UT.CONVOY) return u; return null; }
   checkConvoy() {
@@ -912,7 +913,7 @@ class Game {
   checkElim() {
     if (this.winner >= 0) return;
     for (let s = 0; s < this.ns; s++) {
-      if (!this.alive[s]) continue;
+      if (!this.alive[s] || (this.conv && s !== this.conv.side)) continue;          // (Carry the Convoy: the ambushers cannot be annihilated)
       if (this.count(s) === 0 && (this.ind[s] < UT.RECON.ind || this.man[s] < UT.RECON.man)) {
         if (this.ns === 2) { this.winner = 1 - s; this.endReason = this.duo ? SIDE_NAME[s] + "'s army has been annihilated." : s === P ? 'Your army has been annihilated.' : 'The enemy army has been annihilated.'; }
         else this.eliminate(s, -1, (this.duo || s > 0 ? SIDE_NAME[s] + "'s" : 'Your') + ' army has been annihilated.');
@@ -983,7 +984,7 @@ class Bot {
     this.distDest = this.distCv = null;                                                // Carry the Convoy: escort it to the flag, or hunt it down
     if (g.conv) { const cu = g.convoyUnit(); if (cu && cu.side === me) { this.distDest = g.distMap([[g.conv.dest[0], g.conv.dest[1], 0]]); this.distCv = g.distMap([[cu.x, cu.y, 0]]); } else if (cu) o.push([cu.x, cu.y, CONV_PULL[Math.min(this.lvl, 2)]]); }
     this.distObj = g.distMap(o); this.distHome = g.distMap(h); this.distDef = null;
-    const hq = g.hqOf(me); if (hq) { this.hqx = hq.x; this.hqy = hq.y; }
+    const hq = g.hqOf(me); if (hq) { this.hqx = hq.x; this.hqy = hq.y; } else if (g.conv && g.conv.home) { this.hqx = g.conv.home[0]; this.hqy = g.conv.home[1]; }      // the ambushers' old HQ is a plain city now, but it is still home
     this.alert = []; this.paraT = []; this.distPara = null;                                  // Medium / Hard: enemies threatening the HQ; Hard: infiltrators next to my cities and factories
     const ar = 6 + (this.st.guard > 1 ? 1 : 0);
     if (this.lvl >= 1) for (const f of this.foes()) if (cheb(f.x, f.y, this.hqx, this.hqy) <= ar) this.alert.push(f);
@@ -2659,6 +2660,13 @@ function playIntro(done) {
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); el.classList.add('show'); el.style.opacity = '1';
   let cx = w / 2, cy = h * .45, R = Math.hypot(w, h); const rays = [-90, 30, 150].map(d => d * Math.PI / 180), mid = [-30, 90, 210].map(d => d * Math.PI / 180);   // rays: up, down-right, down-left; the three sides sit between them
   const cols = ['#ff4d43', '#ffc233', '#3d8bff'], ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), T0 = performance.now(); let ended = false;
+  // The glow around the rings and rays used to be canvas shadowBlur on huge shapes, redrawn every frame: that blur was the whole cost of the intro (it alone
+  // doubled the frame time). Here the same glow is built from a few stacked strokes whose widths follow a gaussian falloff, which costs almost nothing.
+  const glow = (col, lw, B, ga, path) => {
+    const sg = B / 2, N = 10; x.strokeStyle = col; x.lineWidth = lw; const a0 = ga * (lw / (sg * 2.5066)) / N;
+    for (let j = 1; j < N; j++) { x.globalAlpha = a0; x.lineWidth = lw + 2 * sg * Math.sqrt(2 * Math.log(N / j)); path(); x.stroke(); }
+    x.globalAlpha = ga; x.lineWidth = lw; path(); x.stroke();
+  };
   let handed = false; const hand = () => { if (handed) return; handed = true; done(); };
   $('f2').classList.add('intro');
   const end = () => { if (ended) return; ended = true; hand(); $('f2').classList.remove('intro'); cancelAnimationFrame(introT); window.removeEventListener('keydown', end, true); el.removeEventListener('pointerdown', end); el.classList.remove('show'); el.style.opacity = ''; introSkip = null; };
@@ -2674,10 +2682,10 @@ function playIntro(done) {
       const a0 = rays[i], a1 = rays[(i + 1) % 3], mx = cx + Math.cos(mid[i]) * R * .22, my = cy + Math.sin(mid[i]) * R * .22, rad = flood * R * .75;
       x.save(); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R); x.lineTo(cx + Math.cos(mid[i]) * R * 1.4, cy + Math.sin(mid[i]) * R * 1.4); x.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R); x.closePath(); x.clip();
       const g2 = x.createRadialGradient(mx, my, 0, mx, my, Math.max(1, rad)); g2.addColorStop(0, cols[i] + 'cc'); g2.addColorStop(.7, cols[i] + '55'); g2.addColorStop(1, cols[i] + '00'); x.fillStyle = g2; x.fillRect(0, 0, w, h);
-      x.strokeStyle = cols[i]; x.lineWidth = 3; x.shadowColor = cols[i]; x.shadowBlur = 18; x.globalAlpha = .9 * (1 - clamp((t - 2.2) / 1.0, 0, .5)); x.beginPath(); x.arc(mx, my, Math.max(1, rad * .9), 0, 6.283); x.stroke(); x.restore();
+      glow(cols[i], 3, 18, .9 * (1 - clamp((t - 2.2) / 1.0, 0, .5)), () => { x.beginPath(); x.arc(mx, my, Math.max(1, rad * .9), 0, 6.283); }); x.restore();
     }
-    x.save(); x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 22; x.strokeStyle = '#fff'; x.lineWidth = 4;                 // the clear frontlines
-    for (const a of rays) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R * grow, cy + Math.sin(a) * R * grow); x.stroke(); }
+    x.save(); x.lineCap = 'round';                                                    // the clear frontlines
+    for (const a of rays) glow('#fff', 4, 22, 1, () => { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R * grow, cy + Math.sin(a) * R * grow); });
     x.restore();
     // title: laid out letter by letter (no reliance on canvas letterSpacing, which some tablets lack) so the glow box is always centred on the text
     const ta = ease((t - 1) / .7), word = 'FRONTLINE 2', wfs = 100, face = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
