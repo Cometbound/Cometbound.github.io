@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.3.1  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.3.2  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -24,6 +24,7 @@ const DIFF = ['Easy', 'Medium', 'Hard', 'Impossible'];
 const TECH = ['Firepower', 'Fortification', 'Logistics'];
 const TECH_DESC = ['+12% attack / level', '+12% defence / level', '+3 supply range, less attrition'];
 const SIDE_COL = ['#3d8bff', '#ff4d43', '#ffc233'], SIDE_NAME = ['Blue', 'Red', 'Gold'];
+const BT_ROUNDS = 25, BT_NEED = 0.4, BT_TURNS = 2, BT_WAVES = [4, 7, 10, 13, 16];   // Breakthrough: the defender wins when round 25 ends; the attacker needs 40% of the Line at the start of 2 consecutive turns; 2 free infantry arrive on these rounds
 const NEUT = 0.3;                                                // |control strength| below this = neutral ground (nobody in particular holds it)
 const DX8 = [-1, 0, 1, -1, 1, -1, 0, 1], DY8 = [-1, -1, -1, 0, 0, 1, 1, 1], DX4 = [1, -1, 0, 0], DY4 = [0, 0, 1, -1];
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -99,6 +100,7 @@ const GAMEMODES = [
   { k: 'std', name: 'Standard', desc: 'The classic game: capture a headquarters or starve the enemy.' },
   { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
   { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag in front of the enemy base; the other side must destroy it, and cannot lose any other way. Choose your role. Two players only.' },
+  { k: 'break', name: 'Breakthrough', desc: 'The attacker must hold 40% of the Line, a barbed-wire band in the defender\'s half, for two turns in a row (or take the enemy HQ). The defender wins by lasting until round 25. Two players only.' },
 ];
 const NT_KEYS = Object.keys(NT), WX_KEYS = Object.keys(WX), TERR_BY_ID = Object.values(TERR).sort((a, b) => a.id - b.id);
 
@@ -128,7 +130,7 @@ class Game {
     const ns = sv ? (sv.ns || 2) : (opt.ns || 2); setDims(ns); this.ns = ns;
     this.rng = { s: seed >>> 0 };                                                   // mulberry32; its state is saved so a restored game plays out identically
     this.rnd = () => { let t = (this.rng.s = (this.rng.s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    this.gm = sv ? (sv.gm | 0) : (opt.gm | 0); if (ns !== 2 && this.gm === 2) this.gm = 0; this.conv = null; this.convSide = opt.convSide | 0;
+    this.gm = sv ? (sv.gm | 0) : (opt.gm | 0); if (ns !== 2 && this.gm >= 2) this.gm = 0; this.conv = null; this.bt = null; this.btT = null; this.convSide = opt.convSide | 0;
     this.worldI = sv ? (sv.world | 0) : (opt.world | 0); this.world = WORLDS[this.worldI] || WORLDS[0];
     this.diff = diff; this.duo = !!duo; this.bd = (opt.bd || []).slice(); while (this.bd.length < ns) this.bd.push(diff);      // difficulty of the bot on each side (side 0 is the human)
     this.buff = (opt.buff || []).slice(0, ns); while (this.buff.length < ns) this.buff.push(0);
@@ -165,7 +167,7 @@ class Game {
   fortCost(s, lvl) { return Math.round(FORT_COST[lvl] * (this.bf(s).fortCost || 1)); }
   entrMax(s) { return this.bf(s).entrMax || 3; }
   airCost(s) { return Math.round(AIR_COST * (this.bf(s).airCost || 1)); }
-  airBaseCd(s) { return this.bf(s).airCd || 4; }
+  airBaseCd(s) { return this.bf(s).airCd || (this.bt && this.bt.att === s ? 3 : 4); }
   airDmg(s) { return AIR_DMG * (this.bf(s).airDmg || 1); }
   paraBaseCd(s) { return this.bf(s).paraCost ? PARA_CD - 1 : PARA_CD; }
   paraRound(s) { return this.bf(s).paraRound || PARA_ROUND; }
@@ -182,7 +184,7 @@ class Game {
   setBuffs(list) { for (let s = 0; s < this.ns; s++) this.buff[s] = list[s] | 0; }
   serialize() {
     return {
-      v: 2, gm: this.gm, conv: this.conv, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
+      v: 2, gm: this.gm, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
       units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0 })), logs: this.logs.slice(-40),
@@ -197,7 +199,7 @@ class Game {
     this.tech = Array.from({ length: ns }, (_, s) => (sv.tech[s] || [0, 0, 0]).slice());
     for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = o.cd | 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
     for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; this.nodes.push(nd); }
-    this.conv = sv.conv || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
+    this.conv = sv.conv || null; this.bt = sv.bt || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
   }
   ri(n) { return Math.floor(this.rnd() * n); }
@@ -325,6 +327,7 @@ class Game {
     for (let i = 0; i < order.length; i++) { const c = cand[i]; this.addUnit(new Unit(order[i], P, c[0], c[1]), 1); this.addUnit(new Unit(order[i], B, W - 1 - c[0], H - 1 - c[1]), 1); }
     this.ind[P] = this.ind[B] = 45; this.man[P] = this.man[B] = 35;
     if (this.gm === 2) this.setupConvoy(this.convSide);
+    if (this.gm === 3) this.setupBreak(this.convSide);
   }
   setupConvoy(cs) {                                                                  // Carry the Convoy: the truck starts beside its HQ, the flag stands in front of the ambushers' base
     const hq = this.hqOf(cs), eh = this.hqOf(1 - cs), dir = Math.sign((W - 1) / 2 - hq.x) || 1; let best = null, bd = 1e9;
@@ -334,6 +337,55 @@ class Game {
     for (let x = tx - 3; x <= tx + 3; x++) for (let y = eh.y - 4; y <= eh.y + 4; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y)) { const d = Math.abs(x - tx) + Math.abs(y - eh.y); if (d < bd) { bd = d; dest = [x, y]; } }
     this.conv = { side: cs, dest, d0: Math.max(1, cheb(best[0], best[1], dest[0], dest[1])), home: [eh.x, eh.y] };
     eh.t = NT.CITY;                                                                  // the ambushers have no headquarters: it is an ordinary city, and only the convoy reaching the flag can beat them
+  }
+  // ---- Breakthrough. The attacker (side `att`) must take ground on the Line: a band 3 tiles wide across the whole map, 62-70% of the way from its HQ to the defender's.
+  setupBreak(att) {
+    const df = 1 - att, ha = this.hqOf(att), hd = this.hqOf(df), dir = Math.sign(hd.x - ha.x) || 1, f = Math.round(ha.x + dir * Math.abs(hd.x - ha.x) * 0.64), cols = [f, f + dir, f + 2 * dir];
+    this.bt = { att, x0: Math.min.apply(null, cols), x1: Math.max.apply(null, cols), streak: 0 }; this.btT = null;
+    for (const n of this.nodes) if (n.owner === df && n.t === NT.CITY) n.fort = 1;                    // the defender's starting cities are fortified to level 1
+    const tl = this.lineTiles(), cx = (this.bt.x0 + this.bt.x1) / 2, used = [];
+    for (const ty of [0.1, 0.3, 0.5, 0.7, 0.9].map(f => Math.round((H - 1) * f))) {                  // five free bunkers stand on the Line
+      let best = null, bd = 1e9;
+      for (const p of tl) { if (this.nodeAt(p[0], p[1]) || this.grid[p[0]][p[1]] || used.some(q => cheb(q[0], q[1], p[0], p[1]) < 5)) continue; const d = Math.abs(p[1] - ty) * 2 + Math.abs(p[0] - cx) + (this.ter[p[0]][p[1]] === TERR.PLAIN ? 0 : 1.5); if (d < bd) { bd = d; best = p; } }
+      if (best) { used.push(best); this.nodes.push(new Node(NT.BUNKER, best[0], best[1], df)); }
+    }
+    const dirA = Math.sign(hd.x - ha.x) || 1;                                                          // the armies start closer to each other: the attacker's moves up 8 tiles, the defender's 4
+    for (const u of this.units.slice()) {
+      if (u.side === 2) continue; const sh = (u.side === att ? 8 : 4) * (u.side === att ? dirA : -dirA); let best = null, bd = 1e9;
+      for (let x = u.x + sh - 3; x <= u.x + sh + 3; x++) for (let y = u.y - 3; y <= u.y + 3; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && !this.onLine(x, y)) { const d = Math.hypot(x - u.x - sh, y - u.y); if (d < bd) { bd = d; best = [x, y]; } }
+      if (best) { this.grid[u.x][u.y] = null; u.x = best[0]; u.y = best[1]; u.rx = u.x + .5; u.ry = u.y + .5; this.grid[u.x][u.y] = u; }
+    }
+    for (const u of this.units) if (u.side === df) u.entr = df === P ? 1 : 2;                         // the defender's army starts dug in at level 2 (a Blue defender gets its first dig-in step as the game opens)
+    this.ind[att] += 20; this.man[att] += 10;                                                        // the attacker's opening stockpile
+  }
+  lineTiles() {                                                                      // the walkable tiles of the Line
+    if (!this.bt) return []; if (this.btT && this.btT.x0 === this.bt.x0) return this.btT.t;
+    const t = []; for (let x = this.bt.x0; x <= this.bt.x1; x++) for (let y = 0; y < H; y++) if (this.ter[x][y].passable) t.push([x, y]);
+    this.btT = { x0: this.bt.x0, t }; return t;
+  }
+  onLine(x, y) { return !!this.bt && x >= this.bt.x0 && x <= this.bt.x1; }
+  lineHold() {                                                                       // how much of the Line the attacker holds (dom > NEUT: neutral ground counts for nobody)
+    const t = this.lineTiles(), a = this.bt.att; let h = 0, e = 0;
+    for (const p of t) { const d = this.dom[a][p[0] * H + p[1]]; if (d > NEUT) h++; else if (d < -NEUT) e++; }
+    return { h, n: t.length, f: t.length ? h / t.length : 0, def: e };
+  }
+  btHolds(L) { return L.n > 0 && L.h >= L.n * BT_NEED - 1e-9; }
+  btCheck(s) {                                                                       // at the start of every attacker turn: does it hold 40% of the Line?
+    if (!this.bt || s !== this.bt.att || this.winner >= 0) return;
+    const L = this.lineHold(), who = this.duo ? SIDE_NAME[s] : s === P ? 'You' : 'The enemy', pc = Math.round(100 * L.f);
+    if (this.btHolds(L)) {
+      this.bt.streak++;
+      if (this.bt.streak >= BT_TURNS) { this.winner = s; this.endReason = this.duo ? SIDE_NAME[s] + ' held the Line for two turns.' : s === P ? 'You held the Line for two turns.' : 'The enemy held the Line for two turns.'; this.say(this.endReason); }
+      else { this.say(who + (s === P && !this.duo ? ' hold ' : ' holds ') + pc + '% of the Line. Holding it for one more turn wins.'); this.addFx(0, (this.bt.x0 + this.bt.x1) / 2 + .5, 1.5, 0, 0, 'LINE HELD ' + pc + '% - 1 more turn', SIDE_COL[s], 90); }
+    } else if (this.bt.streak > 0) { this.bt.streak = 0; this.say(who + ' lost the grip on the Line (' + pc + '%).'); }
+  }
+  btReinforce(s) {                                                                   // free infantry appear next to the attacker's HQ
+    if (!this.bt || s !== this.bt.att || BT_WAVES.indexOf(this.round) < 0 || !this.alive[s]) return;
+    const hq = this.hqOf(s); if (!hq) return; const c = [];
+    for (let x = hq.x - 4; x <= hq.x + 4; x++) for (let y = hq.y - 4; y <= hq.y + 4; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && !this.zoc(x, y, s)) c.push([x, y, Math.hypot(x - hq.x, y - hq.y)]);
+    c.sort((a, b) => a[2] - b[2]); let n = 0;
+    for (let i = 0; i < c.length && n < 2; i++) { const u = new Unit(UT.INF, s, c[i][0], c[i][1]); u.mp = Math.max(1, this.unitMp(u) - this.wx.pen(u.t)); this.addUnit(u, 0); n++; this.addFx(0, u.x + .5, u.y + .1, 0, 0, '+Infantry', '#7dff9a', 60); }
+    if (n) { this.say((this.duo ? SIDE_NAME[s] : s === P ? 'Your' : 'Enemy') + ' reinforcements: ' + n + ' infantry arrive at the HQ.'); this.fire('recruit', s); }
   }
   convoyUnit() { for (const u of this.units) if (u.t === UT.CONVOY) return u; return null; }
   checkConvoy() {
@@ -431,6 +483,7 @@ class Game {
     v = v | 0; const f = this.evalFeatures(v), w = EVAL_W, parts = f.map((x, i) => x * w[i]); let raw = parts.reduce((a, b) => a + b, 0);
     const groups = new Array(EVAL_GROUP_N).fill(0); parts.forEach((x, i) => { groups[EVAL_GROUP[i]] += x; });
     if (this.conv && this.winner < 0) { const cu = this.convoyUnit(), sg = v === this.conv.side ? 1 : -1; raw += sg * (3.2 * this.convProgress() + (cu ? 1.2 * (cu.hp / 100 - 1) : 0)); }   // the convoy decides this mode
+    if (this.bt && this.winner < 0) { const L = this.lineHold(), sg = v === this.bt.att ? 1 : -1, late = Math.pow(Math.min(1, this.round / BT_ROUNDS), 2); raw += sg * (3.4 * L.f - 0.4 - 1.7 * late + (this.bt.streak > 0 ? 1.4 : 0)); }   // Breakthrough: the Line decides, and the clock favours the defender
     if (this.winner >= 0) raw = this.winner === v ? 9 : -9; else if (!this.alive[v]) raw = -9;
     return { raw, p: 1 / (1 + Math.exp(-raw)), f, parts: groups };
   }
@@ -894,13 +947,15 @@ class Game {
     for (let i = 0; i < tick; i++) { if (this.airCd[s] > 0) this.airCd[s]--; if (this.paraCd[s] > 0) this.paraCd[s]--; }
     this.exch[s] = 0;
     if (cutOff) this.fire('cutoff', s);
-    this.recompute(); this.checkElim();
+    this.btReinforce(s);
+    this.recompute(); this.checkElim(); this.btCheck(s);
   }
   endTurn() {
     if (this.winner >= 0) return;
     let next = this.turn; const prev = this.turn;
     do { next = (next + 1) % this.ns; } while (!this.alive[next]);
     if (next <= prev) {
+      if (this.bt && this.round >= BT_ROUNDS) { const df = 1 - this.bt.att; this.winner = df; this.endReason = this.duo ? SIDE_NAME[df] + ' held out until the end of round ' + BT_ROUNDS + '.' : df === P ? 'You held out until the end of round ' + BT_ROUNDS + '.' : 'The enemy held out until the end of round ' + BT_ROUNDS + '.'; this.say(this.endReason); return; }
       this.round++;
       if (this.round % 3 === 1) {
         const r = this.rnd(), w = r < 0.55 ? WX.CLEAR : r < 0.8 ? WX.RAIN : WX.SNOW;
@@ -976,11 +1031,13 @@ class Bot {
     if (this.lvl >= 1 && g.ns > 2) {                                                  // three-way game: lean on the rival that is ahead (the one most likely to win), unless someone is at the gates
       let bs = -1e9; this.focus = -1; for (const f of this.foeSides()) { const e = g.evaluate(f).raw; if (e > bs) { bs = e; this.focus = f; } }
     } else this.focus = -1;
+    const bt = g.bt, btDef = bt && bt.att !== me;                                      // Breakthrough: the defender stands on the Line, the attacker goes for it
     for (const n of g.nodes) {
-      if (n.owner !== me) o.push([n.x, n.y, n.t === NT.HQ ? 0 : (n.t === NT.DEPOT || n.t === NT.BUNKER || n.t === NT.HOSPITAL || n.t === NT.RADAR) ? 4 : 0]);
+      if (n.owner !== me && (!btDef || g.onLine(n.x, n.y))) o.push([n.x, n.y, n.t === NT.HQ ? 0 : (n.t === NT.DEPOT || n.t === NT.BUNKER || n.t === NT.HOSPITAL || n.t === NT.RADAR) ? 4 : 0]);
       if (n.owner === me && (n.t === NT.HQ || n.t === NT.CITY)) h.push([n.x, n.y, 0]);
     }
-    for (const u of g.units) if (u.side !== me) o.push([u.x, u.y, (this.lvl === 0 ? 0 : 3) - (u.side === this.focus ? 1.5 : 0)]);
+    for (const u of g.units) if (u.side !== me && (!btDef || Math.min(Math.abs(u.x - bt.x0), Math.abs(u.x - bt.x1)) <= 9 || g.onLine(u.x, u.y))) o.push([u.x, u.y, (this.lvl === 0 ? 0 : 3) - (u.side === this.focus ? 1.5 : 0)]);
+    if (bt) for (const p of g.lineTiles()) { if (btDef) o.push([p[0], p[1], -2]); else if (g.dom[me][p[0] * H + p[1]] <= NEUT + 0.4) o.push([p[0], p[1], -4]); }
     this.distDest = this.distCv = null;                                                // Carry the Convoy: escort it to the flag, or hunt it down
     if (g.conv) { const cu = g.convoyUnit(); if (cu && cu.side === me) { this.distDest = g.distMap([[g.conv.dest[0], g.conv.dest[1], 0]]); this.distCv = g.distMap([[cu.x, cu.y, 0]]); } else if (cu) o.push([cu.x, cu.y, CONV_PULL[Math.min(this.lvl, 2)]]); }
     this.distObj = g.distMap(o); this.distHome = g.distMap(h); this.distDef = null;
@@ -1135,6 +1192,10 @@ class Bot {
     s -= this.caution * (1 + 0.5 * this.st.guard) * Math.max(0, thr - sp - u.t.def * hpf(u.hp) * t.def * 0.8) * 0.25;
     if (!g.sup[me][x][y]) s -= lvl === 1 ? 8 : 14;
     if (near && x === u.x && y === u.y) s += 2 + 2 * this.st.fort;                      // a Defensive plan likes to stay dug in
+    if (g.bt) {                                                                         // Breakthrough
+      if (g.onLine(x, y)) s += me === g.bt.att ? 3 : 4;
+      if (me !== g.bt.att && u.t.role !== 'aa') { const att = g.hqOf(g.bt.att), beyond = att.x < g.bt.x0 ? g.bt.x0 - x : x - g.bt.x1; s -= 2.5 * Math.max(0, beyond - 1); }      // the defender does not wander off in front of its Line
+    }
     return s;
   }
   attackValue(u, f, e) {
@@ -2137,6 +2198,23 @@ function drawBackdrop() {
   const w = cssW, h = cssH, bg = ctx.createRadialGradient(w / 2, h * .3, 0, w / 2, h * .3, Math.max(w, h)); bg.addColorStop(0, '#16243f'); bg.addColorStop(1, '#05080f'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(120,160,255,.06)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x < w; x += 28) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); } for (let y = 0; y < h; y += 28) { ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); } ctx.stroke();
 }
+function drawLine(T) {                                                               // Breakthrough: the Line is a barbed-wire band with marker posts
+  const b = g.bt; if (!b) return; const x0 = ox + b.x0 * ts, x1 = ox + (b.x1 + 1) * ts, w = x1 - x0, hh = H * ts;
+  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W * ts, hh); ctx.clip();
+  ctx.fillStyle = 'rgba(255,224,130,.10)'; for (const p of g.lineTiles()) ctx.fillRect(ox + p[0] * ts, oy + p[1] * ts, ts, ts);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, oy, w, hh); ctx.clip(); ctx.strokeStyle = 'rgba(25,16,6,.2)'; ctx.lineWidth = Math.max(1, ts * .08); ctx.beginPath();
+  for (let d = 0; d < hh + w; d += ts * .55) { ctx.moveTo(x0, oy + d); ctx.lineTo(x1, oy + d - w); } ctx.stroke(); ctx.restore();
+  const wire = ex => { ctx.beginPath(); for (let y = 0; y <= H * 4; y++) { const yy = y / 4, xx = ex + Math.sin(yy * 5.3) * ts * .07; if (y) ctx.lineTo(xx, oy + yy * ts); else ctx.moveTo(xx, oy + yy * ts); } ctx.stroke(); };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const ex of [x0, x1]) {
+    ctx.strokeStyle = 'rgba(18,14,10,.85)'; ctx.lineWidth = Math.max(2, ts * .15); wire(ex); ctx.strokeStyle = 'rgba(214,220,230,.95)'; ctx.lineWidth = Math.max(1, ts * .06); wire(ex);
+    ctx.beginPath(); const bs = ts * .1; for (let y = 0.25; y < H; y += 0.5) { const xx = ex + Math.sin(y * 5.3) * ts * .07, yy = oy + y * ts, a = y * 3.1; ctx.moveTo(xx - Math.cos(a) * bs, yy - Math.sin(a) * bs); ctx.lineTo(xx + Math.cos(a) * bs, yy + Math.sin(a) * bs); ctx.moveTo(xx - Math.sin(a) * bs, yy + Math.cos(a) * bs); ctx.lineTo(xx + Math.sin(a) * bs, yy - Math.cos(a) * bs); }
+    ctx.strokeStyle = 'rgba(214,220,230,.9)'; ctx.lineWidth = Math.max(1, ts * .045); ctx.stroke();
+    for (let y = 1.5; y < H; y += 3) { const px = ex - ts * .09, py = oy + (y - .3) * ts; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px + 1.5, py + 1.5, ts * .18, ts * .6); ctx.fillStyle = '#5b4026'; ctx.fillRect(px, py, ts * .18, ts * .6); ctx.fillStyle = '#e8c27a'; ctx.fillRect(px, py, ts * .18, ts * .13); }
+  }
+  ctx.font = 'bold ' + Math.max(8, ts * .42) + 'px ' + SANS_; ctx.textAlign = 'center'; outlined('THE LINE', (x0 + x1) / 2, oy + ts * .75, '#ffe7a3');
+  ctx.restore();
+}
 function drawFrame() {
   const mx = ox, my = oy, mw = W * ts, mh = H * ts; ctx.save(); ctx.strokeStyle = 'rgba(190,215,255,.55)'; ctx.lineWidth = 2; ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2);
   ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; const L = Math.min(22, ts * 1.2); for (const [cx, cy, sx, sy] of [[mx, my, 1, 1], [mx + mw, my, -1, 1], [mx, my + mh, 1, -1], [mx + mw, my + mh, -1, -1]]) { ctx.beginPath(); ctx.moveTo(cx + sx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * L); ctx.stroke(); }
@@ -2236,6 +2314,7 @@ function draw() {
     layerCx.globalCompositeOperation = 'destination-out'; layerCx.imageSmoothingEnabled = true; for (let k = 0; k < 3; k++) layerCx.drawImage(fogCv, ox, oy, W * ts, H * ts); layerCx.globalCompositeOperation = 'source-over';
     ctx = realCtx; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layerCv, 0, 0); ctx.restore();
   }
+  if (g.bt) drawLine(T);
   for (const n of g.nodes) if (nodeShown(n)) drawNode(n);
   if (fogV) drawFog();                                                                // fog of war: mist over everything the viewer cannot see (structures included)
   if (g.conv) { const fx = ox + (g.conv.dest[0] + .5) * ts, fy = oy + (g.conv.dest[1] + .5) * ts, pu = .5 + .5 * Math.sin(T * 4); ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(2, ts * .1); ctx.beginPath(); ctx.moveTo(fx - ts * .25, fy + ts * .4); ctx.lineTo(fx - ts * .25, fy - ts * .45); ctx.stroke(); ctx.fillStyle = SIDE_COL[g.conv.side]; ctx.beginPath(); ctx.moveTo(fx - ts * .25, fy - ts * .45); ctx.lineTo(fx + ts * .3, fy - ts * .28); ctx.lineTo(fx - ts * .25, fy - ts * .1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,' + (.35 + .4 * pu) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx, fy, ts * (.6 + .12 * pu), 0, 6.283); ctx.stroke(); ctx.restore(); }
@@ -2372,7 +2451,8 @@ const WORLD_ICON = [
   svgI('<path d="M2 20l7-13 4 7 3-4 6 10z"/>')];
 const GM_ICON = [svgI('<path d="M6 3v18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z"/>'),
   svgI('<path d="M7 18a4 4 0 0 1 .5-8A6 6 0 0 1 19 11a3.500 3.500 0 0 1-.5 7z"/>'),
-  svgI('<rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l4 3.500V16h-8z"/><circle cx="7" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/><circle cx="17" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/>')];
+  svgI('<rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l4 3.500V16h-8z"/><circle cx="7" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/><circle cx="17" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/>'),
+  svgI('<path d="M15 3v18" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="2.500 2" stroke-linecap="round"/><path d="M3 12h11M10 7l5 5-5 5" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 8l3 8M22 8l-3 8" stroke="currentColor" stroke-width="1.200" fill="none"/>')];
 const RAND_ICON = svgI('<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.700"/><circle cx="15" cy="15" r="1.700"/><circle cx="12" cy="12" r="1.700"/>');
 function buildSide() {
   const rec = $('f2Rec'), tech = $('f2Tech');
@@ -2382,6 +2462,11 @@ function buildSide() {
 const chip = (icon, n, cls) => '<span class="chip ' + (cls || '') + '">' + icon + ' ' + n + '</span>';
 const cdChip = (icon, name, txt, frac, cls) => '<span class="f2cd ' + (cls || '') + '" style="--p:' + clamp(frac, 0, 1).toFixed(2) + '" title="' + name + ': ' + txt + '"><span class="f2cdR"><i>' + icon + '</i></span><span class="f2cdT"><b>' + name + '</b><em>' + txt + '</em></span></span>';
 const mpText = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+function btHud(s) {                                                                  // Breakthrough: how much of the Line the attacker holds, the streak and the round counter
+  const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), mine = !duo && b.att === s, rd = Math.min(g.round, BT_ROUNDS);
+  const who = duo ? SIDE_NAME[b.att] + ' holds ' : mine ? 'You hold ' : 'The enemy holds ';
+  return '<div class="mdI" title="' + GAMEMODES[3].desc + '">' + GM_ICON[3] + '<span><b>' + (duo ? 'Breakthrough' : mine ? 'Break the Line' : 'Hold the Line') + '</b> ' + who + '<em class="btN">' + pc + '%</em> of the Line (' + Math.round(100 * BT_NEED) + '% for ' + BT_TURNS + ' turns wins)' + (b.streak ? ' · <em class="btN">' + b.streak + '/' + BT_TURNS + '</em>' : '') + ' · Round ' + rd + '/' + BT_ROUNDS + '</span></div>';
+}
 const colW = s => '<b style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s].toLowerCase() + '</b>';
 function nextWx() { return g.round + (3 - (g.round - 1) % 3); }
 function hintText(s, pt) {
@@ -2425,7 +2510,7 @@ function refresh() {
   setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
   const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? g.airCd[s] : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? 'R' + g.paraRound(s) : g.paraCd[s] > 0 ? g.paraCd[s] : '&#10003;') + '</span>';
   setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">Round ' + g.round + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + g.ind[s] + ' <i>(' + (inc[0] >= 0 ? '+' : '') + inc[0] + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + g.man[s] + ' <i>(+' + inc[1] + ')</i></span>' + wxHud + cdHud);
-  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
+  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
   setHTML('f2Hint', hintText(s, pt));
   const tr = territory(), seg = [], lab = [];
   if (g.gm === 1 && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
@@ -2859,9 +2944,9 @@ function renderStart() {
   const p = pick, ns = p.ns;
   for (const b of document.querySelectorAll('#f2Start [data-n]')) b.classList.toggle('on', +b.dataset.n === ns);
   for (const b of document.querySelectorAll('#f2Start [data-m]')) b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo);
-  if (ns === 3 && p.gm === 2) p.gm = 0;
-  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[p.gm] + '</span><select class="stSel stSm" data-g="1" title="' + GAMEMODES[p.gm].desc + '">' + GAMEMODES.map((m, i) => '<option value="' + i + '"' + (p.gm === i ? ' selected' : '') + (i === 2 && ns === 3 ? ' disabled' : '') + '>' + m.name + '</option>').join('') + '</select>');
-  setHTML('f2RoleRow', p.gm === 2 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.duo ? SIDE_NAME[r] + ' carries' : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
+  if (ns === 3 && p.gm >= 2) p.gm = 0;
+  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[p.gm] + '</span><select class="stSel stSm" data-g="1" title="' + GAMEMODES[p.gm].desc + '">' + GAMEMODES.map((m, i) => '<option value="' + i + '"' + (p.gm === i ? ' selected' : '') + (i >= 2 && ns === 3 ? ' disabled' : '') + '>' + m.name + '</option>').join('') + '</select>');
+  setHTML('f2RoleRow', p.gm === 2 || p.gm === 3 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.gm === 3 ? (p.duo ? SIDE_NAME[r] + ' attacks' : r === 0 ? 'Attacker' : 'Defender') : p.duo ? SIDE_NAME[r] + ' carries' : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
   let bots_ = '';
   if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + DIFF_DESC[d] + '" type="button">' + n + '</button>').join('') + '</div>';
   setHTML('f2BotRows', bots_);
