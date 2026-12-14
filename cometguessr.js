@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  COMETGUESSR  v1.2.3  -  guess where you are from Google Street View
+ *  COMETGUESSR  v1.3  -  guess where you are from Google Street View
  *
  *  Street View is shown through Google's embeddable viewer (Google Earth itself refuses
  *  to be embedded in other pages; this is the same imagery). The guess map uses Leaflet
@@ -281,6 +281,7 @@ const GEO = (() => {
 })();
 
 document.getElementById('cardGeo').addEventListener('click', () => {
+  document.getElementById('moreList').classList.remove('open');
   document.body.classList.remove('home'); document.body.classList.add('geo');
   GEO.open();
 });
