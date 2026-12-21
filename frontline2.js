@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.3.5  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.3.6  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody

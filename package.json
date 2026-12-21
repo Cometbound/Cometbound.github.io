@@ -1,0 +1,10 @@
+{
+  "name": "cometbound-server",
+  "version": "1.3.6",
+  "description": "Small backend for Cometbound Games (health check and shared high scores). Runs on Render or any Node host.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}
