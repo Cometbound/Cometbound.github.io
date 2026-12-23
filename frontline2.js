@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.3.7  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.3.8  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -101,9 +101,14 @@ const GAMEMODES = [
   { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
   { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag in front of the enemy base; the other side must destroy it, and cannot lose any other way. Choose your role. Two players only.' },
   { k: 'break', name: 'Breakthrough', desc: 'The attacker must hold 40% of the Line, a barbed-wire band in the defender\'s half, for two turns in a row (or take the enemy HQ). The defender wins by lasting until round 25. Two players only.' },
-  { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Capture a headquarters or starve the enemy. Against bots only; pause whenever you like.' },
+  { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Against bots only; pause whenever you like.' },
 ];
 const RAPID = 4, BEAT = 3, RT_ECO = 0.25, RT_INC = [0.75, 1, 1.15, 1.15], RT_MOVE = [0.75, 1, 1.15, 1.15];                                                          // Rapid: BEAT seconds are worth one round
+// GAMEMODES: an objective (g.gm: 0 Standard, 2 Convoy, 3 Breakthrough) plus any mix of the add-ons Fog of War (g.fog) and Rapid (g.rt). Older saves and settings stored one mode number.
+const RT_BT_ROUNDS = 40, RT_BT_NEED = 0.5, RT_BT_HOLD = 20, RT_BT_WAVES = [12, 24, 36];      // Breakthrough in Rapid: a 2-minute clock (in beats), seconds the Line must be held without a break, reinforcement beats
+const RT_BREAK_DESC = 'The attacker must hold ' + 100 * RT_BT_NEED + '% of the Line, a barbed-wire band in the defender\'s half, for ' + RT_BT_HOLD + ' seconds without a break (or take the enemy HQ). The defender wins by lasting ' + RT_BT_ROUNDS * BEAT / 60 + ' minutes. Two players only.';
+const modsOf = o => { const gm = o.gm | 0; return { gm: gm === 2 || gm === 3 ? gm : 0, fog: !!o.fog || gm === 1, rt: !!o.rt || gm === RAPID }; };
+const modeName = o => { const m = modsOf(o); return [m.gm ? GAMEMODES[m.gm].name : '', m.fog ? GAMEMODES[1].name : '', m.rt ? GAMEMODES[RAPID].name : ''].filter(Boolean).join(' + ') || GAMEMODES[0].name; };
 const NT_KEYS = Object.keys(NT), WX_KEYS = Object.keys(WX), TERR_BY_ID = Object.values(TERR).sort((a, b) => a.id - b.id);
 
 class PQ {                                                                  // small binary heap
@@ -133,7 +138,7 @@ class Game {
     const ns = sv ? (sv.ns || 2) : (opt.ns || 2); setDims(ns); this.ns = ns;
     this.rng = { s: seed >>> 0 };                                                   // mulberry32; its state is saved so a restored game plays out identically
     this.rnd = () => { let t = (this.rng.s = (this.rng.s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    this.gm = sv ? (sv.gm | 0) : (opt.gm | 0); if (ns !== 2 && (this.gm === 2 || this.gm === 3)) this.gm = 0; this.rt = this.gm === RAPID; this.beat = this.rt ? BEAT : 1; this.time = 0; this.beatAcc = 0; this.conv = null; this.bt = null; this.btT = null; this.convSide = opt.convSide | 0;
+    const md = modsOf(sv || opt); this.gm = ns === 2 ? md.gm : 0; this.fog = md.fog; this.rt = md.rt; this.beat = this.rt ? BEAT : 1; this.time = 0; this.beatAcc = 0; this.conv = null; this.bt = null; this.btT = null; this.convSide = opt.convSide | 0;
     this.worldI = sv ? (sv.world | 0) : (opt.world | 0); this.world = WORLDS[this.worldI] || WORLDS[0];
     this.diff = diff; this.duo = !!duo; this.bd = (opt.bd || []).slice(); while (this.bd.length < ns) this.bd.push(diff);      // difficulty of the bot on each side (side 0 is the human)
     this.buff = (opt.buff || []).slice(0, ns); while (this.buff.length < ns) this.buff.push(0);
@@ -158,7 +163,7 @@ class Game {
   sn(s) { return this.duo || this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'You' : 'Enemy'); }                 // "You" / "Enemy"  or  "Blue" / "Red" / "Gold"
   pn(s) { return this.duo ? SIDE_NAME[s] : this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'Your' : 'Enemy'); }   // possessive form: "Your" / "Enemy"
   say(s) { this.logs.push(s); }
-  hush(side, x, y) { return this.gm === 1 && !this.duo && side !== P && !this.visible(P)[x][y]; }       // Fog of War: what the enemy does to a structure outside your sight is not announced (no text, no log line; the UI mutes the sound)
+  hush(side, x, y) { return this.fog && !this.duo && side !== P && !this.visible(P)[x][y]; }       // Fog of War: what the enemy does to a structure outside your sight is not announced (no text, no log line; the UI mutes the sound)
   fire(name, a, b, c, d) { if (this.sfx) this.sfx(name, a, b, c, d); }                         // sound-effect hook (set by the UI)
   isBot(s) { return !this.duo && s !== P; }
   // ---- buffs: every number that a buff changes goes through one of these, so the models (and the bots) read the same values the rules use
@@ -188,7 +193,7 @@ class Game {
   setBuffs(list) { for (let s = 0; s < this.ns; s++) this.buff[s] = list[s] | 0; }
   serialize() {
     return {
-      v: 2, gm: this.gm, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
+      v: 2, gm: this.gm, fog: this.fog, rt: this.rt, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
       time: this.time, beatAcc: this.beatAcc, units: this.units.map(u => Object.assign({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh }, this.rt ? { rt: [u.act, u.train], go: u.ord && u.ord.tgt ? [u.ord.tgt.x, u.ord.tgt.y, 1] : u.ord ? [u.ord.x, u.ord.y, 0] : null } : null)),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0 })), logs: this.logs.slice(-40),
@@ -363,8 +368,8 @@ class Game {
       for (let x = u.x + sh - 3; x <= u.x + sh + 3; x++) for (let y = u.y - 3; y <= u.y + 3; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && !this.onLine(x, y)) { const d = Math.hypot(x - u.x - sh, y - u.y); if (d < bd) { bd = d; best = [x, y]; } }
       if (best) { this.grid[u.x][u.y] = null; u.x = best[0]; u.y = best[1]; u.rx = u.x + .5; u.ry = u.y + .5; this.grid[u.x][u.y] = u; }
     }
-    for (const u of this.units) if (u.side === df) u.entr = df === P ? 1 : 2;                         // the defender's army starts dug in at level 2 (a Blue defender gets its first dig-in step as the game opens)
-    if (!custom) { this.ind[att] += 20; this.man[att] += 10; }                                       // the attacker's opening stockpile
+    for (const u of this.units) if (u.side === df) u.entr = df === P && !this.rt ? 1 : 2;                         // the defender's army starts dug in at level 2 (a Blue defender gets its first dig-in step as the game opens)
+    if (!custom && !this.rt) { this.ind[att] += 20; this.man[att] += 10; }                                       // the attacker's opening stockpile
   }
   lineTiles() {                                                                      // the walkable tiles of the Line
     if (!this.bt) return []; if (this.btT && this.btT.x0 === this.bt.x0) return this.btT.t;
@@ -377,7 +382,9 @@ class Game {
     for (const p of t) { const d = this.dom[a][p[0] * H + p[1]]; if (d > NEUT) h++; else if (d < -NEUT) e++; }
     return { h, n: t.length, f: t.length ? h / t.length : 0, def: e };
   }
-  btHolds(L) { return L.n > 0 && L.h >= L.n * BT_NEED - 1e-9; }
+  btRounds() { return this.rt ? RT_BT_ROUNDS : BT_ROUNDS; }
+  btNeed() { return this.rt ? RT_BT_NEED : BT_NEED; }
+  btHolds(L) { return L.n > 0 && L.h >= L.n * this.btNeed() - 1e-9; }
   btCheck(s) {                                                                       // at the start of every attacker turn: does it hold 40% of the Line?
     if (!this.bt || s !== this.bt.att || this.winner >= 0) return;
     const L = this.lineHold(), who = this.duo ? SIDE_NAME[s] : s === P ? 'You' : 'The enemy', pc = Math.round(100 * L.f);
@@ -388,11 +395,11 @@ class Game {
     } else if (this.bt.streak > 0) { this.bt.streak = 0; this.say(who + ' lost the grip on the Line (' + pc + '%).'); }
   }
   btReinforce(s) {                                                                   // free infantry appear next to the attacker's HQ
-    if (!this.bt || s !== this.bt.att || BT_WAVES.indexOf(this.round) < 0 || !this.alive[s]) return;
+    if (!this.bt || s !== this.bt.att || (this.rt ? RT_BT_WAVES : BT_WAVES).indexOf(this.round) < 0 || !this.alive[s]) return;
     const hq = this.hqOf(s); if (!hq) return; const c = [];
     for (let x = hq.x - 4; x <= hq.x + 4; x++) for (let y = hq.y - 4; y <= hq.y + 4; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && !this.zoc(x, y, s)) c.push([x, y, Math.hypot(x - hq.x, y - hq.y)]);
     c.sort((a, b) => a[2] - b[2]); let n = 0;
-    for (let i = 0; i < c.length && n < 2; i++) { const u = new Unit(UT.INF, s, c[i][0], c[i][1]); u.mp = Math.max(1, this.unitMp(u) - this.wx.pen(u.t)); this.addUnit(u, 0); n++; this.addFx(0, u.x + .5, u.y + .1, 0, 0, '+Infantry', '#7dff9a', 60); }
+    for (let i = 0; i < c.length && n < (this.rt ? 1 : 2); i++) { const u = new Unit(UT.INF, s, c[i][0], c[i][1]); u.mp = Math.max(1, this.unitMp(u) - this.wx.pen(u.t)); if (this.rt) u.train = BEAT * 0.5; this.addUnit(u, 0); n++; this.addFx(0, u.x + .5, u.y + .1, 0, 0, '+Infantry', '#7dff9a', 60); }
     if (n) { this.say((this.duo ? SIDE_NAME[s] : s === P ? 'Your' : 'Enemy') + ' reinforcements: ' + n + ' infantry arrive at the HQ.'); this.fire('recruit', s); }
   }
   convoyUnit() { for (const u of this.units) if (u.t === UT.CONVOY) return u; return null; }
@@ -491,7 +498,7 @@ class Game {
     v = v | 0; const f = this.evalFeatures(v), w = EVAL_W, parts = f.map((x, i) => x * w[i]); let raw = parts.reduce((a, b) => a + b, 0);
     const groups = new Array(EVAL_GROUP_N).fill(0); parts.forEach((x, i) => { groups[EVAL_GROUP[i]] += x; });
     if (this.conv && this.winner < 0) { const cu = this.convoyUnit(), sg = v === this.conv.side ? 1 : -1; raw += sg * (3.2 * this.convProgress() + (cu ? 1.2 * (cu.hp / 100 - 1) : 0)); }   // the convoy decides this mode
-    if (this.bt && this.winner < 0) { const L = this.lineHold(), sg = v === this.bt.att ? 1 : -1, late = Math.pow(Math.min(1, this.round / BT_ROUNDS), 2); raw += sg * (3.4 * L.f - 0.4 - 1.7 * late + (this.bt.streak > 0 ? 1.4 : 0)); }   // Breakthrough: the Line decides, and the clock favours the defender
+    if (this.bt && this.winner < 0) { const L = this.lineHold(), sg = v === this.bt.att ? 1 : -1, late = Math.pow(Math.min(1, this.round / this.btRounds()), 2); raw += sg * (3.4 * L.f - 0.4 - 1.7 * late + (this.bt.streak > 0 ? 1.4 : 0)); }   // Breakthrough: the Line decides, and the clock favours the defender
     if (this.winner >= 0) raw = this.winner === v ? 9 : -9; else if (!this.alive[v]) raw = -9;
     return { raw, p: 1 / (1 + Math.exp(-raw)), f, parts: groups };
   }
@@ -1033,7 +1040,17 @@ Object.assign(Game.prototype, {
     if (!u.path.length) this.rtArrive(u);
     return true;
   },
-  orderAttack(u, t) { if (!u || u.dead) return false; if (u.t.noAtk) return this.orderMove(u, t.x, t.y); u.ord = { tgt: t }; u.repath = 0; return true; },
+  orderAttack(u, t) { if (!u || u.dead) return false; if (u.t.noAtk) return this.orderMove(u, t.x, t.y); u.ord = { tgt: t, lx: t.x, ly: t.y }; u.repath = 0; return true; },
+  rtLine(dt) {                                                                       // Breakthrough in Rapid: the Line must be held without a break, and the defender wins when the clock runs out
+    const bt = this.bt; if (!bt || this.winner >= 0) return;
+    const a = bt.att, L = this.lineHold(), who = this.duo ? SIDE_NAME[a] : a === P ? 'You' : 'The enemy', pc = Math.round(100 * L.f);
+    if (this.btHolds(L)) {
+      if (!bt.hold) { this.say(who + (a === P && !this.duo ? ' hold ' : ' holds ') + pc + '% of the Line. Holding it for ' + RT_BT_HOLD + ' seconds wins.'); this.addFx(0, (bt.x0 + bt.x1) / 2 + .5, 1.5, 0, 0, 'LINE HELD ' + pc + '%', SIDE_COL[a], 90); }
+      bt.hold = (bt.hold || 0) + dt;
+      if (bt.hold >= RT_BT_HOLD) { this.winner = a; this.endReason = who + ' held the Line for ' + RT_BT_HOLD + ' seconds.'; this.say(this.endReason); return; }
+    } else if (bt.hold) { bt.hold = 0; this.say(who + ' lost the grip on the Line (' + pc + '%).'); }
+    if (this.time >= RT_BT_ROUNDS * BEAT) { const df = 1 - a; this.winner = df; this.endReason = (df === P ? 'You' : 'The enemy') + ' held out until the clock ran out.'; this.say(this.endReason); }
+  },
   orderStop(u) { u.ord = null; u.path = []; u.gx = u.gy = 0; u.prog = 0; },
   rtArrive(u) { const o = u.ord; u.path = []; u.gx = u.gy = 0; u.prog = 0; if (o && o.tgt) return; u.ord = o && o.then ? { x: u.x, y: u.y, then: o.then } : null; },
   rtDo(u, then) {
@@ -1085,6 +1102,7 @@ Object.assign(Game.prototype, {
   rtBeat() {                                                                          // the beat counter: it times the weather, the paratrooper unlock and the bots' habits
     this.round++;
     if (this.round % 3 === 1) { const r = this.rnd(), w = r < 0.55 ? WX.CLEAR : r < 0.8 ? WX.RAIN : WX.SNOW; if (w !== this.wx) this.say('Weather: ' + w.label); this.wx = w; }
+    if (this.bt) this.btReinforce(this.bt.att);
   },
   rtTick(dt) {
     if (this.winner >= 0) return;
@@ -1095,7 +1113,7 @@ Object.assign(Game.prototype, {
       this.ind[s] = Math.max(0, this.ind[s] + inc[0] * RT_ECO * dt / BEAT); this.man[s] += inc[1] * RT_ECO * dt / BEAT;
       this.airCd[s] = Math.max(0, this.airCd[s] - dt * fast); this.paraCd[s] = Math.max(0, this.paraCd[s] - dt * fast); this.exch[s] = Math.max(0, this.exch[s] - dt * EXCH_MAX / BEAT);
     }
-    let changed = false;
+    let changed = false, seen = null;
     for (const u of this.units.slice()) {
       if (u.dead || this.winner >= 0) continue;
       u.act = Math.max(0, u.act - dt); u.train = Math.max(0, u.train - dt); u.settle = Math.max(0, u.settle - dt); if (u.cd > 0) u.cd = Math.max(0, u.cd - dt);
@@ -1104,7 +1122,12 @@ Object.assign(Game.prototype, {
       else if (!u.path.length && u.act <= 0 && u.train <= 0) { u.still += dt; if (u.still >= BEAT) { u.still = 0; u.entr = Math.min(this.entrMax(s), u.entr + 1); } }
       if (u.ord && u.ord.tgt) {
         const t = u.ord.tgt;
-        if (t.dead) { u.ord = null; u.path = []; u.gx = u.gy = 0; }
+        if (this.fog && !this.duo && s === P && !t.dead) {                              // Fog of War: a hunt that loses sight of its prey marches to where it was last seen
+          seen = seen || this.visible(P);
+          if (seen[t.x][t.y]) { u.ord.lx = t.x; u.ord.ly = t.y; } else { this.orderMove(u, u.ord.lx, u.ord.ly); }
+        }
+        if (!u.ord || !u.ord.tgt) { /* now a march */ }
+        else if (t.dead) { u.ord = null; u.path = []; u.gx = u.gy = 0; }
         else if (this.inRange(u, u.x, u.y, t.x, t.y)) { if (u.path.length) { u.path = []; u.gx = u.gy = 0; u.prog = 0; } }
         else { u.repath -= dt; if (u.repath <= 0 || !u.path.length) { u.repath = 1; this.setPath(u, this.rtPath(u, (a, b) => this.inRange(u, a, b, t.x, t.y), t.x, t.y)); } }
       }
@@ -1122,7 +1145,7 @@ Object.assign(Game.prototype, {
     this.supT = (this.supT || 0) + dt; if (changed || this.supT >= 0.5) { this.supT = 0; this.recompute(); }
     this.sync();
     for (const u of this.units.slice()) if (this.winner < 0) this.rtFire(u);
-    this.sync(); this.contestCheck(); this.checkElim();
+    this.sync(); this.contestCheck(); this.checkConvoy(); this.checkElim(); this.rtLine(dt);
   },
 });
 
@@ -1738,6 +1761,7 @@ const makeBot = (g, d, side) => d === 3 && !g.rt ? new Elite(g, side) : new Bot(
 const RT_THINK = [3.2, 1.3, 0.8, 0.55];                                                    // beats between two thoughts, by difficulty
 function rtThink(g, bot, diff, dt) {
   const s = bot.me; if (!g.alive[s] || g.winner >= 0) return;
+  if (g.conv && g.conv.side === s) { const c = g.convoyUnit(); if (c && c.act <= 0 && c.hp < 100) { g.sync(); if (bot.tryHeal(c)) { g.sync(); return; } } }      // a hurt convoy truck is patched up
   bot.ecoT = (bot.ecoT === undefined ? BEAT * 0.5 : bot.ecoT) - dt;
   if (bot.ecoT <= 0) { bot.ecoT = BEAT * RT_THINK[diff]; bot.economy(); g.sync(); return; }
   let u = null;
@@ -1768,14 +1792,14 @@ let ctx = cv.getContext('2d');                                                  
 const panels = { lock: $('f2Lock'), start: $('f2Start'), help: $('f2Help'), over: $('f2Over'), warn: $('f2Warn'), pass: $('f2Pass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 // setup = what the start screen offers: number of sides, hot-seat or bots, each bot's difficulty and every side's buff (-1 = the bot picks / random)
-const defSetup = () => ({ ns: 2, duo: false, diff: [1, 1], buff: [-1, -1, -1], world: 0, gm: 0, role: 0 });
+const defSetup = () => ({ ns: 2, duo: false, diff: [1, 1], buff: [-1, -1, -1], world: 0, gm: 0, fog: false, rt: false, role: 0 });
 function loadSetup() {
-  try { const s = JSON.parse(store.get('fl2.setup', 'null')); if (s && (s.ns === 2 || s.ns === 3) && Array.isArray(s.diff) && Array.isArray(s.buff)) return { gm: clamp(s.gm | 0, 0, GAMEMODES.length - 1), role: s.role ? 1 : 0, world: clamp(s.world | 0, 0, WORLDS.length - 1), ns: s.ns, duo: !!s.duo, diff: [clamp(s.diff[0] | 0, 0, 3), clamp(s.diff[1] | 0, 0, 3)], buff: [0, 1, 2].map(i => clamp(s.buff[i] === undefined ? -1 : s.buff[i] | 0, -1, BUFFS.length - 1)) }; } catch (e) { /* ignore */ }
+  try { const s = JSON.parse(store.get('fl2.setup', 'null')); if (s && (s.ns === 2 || s.ns === 3) && Array.isArray(s.diff) && Array.isArray(s.buff)) return { ...modsOf(s), role: s.role ? 1 : 0, world: clamp(s.world | 0, 0, WORLDS.length - 1), ns: s.ns, duo: !!s.duo, diff: [clamp(s.diff[0] | 0, 0, 3), clamp(s.diff[1] | 0, 0, 3)], buff: [0, 1, 2].map(i => clamp(s.buff[i] === undefined ? -1 : s.buff[i] | 0, -1, BUFFS.length - 1)) }; } catch (e) { /* ignore */ }
   return defSetup();
 }
 let g = null, bots = [null, null, null], duo = false, setup = loadSetup(), pick = loadSetup(), pendingNew = null;
 let grp = [], boxMode = false, box = null, lastTap = null, addKey = false;          // Rapid: several units selected at once
-let rtPaused = true, rtSpeed = 1, rtSaveT = 0, fieldAt = 0;                     // Rapid: paused at the start of every game
+let rtPaused = true, rtSpeed = 1, rtSaveT = 0, fieldAt = 0, fieldGap = 0, mistAt = 0, mistFor = null;                     // Rapid: paused at the start of every game
 let zoom = 1, camX = W / 2, camY = H / 2, fitTs = 16, cssW = 0, cssH = 0;
 let showEval = store.get('fl2.eval', '0') === '1', evShown = 0, evCache = null, evAt = 0;
 const EV_NAMES = ['Army + reserves', 'Income', 'Land', 'Structures', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Stockpile'];
@@ -1794,7 +1818,7 @@ let nodeSig = '', fogV = null;                                                  
 const seenU = u => !fogV || !u || u.side === me() || (fogV[u.x] && fogV[u.x][u.y]);
 const nodeSeen = n => !fogV || n.owner === me() || (fogV[n.x] && fogV[n.x][n.y]);     // a structure outside the fog is not known to belong to anyone else: it looks neutral
 const nodeShown = n => nodeSeen(n) || !n.built;                                         // ...and a support structure somebody built in the dark is not on the map at all
-function fogUpdate() { fogV = g && g.gm === 1 && g.winner < 0 ? g.visible(me()) : null; }
+function fogUpdate() { fogV = g && g.fog && g.winner < 0 ? g.visible(me()) : null; }
 // the fog itself: a small canvas (FOGS px per tile) redrawn every frame from the viewer's units at their ANIMATED positions, so the mist drifts with them
 const FOGS = 8, fogCv = document.createElement('canvas'), fogCx = fogCv.getContext('2d', { willReadFrequently: true }), layerCv = document.createElement('canvas'), layerCx = layerCv.getContext('2d');
 let mistPat = null;
@@ -1862,7 +1886,7 @@ function loadSave() {
   } catch (e) { return null; }
 }
 const clearSave = () => store.set('fl2.save', '');
-const saveLabel = sv => (sv.g.gm === RAPID ? 'Time ' + Math.floor(sv.g.time / 60) + ':' + String(Math.floor(sv.g.time % 60)).padStart(2, '0') : 'Round ' + sv.g.round) + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.world ? WORLDS[sv.g.world].name + ', ' : '') + (sv.g.gm ? GAMEMODES[sv.g.gm].name + ', ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
+const saveLabel = sv => (modsOf(sv.g).rt ? 'Time ' + Math.floor(sv.g.time / 60) + ':' + String(Math.floor(sv.g.time % 60)).padStart(2, '0') : 'Round ' + sv.g.round) + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.world ? WORLDS[sv.g.world].name + ', ' : '') + (sv.g.gm || sv.g.fog ? modeName(sv.g) + ', ' : modsOf(sv.g).rt ? 'Rapid, ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
 
 // ---- sound effects: synthesized with WebAudio on the site's shared audio context (initAudio / actx / soundOn come from the Raycast script)
 let noiseBuf = null; const sndT = {};
@@ -1926,7 +1950,7 @@ function playSfx(name, a, b, c, d) {
 }
 function onSfx(name, a, b, c, d) {                                                    // hook from the game model
   if (name === 'cutoff' && !(duo || a === P)) return;                                 // only alarm the human side
-  if (g && g.gm === 1 && !duo) {                                                       // Fog of War: the enemy's moves are only heard where you can see them (captures are muted by the model)
+  if (g && g.fog && !duo) {                                                            // Fog of War: the enemy's moves are only heard where you can see them (captures are muted by the model)
     fogUpdate();
     if (name === 'move' && a && a.side !== me() && !seenU(a)) return;
   }
@@ -1946,7 +1970,7 @@ function startGame(game) {
 }
 function beginNew(st) {
   setup = JSON.parse(JSON.stringify(st)); store.set('fl2.setup', JSON.stringify(setup));
-  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.gm === RAPID ? false : st.duo, null, { ns: st.ns, gm: st.gm | 0, convSide: st.role ? 1 : 0, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
+  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], modsOf(st).rt ? false : st.duo, null, { ns: st.ns, gm: st.gm | 0, fog: st.fog, rt: st.rt, convSide: st.role ? 1 : 0, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
   if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = (game.rt ? RT_INC : [0.8, 1.0, 1.15, 1.15])[game.bd[s]] * (game.gm === 2 && game.conv ? CONV_INC[game.conv.side === s ? 0 : 1][game.bd[s]] : 1);
   newBotsFor(game); startGame(game);
 }
@@ -2156,12 +2180,14 @@ function botStep(idle) {
 // anywhere else nobody in particular does: neutral ground, drawn clear. Each side gets a coloured line along the edge of its territory and the true zero line
 // (where the leader changes) is drawn clear, in the middle of the neutral band.
 const SIDE_RGB = SIDE_COL.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
-let domA = [], frontT = [[], [], []], frontZ = [];
+let domA = [], frontT = [[], [], []], frontZ = [], gy2 = new Float64Array(0), gye = gy2;
 function addSource(a, cx, cy, w) {
   if (Math.abs(w) < 1e-4) return;
+  if (gy2.length !== NY) { gy2 = new Float64Array(NY); gye = new Float64Array(NY); }
+  for (let j = 0; j < NY; j++) { const dy = j / RES - cy; gy2[j] = dy * dy; gye[j] = Math.exp(-dy * dy / 9.5); }      // the bell is separable, so its exponentials are worked out once per row and column: the frontline can follow every frame
   for (let i = 0; i < NX; i++) {
-    const dx = i / RES - cx, dx2 = dx * dx, base = i * NY;
-    for (let j = 0; j < NY; j++) { const dy = j / RES - cy, d2 = dx2 + dy * dy; a[base + j] += w * (0.22 / (1 + d2 / 25) + (d2 < 150 ? Math.exp(-d2 / 9.5) : 0)); }
+    const dx = i / RES - cx, dx2 = dx * dx, base = i * NY, ex = w * Math.exp(-dx2 / 9.5), wide = w * 0.22 * 25, far = 25 + dx2;
+    for (let j = 0; j < NY; j++) a[base + j] += wide / (far + gy2[j]) + (dx2 + gy2[j] < 150 ? ex * gye[j] : 0);
   }
 }
 function contour(a, lvl) {                                                          // marching squares: the line where field == lvl
@@ -2517,8 +2543,9 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); drawBackdrop();
   if (!g) return;
   if (terrainK !== terrK()) buildTerrain();
-  fogUpdate(); if (fogV) drawFogCanvas(T);
-  if (dirty && (!g.rt || now - fieldAt > 90)) { computeField(); dirty = false; fieldAt = now; }
+  fogUpdate(); if (fogV && (!g.rt || now - mistAt >= 66 || mistFor !== g)) { drawFogCanvas(T); mistAt = now; mistFor = g; }      // Rapid repaints the slow-drifting mist 15 times a second, not every frame
+  if (g.rt && !rtPaused && !editing && g.winner < 0 && !anyPanel()) dirty = true;      // Rapid never stops moving: follow the units on every drawn frame (a slow device skips a few)
+  if (dirty && (!g.rt || now - fieldAt >= fieldGap)) { computeField(); dirty = false; fieldAt = now; const took = performance.now() - now; fieldGap = took > 9 ? Math.min(60, took * 2) : 0; }
   if (scarsFor !== g) { scars = []; scarsFor = g; parts.length = 0; }
   updateParts(dtp);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, W * ts, H * ts); ctx.restore();
@@ -2722,9 +2749,9 @@ const cdChip = (icon, name, txt, frac, cls) => '<span class="f2cd ' + (cls || ''
 const speedText = (u, side) => g.pace(u).toFixed(2) + '/s';
 const mpText = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 function btHud(s) {                                                                  // Breakthrough: how much of the Line the attacker holds, the streak and the round counter
-  const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), mine = !duo && b.att === s, rd = Math.min(g.round, BT_ROUNDS);
+  const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), mine = !duo && b.att === s, rd = Math.min(g.round, BT_ROUNDS), need = g.rt ? RT_BT_HOLD + ' seconds' : BT_TURNS + ' turns';
   const who = duo ? SIDE_NAME[b.att] + ' holds ' : mine ? 'You hold ' : 'The enemy holds ';
-  return '<div class="mdI" title="' + GAMEMODES[3].desc + '">' + GM_ICON[3] + '<span><b>' + (duo ? 'Breakthrough' : mine ? 'Break the Line' : 'Hold the Line') + '</b> ' + who + '<em class="btN">' + pc + '%</em> of the Line (' + Math.round(100 * BT_NEED) + '% for ' + BT_TURNS + ' turns wins)' + (b.streak ? ' · <em class="btN">' + b.streak + '/' + BT_TURNS + '</em>' : '') + ' · Round ' + rd + '/' + BT_ROUNDS + '</span></div>';
+  return '<div class="mdI" title="' + (g.rt ? RT_BREAK_DESC : GAMEMODES[3].desc) + '">' + GM_ICON[3] + '<span><b>' + (duo ? 'Breakthrough' : mine ? 'Break the Line' : 'Hold the Line') + '</b> ' + who + '<em class="btN">' + pc + '%</em> of the Line (' + Math.round(100 * g.btNeed()) + '% for ' + need + ' wins)' + (g.rt ? (b.hold ? ' · <em class="btN">' + Math.ceil(RT_BT_HOLD - b.hold) + ' s to go</em>' : '') + ' · ' + g.clock(Math.ceil(RT_BT_ROUNDS * BEAT - g.time)) + ' left' : (b.streak ? ' · <em class="btN">' + b.streak + '/' + BT_TURNS + '</em>' : '') + ' · Round ' + rd + '/' + BT_ROUNDS) + '</span></div>';
 }
 const colW = s => '<b style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s].toLowerCase() + '</b>';
 function nextWx() { return g.round + (3 - (g.round - 1) % 3); }
@@ -2775,10 +2802,13 @@ function refresh() {
   setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
   const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? Math.ceil(g.airCd[s]) : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? (rt ? g.clock((g.paraRound(s) - 1) * BEAT) : 'R' + g.paraRound(s)) : g.paraCd[s] > 0 ? Math.ceil(g.paraCd[s]) : '&#10003;') + '</span>';
   setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">' + (rt ? g.clock() : 'Round ' + g.round) + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + Math.floor(g.ind[s]) + ' <i>(' + (inc[0] >= 0 ? '+' : '') + (rt ? (inc[0] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[0]) + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + Math.floor(g.man[s]) + ' <i>(+' + (rt ? (inc[1] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[1]) + ')</i></span>' + wxHud + cdHud);
-  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', rt ? '<div class="mdI" title="' + GAMEMODES[RAPID].desc + '">' + GM_ICON[RAPID] + '<span><b>Rapid</b> No rounds: income flows, units march and fire in real time. Recharge times are in seconds.</span></div>' : g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
+  { const cu = g.convoyUnit && g.convoyUnit(), box = (k, title, body) => '<div class="mdI" title="' + title + '">' + GM_ICON[k] + '<span>' + body + '</span></div>';      // one banner per active mode
+    setHTML('f2Mode', (g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? box(2, GAMEMODES[2].desc, '<b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '')) : '')
+      + (g.fog ? box(1, GAMEMODES[1].desc, '<b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.') : '')
+      + (rt ? box(RAPID, GAMEMODES[RAPID].desc, '<b>Rapid</b> No rounds: income flows, units march and fire in real time. Recharge times are in seconds.') : '')); }
   setHTML('f2Hint', hintText(s, pt));
   const tr = territory(), seg = [], lab = [];
-  if (g.gm === 1 && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
+  if (g.fog && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
   for (let k = 0; k < ns; k++) { const pc2 = Math.round(100 * tr.c[k] / tr.tot); seg.push('<i style="width:' + (100 * tr.c[k] / tr.tot) + '%;background:' + SIDE_COL[k] + '"></i>'); lab.push(SIDE_NAME[k] + ' ' + pc2 + '%'); if (k === 0 && ns === 2 || k === 1 && ns === 3) { seg.push('<i class="neu" style="width:' + (100 * tr.neu / tr.tot) + '%"></i>'); lab.push('Neutral ' + Math.round(100 * tr.neu / tr.tot) + '%'); } }
   setHTML('f2BarSeg', seg.join('')); $('f2BarTxt').textContent = lab.join(' · ');
   UTYPES.forEach((t, i) => {
@@ -2855,7 +2885,7 @@ function sugCompute() {
   try { c = new Game(0, g.diff, g.duo, g.serialize()); } catch (e) { sug.busy = false; return; }
   setDims(g.ns);                                                                     // the private copy shares the map size with the real game
   c.rng.s = g.rng.s; c.fxOn = false; c.sfx = null; c.turn = s;
-  if (g.gm === 1) { const vv = g.visible(s); for (const u of c.units.slice()) if (u.side !== s && !vv[u.x][u.y]) { c.units.splice(c.units.indexOf(u), 1); c.grid[u.x][u.y] = null; } c.recompute(); }          // the advisor sees only what you see
+  if (g.fog) { const vv = g.visible(s); for (const u of c.units.slice()) if (u.side !== s && !vv[u.x][u.y]) { c.units.splice(c.units.indexOf(u), 1); c.grid[u.x][u.y] = null; } c.recompute(); }          // the advisor sees only what you see
   const items = [], el = new Elite(c, s), lab = u => u.t.label;
   const rec = (name, f) => { const o = c[name].bind(c); c[name] = (...a) => f(o, ...a); };
   rec('exchange', (o, q) => { const r = o(q); if (r) items.push({ k: 'trade' }); return r; });
@@ -3084,33 +3114,52 @@ function edBuildUnitButtons() {
 }
 let edNs = 2;
 function edSetNs(n) { edNs = n; $('f2EditUI').classList.toggle('ed3', n === 3); for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.classList.toggle('on', +b.dataset.ns === n); edSyncMode(); if (edOwner > n - 1) { edOwner = 0; for (const c of document.querySelectorAll('#c2Owner .ceO')) c.classList.toggle('on', +c.dataset.o === 0); } }
+// ---- the mode list (start screen and custom start): the five modes, then "Combine modes", which opens its own menu
+let edMode = { gm: 0, fog: false, rt: false }, combo = null;
+const modeVal = m => !!m.gm + m.fog + m.rt >= 2 ? 'c' : m.gm ? String(m.gm) : m.fog ? '1' : m.rt ? String(RAPID) : '0';
+const modeFrom = v => ({ gm: v === '2' || v === '3' ? +v : 0, fog: v === '1', rt: v === String(RAPID) });
+const modeOptions = (m, ns) => [0, 1, 2, 3, RAPID].map(i => '<option value="' + i + '"' + (modeVal(m) === String(i) ? ' selected' : '') + ((i === 2 || i === 3) && ns === 3 ? ' disabled' : '') + '>' + GAMEMODES[i].name + '</option>').join('') + '<option value="c"' + (modeVal(m) === 'c' ? ' selected' : '') + '>' + (modeVal(m) === 'c' ? 'Combined modes' : 'Combine modes\u2026') + '</option>';
+function openCombo(m, ns, done) { combo = { m: { gm: m.gm, fog: !!m.fog, rt: !!m.rt }, ns, done }; renderCombo(); $('f2Combo').classList.add('show'); }
+function renderCombo() {
+  const { m, ns } = combo, btn = (on, attr, i, off) => '<button class="flMode stMod' + (on ? ' on' : '') + '" ' + attr + ' aria-pressed="' + !!on + '"' + (off ? ' disabled' : '') + ' type="button">' + GM_ICON[i] + GAMEMODES[i].name + '</button>';
+  $('f2ComboGoal').innerHTML = '<span class="stLbl">Goal</span>' + [0, 2, 3].map(i => btn(m.gm === i, 'data-goal="' + i + '"', i, i && ns === 3)).join('');
+  $('f2ComboAdd').innerHTML = '<span class="stLbl">Add</span>' + btn(m.fog, 'data-add="fog"', 1) + btn(m.rt, 'data-add="rt"', RAPID);
+  $('f2ComboNote').textContent = (ns === 3 ? 'Carry the Convoy and Breakthrough need 2 players. ' : '') + (m.rt ? 'Rapid is played against bots only.' : 'Pick a goal, then what to add to it.');
+}
+function closeCombo(apply) { if (!combo) return; const c = combo; combo = null; $('f2Combo').classList.remove('show'); if (apply) c.done(c.m); }
+$('f2Combo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !combo) return; if (b.dataset.goal !== undefined) { combo.m.gm = +b.dataset.goal; renderCombo(); } else if (b.dataset.add) { combo.m[b.dataset.add] = !combo.m[b.dataset.add]; renderCombo(); } });
+$('f2ComboOk').addEventListener('click', () => closeCombo(true));
+$('f2ComboNo').addEventListener('click', () => closeCombo(false));
+function edSetMode(m) { edMode = { gm: m.gm, fog: !!m.fog, rt: !!m.rt }; edSyncMode(); }
+
 // the mode picker: Convoy and Breakthrough need two players and a role
 function edSyncMode() {
-  const sel_ = $('c2Gm'); if (!sel_.options.length) sel_.innerHTML = GAMEMODES.map((m, i) => '<option value="' + i + '">' + m.name + '</option>').join('');
-  for (const o of sel_.options) o.disabled = edNs === 3 && (+o.value === 2 || +o.value === 3);
-  if (sel_.selectedOptions[0] && sel_.selectedOptions[0].disabled) sel_.value = 0;
-  const gm = +sel_.value, role = $('c2Role'), v = role.value || 0;
+  const sel_ = $('c2Gm'); if (edNs === 3) edMode.gm = 0;
+  sel_.innerHTML = modeOptions(edMode, edNs);
+  const gm = edMode.gm, role = $('c2Role'), v = role.value || 0;
+  $('c2Combo').style.display = modeVal(edMode) === 'c' ? '' : 'none'; $('c2Combo').firstElementChild.textContent = modeName(edMode);
   role.innerHTML = (gm === 3 ? ['Blue attacks', 'Red attacks'] : ['Blue carries', 'Red carries']).map((t, i) => '<option value="' + i + '">' + t + '</option>').join(''); role.value = v;
   $('c2RoleL').style.display = gm === 2 || gm === 3 ? '' : 'none';
-  $('c2ModeNote').textContent = GAMEMODES[gm].desc + (gm === 2 ? ' The truck starts beside its headquarters; the other headquarters becomes a city and the flag stands in front of it.' : gm === 3 ? ' The Line is laid between the two headquarters, with five bunkers on it.' : '');
+  const fog = edMode.fog, rtOn = edMode.rt;
+  $('c2ModeNote').textContent = (gm === 3 && rtOn ? RT_BREAK_DESC : GAMEMODES[gm].desc) + (gm === 2 ? ' The truck starts beside its headquarters; the other headquarters becomes a city and the flag stands in front of it.' : gm === 3 ? ' The Line is laid between the two headquarters, with five bunkers on it.' : '') + (fog ? ' Fog of War: ' + GAMEMODES[1].desc : '') + (rtOn ? ' Rapid: ' + GAMEMODES[RAPID].desc : '');
 }
 function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false, null, { ns: edNs, buff: new Array(edNs).fill(0) }); b.fxOn = false; b.sfx = null; return b; }
 function edLoadDraft() {
   try {
     const d = JSON.parse(store.get(ED_KEY, 'null')); if (!d || !d.sv) return null;
     const b = new Game(0, 1, false, d.sv); b.fxOn = false; b.sfx = null; b.logs = [];
-    edSetNs(b.ns); $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2IndG').value = d.res[4] === undefined ? 60 : d.res[4]; $('c2ManG').value = d.res[5] === undefined ? 40 : d.res[5]; if (d.opp2 !== undefined) $('c2Opp2').value = d.opp2; $('c2Gm').value = d.gm || 0; $('c2Role').value = d.role || 0; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
+    edSetNs(b.ns); $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2IndG').value = d.res[4] === undefined ? 60 : d.res[4]; $('c2ManG').value = d.res[5] === undefined ? 40 : d.res[5]; if (d.opp2 !== undefined) $('c2Opp2').value = d.opp2; edSetMode(modsOf(d)); $('c2Role').value = d.role || 0; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
     return b;
   } catch (e) { return null; }
 }
 function edDraft() {
-  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0, +$('c2IndG').value || 0, +$('c2ManG').value || 0], opp2: $('c2Opp2').value, gm: +$('c2Gm').value || 0, role: +$('c2Role').value || 0, round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
+  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0, +$('c2IndG').value || 0, +$('c2ManG').value || 0], opp2: $('c2Opp2').value, gm: edMode.gm, fog: edMode.fog, rt: edMode.rt, role: +$('c2Role').value || 0, round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
 }
 function edSaveDraft() { try { store.set(ED_KEY, JSON.stringify(edDraft())); } catch (e) { /* ignore */ } }
 function edOpen() {
   edBuildUnitButtons(); edPrev = { g, bots }; editing = true; document.body.classList.add('f2e');
   $('c2Opp').value = setup.duo ? 'd' : String(setup.diff[0]);
-  $('c2Gm').value = 0; edSetNs(2); eg = edLoadDraft() || edFresh(); edSyncMode(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = $('c2IndG').value = 60; $('c2ManB').value = $('c2ManR').value = $('c2ManG').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
+  edMode = { gm: 0, fog: false, rt: false }; edSetNs(2); eg = edLoadDraft() || edFresh(); edSyncMode(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = $('c2IndG').value = 60; $('c2ManB').value = $('c2ManR').value = $('c2ManG').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
   g = eg; bots = [null, null, null]; sizeBuffers(); sel = null; selReach = null; mode = 0; edSetTool('pan'); edMsg(''); showPanel(null); zoom = 1; terrainK = -1; dirty = true; resize(); applyView();
 }
 function edLeave() {                                                                   // back to whatever game (or none) was open before
@@ -3151,18 +3200,18 @@ function edPlay() {
   const ns = eg.ns, hqs = eg.nodes.filter(q => q.t === NT.HQ);
   if (hqs.length < ns) { edMsg('Every side needs a headquarters.'); return; }
   for (let s = 0; s < ns; s++) if (!eg.units.some(u => u.side === s)) { edMsg('Each side needs at least one unit.'); return; }
-  const d = edDraft(), gm = d.gm, role = d.role ? 1 : 0, opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
-  if (gm === RAPID && isDuo) { edMsg('Rapid is played against bots: pick a bot opponent.'); return; }
+  const d = edDraft(), gm = d.gm, rtOn = d.rt, role = d.role ? 1 : 0, opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
+  if (rtOn && isDuo) { edMsg('Rapid is played against bots: pick a bot opponent.'); return; }
   if (gm === 2 || gm === 3) {
     const a = eg.hqOf(0), b = eg.hqOf(1), need = gm === 3 ? 12 : 10;
     if (!a || !b || Math.abs(a.x - b.x) < need) { edMsg(GAMEMODES[gm].name + ' needs the two headquarters at least ' + need + ' columns apart.'); return; }
   }
   edSaveDraft();
   const sv = eg.serialize();
-  sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, gm === 3 ? BT_ROUNDS - 3 : 40); sv.wx = d.wx;
+  sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, gm === 3 && !rtOn ? BT_ROUNDS - 3 : 40); sv.wx = d.wx;
   sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = new Array(ns).fill(0); sv.paraCd = new Array(ns).fill(0); sv.exch = new Array(ns).fill(0); sv.logs = [];
   for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; }
-  sv.v = 2; sv.ns = ns; sv.gm = gm; sv.conv = null; sv.bt = null; sv.time = 0; sv.beatAcc = 0; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
+  sv.v = 2; sv.ns = ns; sv.gm = gm; sv.fog = d.fog; sv.rt = rtOn; sv.conv = null; sv.bt = null; sv.time = 0; sv.beatAcc = 0; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
   const game = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv);
   for (const u of game.units) { u.mp = Math.max(1, game.unitMp(u) - game.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
   if (!isDuo) for (let s = 1; s < ns; s++) game.incMul[s] = (game.rt ? RT_INC : [0.8, 1.0, 1.15, 1.15])[game.bd[s]];
@@ -3176,7 +3225,7 @@ function edPlay() {
   game.recompute(); if (game.rt) game.rtInit();
   editing = false; edPainting = false; document.body.classList.remove('f2e'); edPrev = null; eg = null;
   setup.duo = isDuo; setup.ns = ns; if (!isDuo) { setup.diff[0] = lv; setup.diff[1] = lv2; } store.set('fl2.setup', JSON.stringify(setup));
-  game.logs = []; game.say('--- Custom ' + GAMEMODES[gm].name + ' start' + (game.rt ? '. Press Resume when your orders are ready.' : ': round ' + game.round + '. Good luck!') + ' ---');
+  game.logs = []; game.say('--- Custom ' + modeName(d) + ' start' + (game.rt ? '. Press Resume when your orders are ready.' : ': round ' + game.round + '. Good luck!') + ' ---');
   if (gm === 3 && !game.rt) game.btCheck(game.turn);
   newBotsFor(game); startGame(game);
 }
@@ -3187,7 +3236,8 @@ for (const b of document.querySelectorAll('#c2Owner .ceO')) b.addEventListener('
 for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.addEventListener('click', () => { edSetNs(+b.dataset.ns); eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; zoom = 1; resize(); edMsg(edNs + '-player map. Use New random map for another.'); });
 $('c2New').addEventListener('click', () => { eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; edMsg('New random map.'); });
 $('c2Clear').addEventListener('click', edClearUnits);
-$('c2Gm').addEventListener('change', edSyncMode);
+$('c2Gm').addEventListener('change', () => { const v = $('c2Gm').value; if (v === 'c') { $('c2Gm').value = modeVal(edMode); openCombo(edMode, edNs, edSetMode); } else edSetMode(modeFrom(v)); });
+$('c2Combo').querySelector('button').addEventListener('click', () => openCombo(edMode, edNs, edSetMode));
 $('c2Save').addEventListener('click', () => { edSaveDraft(); edMsg('Layout saved. It will be here next time you open Custom start.'); });
 $('c2Play').addEventListener('click', edPlay); $('c2Back').addEventListener('click', edBack);
 
@@ -3236,17 +3286,19 @@ const RT_DIFF_DESC = ['75% production and marching speed, slow to react and ofte
 const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income. Never builds support units.', 'Weighs objectives, terrain, danger and supply. Reads buffs and answers them. Uses engineers, anti-air and rockets.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, bunkers and radar, researches, uses air support and commandos, counter-picks buffs. +15% income.', '+15% income, and no fixed thresholds: every move, attack, recruit, research, airstrike, paradrop, fortification, repair, structure, sabotage, treatment and trade is scored with the same position model (which includes every side\'s buff), including what the enemy can do in reply.'];
 function openStart(canCancel) { pick = JSON.parse(JSON.stringify(setup)); renderStart(); $('f2StartCancel').style.display = canCancel ? '' : 'none'; showPanel('start'); }
 let pickInfo = 0;
+function pickMode(m) { pick.gm = m.gm; pick.fog = m.fog; pick.rt = m.rt; renderStart(); }
 function renderStart() {
   const p = pick, ns = p.ns;
   for (const b of document.querySelectorAll('#f2Start [data-n]')) b.classList.toggle('on', +b.dataset.n === ns);
   for (const b of document.querySelectorAll('#f2Start [data-m]')) b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo);
   if (ns === 3 && (p.gm === 2 || p.gm === 3)) p.gm = 0;
-  if (p.gm === RAPID) p.duo = false;
-  for (const b of document.querySelectorAll('#f2Start [data-m]')) { b.disabled = p.gm === RAPID && b.dataset.m === 'duo'; b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo); }
-  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[p.gm] + '</span><select class="stSel stSm" data-g="1" title="' + GAMEMODES[p.gm].desc + '">' + GAMEMODES.map((m, i) => '<option value="' + i + '"' + (p.gm === i ? ' selected' : '') + ((i === 2 || i === 3) && ns === 3 ? ' disabled' : '') + '>' + m.name + '</option>').join('') + '</select>');
+  if (p.rt) p.duo = false;
+  for (const b of document.querySelectorAll('#f2Start [data-m]')) { b.disabled = p.rt && b.dataset.m === 'duo'; b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo); }
+  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[modeVal(p) === 'c' ? 0 : +modeVal(p)] + '</span><select class="stSel stSm" data-g="1" title="' + modeName(p) + '">' + modeOptions(p, ns) + '</select>');
+  setHTML('f2ModRow', modeVal(p) === 'c' ? '<span class="stCombo">' + modeName(p) + '</span><button class="flMode" data-combo="1" type="button">Change</button>' : '');
   setHTML('f2RoleRow', p.gm === 2 || p.gm === 3 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.gm === 3 ? (p.duo ? SIDE_NAME[r] + ' attacks' : r === 0 ? 'Attacker' : 'Defender') : p.duo ? SIDE_NAME[r] + ' carries' : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
   let bots_ = '';
-  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + (p.gm === RAPID ? RT_DIFF_DESC : DIFF_DESC)[d] + '" type="button">' + n + '</button>').join('') + '</div>';
+  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + (p.rt ? RT_DIFF_DESC : DIFF_DESC)[d] + '" type="button">' + n + '</button>').join('') + '</div>';
   setHTML('f2BotRows', bots_);
   let bu = '';
   for (let s = 0; s < ns; s++) {
@@ -3255,14 +3307,14 @@ function renderStart() {
   }
   setHTML('f2BuffRows', bu);
   const bi = BUFFS[p.buff[Math.min(pickInfo, ns - 1)]];
-  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + GAMEMODES[p.gm].desc : '') + (p.gm === RAPID ? '<br>' + [...new Set(p.diff.slice(0, ns - 1))].map(d => '<b>' + DIFF[d] + ' bot:</b> ' + RT_DIFF_DESC[d]).join('<br>') : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
+  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + (p.gm === 3 && p.rt ? RT_BREAK_DESC : GAMEMODES[p.gm].desc) : '') + (p.fog ? '<br><b>' + GAMEMODES[1].name + ':</b> ' + GAMEMODES[1].desc : '') + (p.rt ? '<br><b>' + GAMEMODES[RAPID].name + ':</b> ' + GAMEMODES[RAPID].desc : '') + (p.rt ? '<br>' + [...new Set(p.diff.slice(0, ns - 1))].map(d => '<b>' + DIFF[d] + ' bot:</b> ' + RT_DIFF_DESC[d]).join('<br>') : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
   const sv = loadSave(); $('f2Continue').style.display = sv ? '' : 'none'; if (sv) $('f2Continue').textContent = 'Continue · ' + saveLabel(sv);
 }
 $('f2Start').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.n) { pick.ns = +b.dataset.n; renderStart(); } else if (b.dataset.m) { pick.duo = b.dataset.m === 'duo'; renderStart(); } else if (b.dataset.r) { pick.role = +b.dataset.r; renderStart(); } else if (b.dataset.s) { pick.diff[+b.dataset.s - 1] = +b.dataset.d; renderStart(); }
+  if (b.dataset.n) { pick.ns = +b.dataset.n; renderStart(); } else if (b.dataset.m) { pick.duo = b.dataset.m === 'duo'; renderStart(); } else if (b.dataset.combo) { openCombo(pick, pick.ns, pickMode); } else if (b.dataset.r) { pick.role = +b.dataset.r; renderStart(); } else if (b.dataset.s) { pick.diff[+b.dataset.s - 1] = +b.dataset.d; renderStart(); }
 });
-$('f2Start').addEventListener('change', e => { const w = e.target.closest('select[data-w]'); if (w) { pick.world = +w.value; renderStart(); return; } const gmS = e.target.closest('select[data-g]'); if (gmS) { pick.gm = +gmS.value; renderStart(); return; } const s = e.target.closest('select[data-b]'); if (s) { pick.buff[+s.dataset.b] = +s.value; pickInfo = +s.dataset.b; renderStart(); } });
+$('f2Start').addEventListener('change', e => { const w = e.target.closest('select[data-w]'); if (w) { pick.world = +w.value; renderStart(); return; } const gmS = e.target.closest('select[data-g]'); if (gmS) { if (gmS.value === 'c') { gmS.value = modeVal(pick); openCombo(pick, pick.ns, pickMode); } else pickMode(modeFrom(gmS.value)); return; } const s = e.target.closest('select[data-b]'); if (s) { pick.buff[+s.dataset.b] = +s.value; pickInfo = +s.dataset.b; renderStart(); } });
 $('f2StartGo').addEventListener('click', () => requestNew(pick));
 $('f2Continue').addEventListener('click', continueGame);
 $('f2WarnGo').addEventListener('click', () => { clearSave(); beginNew(pendingNew || pick); });
@@ -3288,6 +3340,7 @@ $('f2Speed').addEventListener('click', cycleSpeed); $('f2End').addEventListener(
 $('f2OverNew').addEventListener('click', () => openStart(true)); $('f2OverView').addEventListener('click', () => showPanel(null)); $('f2OverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
   if (!active) return;
+  if (combo) { if (e.code === 'Escape') { e.preventDefault(); closeCombo(false); } return; }      // the combine menu is on top: only Esc (and its own buttons) act
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (editing) {
     if (e.code === 'Escape') edBack(); else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25);
