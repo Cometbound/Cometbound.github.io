@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.3.6  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.3.7  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -101,7 +101,9 @@ const GAMEMODES = [
   { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
   { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag in front of the enemy base; the other side must destroy it, and cannot lose any other way. Choose your role. Two players only.' },
   { k: 'break', name: 'Breakthrough', desc: 'The attacker must hold 40% of the Line, a barbed-wire band in the defender\'s half, for two turns in a row (or take the enemy HQ). The defender wins by lasting until round 25. Two players only.' },
+  { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Capture a headquarters or starve the enemy. Against bots only; pause whenever you like.' },
 ];
+const RAPID = 4, BEAT = 3, RT_ECO = 0.25, RT_INC = [0.75, 1, 1.15, 1.15], RT_MOVE = [0.75, 1, 1.15, 1.15];                                                          // Rapid: BEAT seconds are worth one round
 const NT_KEYS = Object.keys(NT), WX_KEYS = Object.keys(WX), TERR_BY_ID = Object.values(TERR).sort((a, b) => a.id - b.id);
 
 class PQ {                                                                  // small binary heap
@@ -119,7 +121,8 @@ const hsh = (ix, iy, s) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 66
 const vn = (x, y, s) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hsh(ix, iy, s) * (1 - u) + hsh(ix + 1, iy, s) * u) * (1 - v) + (hsh(ix, iy + 1, s) * (1 - u) + hsh(ix + 1, iy + 1, s) * u) * v; };
 
 class Unit {
-  constructor(t, side, x, y) { this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.hold = 0; this.hpHold = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
+  constructor(t, side, x, y) { this.act = this.train = this.settle = this.still = this.prog = this.wait = this.repath = this.gx = this.gy = 0; this.path = []; this.ord = null;      // (the Rapid timers and orders)
+    this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.hold = 0; this.hpHold = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
 }
 class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.v = [0, 0, 0]; if (owner >= 0) this.v[owner] = 1; this.fort = 0; this.contest = 0; this.cBy = -1; this.built = false; } }
 
@@ -130,7 +133,7 @@ class Game {
     const ns = sv ? (sv.ns || 2) : (opt.ns || 2); setDims(ns); this.ns = ns;
     this.rng = { s: seed >>> 0 };                                                   // mulberry32; its state is saved so a restored game plays out identically
     this.rnd = () => { let t = (this.rng.s = (this.rng.s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    this.gm = sv ? (sv.gm | 0) : (opt.gm | 0); if (ns !== 2 && this.gm >= 2) this.gm = 0; this.conv = null; this.bt = null; this.btT = null; this.convSide = opt.convSide | 0;
+    this.gm = sv ? (sv.gm | 0) : (opt.gm | 0); if (ns !== 2 && (this.gm === 2 || this.gm === 3)) this.gm = 0; this.rt = this.gm === RAPID; this.beat = this.rt ? BEAT : 1; this.time = 0; this.beatAcc = 0; this.conv = null; this.bt = null; this.btT = null; this.convSide = opt.convSide | 0;
     this.worldI = sv ? (sv.world | 0) : (opt.world | 0); this.world = WORLDS[this.worldI] || WORLDS[0];
     this.diff = diff; this.duo = !!duo; this.bd = (opt.bd || []).slice(); while (this.bd.length < ns) this.bd.push(diff);      // difficulty of the bot on each side (side 0 is the human)
     this.buff = (opt.buff || []).slice(0, ns); while (this.buff.length < ns) this.buff.push(0);
@@ -147,6 +150,7 @@ class Game {
     if (ns === 3) { this.genMap3(); this.setup3(); } else { this.genMap(); this.setup(); }
     for (let s = 0; s < ns; s++) if (this.buff[s] < 0) this.buff[s] = s === 0 || this.duo ? this.ri(BUFFS.length) : Bot.pickBuff(this, s, this.bd[s]);
     this.applyBuffs(); this.recompute();
+    if (this.rt) { this.rtInit(); this.say('Rapid: there are no rounds. Give your orders, then press Resume. Capture a headquarters, or cut supply.'); return; }
     this.say(this.duo ? 'Round 1 begins. ' + SIDE_NAME.slice(0, ns).join(', ') + ' take turns. Capture a headquarters, or cut supply.' : ns === 3 ? 'Round 1 begins. Three armies, three headquarters: capture one to knock its owner out, and be the last one standing.' : 'Round 1 begins. Capture the enemy HQ - or cut their supply and starve them out.');
     this.startTurn(P);
   }
@@ -186,7 +190,7 @@ class Game {
     return {
       v: 2, gm: this.gm, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
-      units: this.units.map(u => ({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh })),
+      time: this.time, beatAcc: this.beatAcc, units: this.units.map(u => Object.assign({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh }, this.rt ? { rt: [u.act, u.train], go: u.ord && u.ord.tgt ? [u.ord.tgt.x, u.ord.tgt.y, 1] : u.ord ? [u.ord.x, u.ord.y, 0] : null } : null)),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0 })), logs: this.logs.slice(-40),
     };
   }
@@ -197,10 +201,14 @@ class Game {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) this.ter[x][y] = TERR_BY_ID[sv.ter[x][y]] || TERR.PLAIN;
     this.ind = fill(sv.ind, 0); this.man = fill(sv.man, 0); this.airCd = fill(sv.airCd, 0); this.paraCd = fill(sv.paraCd, 0); this.exch = fill(sv.exch, 0); this.incMul = fill(sv.incMul, 1);
     this.tech = Array.from({ length: ns }, (_, s) => (sv.tech[s] || [0, 0, 0]).slice());
-    for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = o.cd | 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; this.addUnit(u, 1); }
+    for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = +o.cd || 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; if (o.rt) { u.act = +o.rt[0] || 0; u.train = +o.rt[1] || 0; } this.addUnit(u, 1); }
     for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; this.nodes.push(nd); }
     this.conv = sv.conv || null; this.bt = sv.bt || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
+    if (this.rt) {
+      this.time = +sv.time || 0; this.beatAcc = +sv.beatAcc || 0; this.sync();
+      for (const o of sv.units) if (o.go) { const u = this.grid[o.x][o.y], t = this.grid[o.go[0]][o.go[1]]; if (!u) continue; if (o.go[2]) { if (t && t.side !== u.side) this.orderAttack(u, t); } else this.orderMove(u, o.go[0], o.go[1]); }
+    }
   }
   ri(n) { return Math.floor(this.rnd() * n); }
 
@@ -339,7 +347,7 @@ class Game {
     eh.t = NT.CITY;                                                                  // the ambushers have no headquarters: it is an ordinary city, and only the convoy reaching the flag can beat them
   }
   // ---- Breakthrough. The attacker (side `att`) must take ground on the Line: a band 3 tiles wide across the whole map, 62-70% of the way from its HQ to the defender's.
-  setupBreak(att) {
+  setupBreak(att, custom) {                                                          // custom: a hand-built start keeps the armies and stockpiles exactly where they were put
     const df = 1 - att, ha = this.hqOf(att), hd = this.hqOf(df), dir = Math.sign(hd.x - ha.x) || 1, f = Math.round(ha.x + dir * Math.abs(hd.x - ha.x) * 0.64), cols = [f, f + dir, f + 2 * dir];
     this.bt = { att, x0: Math.min.apply(null, cols), x1: Math.max.apply(null, cols), streak: 0 }; this.btT = null;
     for (const n of this.nodes) if (n.owner === df && n.t === NT.CITY) n.fort = 1;                    // the defender's starting cities are fortified to level 1
@@ -350,13 +358,13 @@ class Game {
       if (best) { used.push(best); this.nodes.push(new Node(NT.BUNKER, best[0], best[1], df)); }
     }
     const dirA = Math.sign(hd.x - ha.x) || 1;                                                          // the armies start closer to each other: the attacker's moves up 8 tiles, the defender's 4
-    for (const u of this.units.slice()) {
+    for (const u of custom ? [] : this.units.slice()) {
       if (u.side === 2) continue; const sh = (u.side === att ? 8 : 4) * (u.side === att ? dirA : -dirA); let best = null, bd = 1e9;
       for (let x = u.x + sh - 3; x <= u.x + sh + 3; x++) for (let y = u.y - 3; y <= u.y + 3; y++) if (inb(x, y) && this.ter[x][y].passable && !this.grid[x][y] && !this.nodeAt(x, y) && !this.onLine(x, y)) { const d = Math.hypot(x - u.x - sh, y - u.y); if (d < bd) { bd = d; best = [x, y]; } }
       if (best) { this.grid[u.x][u.y] = null; u.x = best[0]; u.y = best[1]; u.rx = u.x + .5; u.ry = u.y + .5; this.grid[u.x][u.y] = u; }
     }
     for (const u of this.units) if (u.side === df) u.entr = df === P ? 1 : 2;                         // the defender's army starts dug in at level 2 (a Blue defender gets its first dig-in step as the game opens)
-    this.ind[att] += 20; this.man[att] += 10;                                                        // the attacker's opening stockpile
+    if (!custom) { this.ind[att] += 20; this.man[att] += 10; }                                       // the attacker's opening stockpile
   }
   lineTiles() {                                                                      // the walkable tiles of the Line
     if (!this.bt) return []; if (this.btT && this.btT.x0 === this.bt.x0) return this.btT.t;
@@ -581,7 +589,7 @@ class Game {
       if (n.owner >= 0 && n.fort > 0 && n.t !== NT.HQ) {                              // fortified: the unit must hold the city for 'fort' more rounds
         if (!(n.contest > 0 && n.cBy === u.side)) {
           n.contest = n.fort; n.cBy = u.side;
-          this.say(this.pn(u.side) + ' ' + u.t.label + ' entered the fortified ' + n.t.label + ' (level ' + n.fort + '): CONTESTED, it falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') + ' if the unit holds.');
+          this.say(this.pn(u.side) + ' ' + u.t.label + ' entered the fortified ' + n.t.label + ' (level ' + n.fort + '): CONTESTED, it falls in ' + this.rds(n.contest) + ' if the unit holds.'); n.ct = 0;
           if (!this.hush(u.side, x, y)) { this.addFx(0, x + .5, y - .1, 0, 0, 'CONTESTED ' + n.contest, '#ff9d2e', 70); this.fire('contest', n, u.side); }
         }
       } else this.captureNode(n, u);
@@ -630,7 +638,7 @@ class Game {
   fortify(s, n) {
     const r = this.fortReason(s, n); if (r) return r;
     this.ind[s] -= this.fortCost(s, n.fort); n.fort++;
-    this.say(this.sn(s) + ' fortified the City to level ' + n.fort + ' (an enemy needs ' + n.fort + ' extra round' + (n.fort > 1 ? 's' : '') + ' to take it).');
+    this.say(this.sn(s) + ' fortified the City to level ' + n.fort + ' (an enemy needs ' + this.rds(n.fort) + (this.rt ? '' : ' extra') + ' to take it).');
     this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Fortified ' + ['I', 'II', 'III'][n.fort - 1], '#ffe27a', 60); this.fire('fortify', n, s);
     return true;
   }
@@ -731,7 +739,7 @@ class Game {
   airStrike(s, x, y, vis) {                                                        // vis (fog of war): the tiles the striking side can see; nothing in the dark can be targeted
     const d = this.grid[x][y];
     if (!d || d.side === s || (vis && !vis[x][y]) || this.ind[s] < this.airCost(s) || this.airCd[s] > 0) return false;
-    this.ind[s] -= this.airCost(s); this.airCd[s] = this.airBaseCd(s); this.airUsed[s]++;
+    this.ind[s] -= this.airCost(s); this.airCd[s] = this.airBaseCd(s) * this.beat; this.airUsed[s]++;
     const dmg = this.airDamage(s, d, x, y, this.airDmg(s) * (0.85 + 0.3 * this.rnd()));
     this.fire('air'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#ffc800', 64);
     this.addFx(2, x + .5, y + .5, 0, 0, null, '#ffc800', 30);
@@ -787,14 +795,14 @@ class Game {
   build(s, t, x, y) {
     if (this.ind[s] < t.ind || this.man[s] < t.man || !this.spawnTiles(s)[x][y]) return false;
     this.ind[s] -= t.ind; this.man[s] -= t.man;
-    const u = new Unit(t, s, x, y); u.fresh = true; u.attacked = true; u.mp = 0;
+    const u = new Unit(t, s, x, y); u.fresh = true; u.attacked = true; u.mp = 0; if (this.rt) u.train = BEAT * 0.5;
     this.addUnit(u, 0); this.recompute(); this.fire('recruit', s); return true;
   }
   // ---- paratroopers: land an infantry squad on enemy-held ground (usable from round 6, earlier for an Airborne side)
   paraReason(s) {
-    if (this.round < this.paraRound(s)) return 'Paratroopers unlock in round ' + this.paraRound(s) + '.';
+    if (this.round < this.paraRound(s)) return 'Paratroopers unlock ' + (this.rt ? 'at ' + this.clock((this.paraRound(s) - 1) * BEAT) : 'in round ' + this.paraRound(s)) + '.';
     const pc = this.paraCost(s);
-    if (this.paraCd[s] > 0) return 'Paratroopers are rearming (' + this.paraCd[s] + ' turn' + (this.paraCd[s] > 1 ? 's' : '') + ').';
+    if (this.paraCd[s] > 0) return 'Paratroopers are rearming (' + this.cdTxt(this.paraCd[s]) + ').';
     if (this.ind[s] < pc[0] || this.man[s] < pc[1]) return 'A paradrop needs ' + pc[0] + ' industry and ' + pc[1] + ' manpower.';
     return '';
   }
@@ -808,12 +816,12 @@ class Game {
   }
   paradrop(s, x, y) {
     if (this.winner >= 0 || this.paraReason(s) || !inb(x, y) || !this.paraTiles(s)[x][y]) return false;
-    const pc = this.paraCost(s); this.ind[s] -= pc[0]; this.man[s] -= pc[1]; this.paraCd[s] = this.paraBaseCd(s); this.paraUsed[s]++;
+    const pc = this.paraCost(s); this.ind[s] -= pc[0]; this.man[s] -= pc[1]; this.paraCd[s] = this.paraBaseCd(s) * this.beat; this.paraUsed[s]++;
     let hp = PARA_HP; let aa = false;
     for (const e of this.units) if (e.side !== s && e.t.role === 'aa' && Math.hypot(e.x - x, e.y - y) <= 4.35) { aa = true; break; }
     for (const n of this.nodes) if (n.owner >= 0 && n.owner !== s && n.t === NT.RADAR && Math.hypot(n.x - x, n.y - y) <= 6.35) hp -= 15;
     if (aa) hp -= 35;
-    const u = new Unit(UT.INF, s, x, y); u.hp = u.vhp = Math.max(25, hp); u.fresh = true; u.attacked = true; u.mp = 0;
+    const u = new Unit(UT.INF, s, x, y); u.hp = u.vhp = Math.max(25, hp); u.fresh = true; u.attacked = true; u.mp = 0; if (this.rt) u.train = BEAT;
     this.addUnit(u, 0);
     this.say(this.pn(s) + ' paratroopers land behind the lines' + (u.hp < PARA_HP ? ' (air defence shot some down: ' + u.hp + ' HP)' : '') + '.'); this.addFx(3, x + .5, y + .5, 0, 0, null, '#8fd0ff', 62); this.addFx(0, x + .5, y + .1, 0, 0, 'PARADROP', '#8fd0ff', 55);
     this.fire('para', u); this.recompute(); return true;
@@ -821,7 +829,7 @@ class Game {
   // ---- manpower -> industry exchange
   exchReason(s) {
     if (this.winner >= 0) return 'The game is over.';
-    if (this.exch[s] >= EXCH_MAX) return 'You can only trade ' + EXCH_MAX + ' times per turn.';
+    if (this.exch[s] > EXCH_MAX - 1 + 1e-6) return this.rt ? 'The traders are busy: wait a moment.' : 'You can only trade ' + EXCH_MAX + ' times per turn.';
     if (this.man[s] < EXCH_MAN) return 'Trading needs ' + EXCH_MAN + ' manpower.';
     return '';
   }
@@ -838,7 +846,7 @@ class Game {
     if (this.winner >= 0) return 'The game is over.';
     if (u.hp >= 100) return 'This unit is at full health.';
     if (u.fresh) return 'New units cannot act yet.';
-    if (u.attacked) return 'This unit has already acted this turn.';
+    if (u.attacked) return this.rt ? 'This unit is busy for a moment.' : 'This unit has already acted this turn.';
     if (!this.sup[u.side][u.x][u.y] && u.t.role !== 'conv') return 'A cut-off unit cannot be healed.';      // the convoy carries its own medics
     if (this.man[u.side] < 1) return 'Healing costs manpower and you have none.';
     return '';
@@ -846,7 +854,7 @@ class Game {
   heal(u) {
     if (this.healReason(u)) return false;
     const amt = Math.min(this.healAmount(u), this.man[u.side] * 4), cost = Math.ceil(amt / 4);
-    this.man[u.side] -= cost; u.hp += amt; u.attacked = true; u.mp = 0;
+    this.man[u.side] -= cost; u.hp += amt; u.attacked = true; u.mp = 0; this.busy(u);
     this.say(this.pn(u.side) + ' ' + u.t.label + ' is treated: +' + amt + ' HP for ' + cost + ' manpower.');
     this.addFx(0, u.x + .5, u.y + .1, 0, 0, '+' + amt + ' HP', '#7dff9a', 55); this.fire('heal', u);
     this.recompute(); return true;
@@ -857,7 +865,7 @@ class Game {
     const s = u.side;
     if (this.winner >= 0) return 'The game is over.';
     if (key !== 'DEPOT' && u.t !== UT.ENG) return 'Only engineers can build a ' + NT[key].label.toLowerCase() + '.';
-    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : 'This unit has already acted this turn.';
+    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : this.rt ? 'This unit is busy for a moment.' : 'This unit has already acted this turn.';
     if (this.nodeAt(u.x, u.y)) return 'There is already a structure here.';
     if (!this.sup[s][u.x][u.y]) return 'You can only build on supplied ground.';
     const cost = this.buildCostFor(u, key); if (this.ind[s] < cost) return 'A ' + NT[key].label.toLowerCase() + ' needs ' + cost + ' industry.';
@@ -868,7 +876,7 @@ class Game {
   buildStruct(u, key) {
     if (this.buildReason(u, key)) return false;
     const s = u.side; this.ind[s] -= this.buildCostFor(u, key); { const nn = new Node(NT[key], u.x, u.y, s); nn.v = [0, 0, 0]; nn.built = true; this.nodes.push(nn); }                 // the new structure's pull on the frontline grows in smoothly on screen
-    u.attacked = true; u.mp = 0;
+    u.attacked = true; u.mp = 0; this.busy(u);
     this.say(this.sn(s) + ' built a ' + NT[key].label.toLowerCase() + '.');
     this.addFx(0, u.x + .5, u.y - .1, 0, 0, NT[key].label, '#ffffff', 45); this.fire('depot', u);
     this.recompute(); return true;
@@ -880,7 +888,7 @@ class Game {
   repairReason(u) {
     if (!u || u.dead) return 'Select one of your units first.';
     if (u.t !== UT.ENG) return 'Only engineers can repair.';
-    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : 'This unit has already acted this turn.';
+    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : this.rt ? 'This unit is busy for a moment.' : 'This unit has already acted this turn.';
     if (!this.repairTargets(u).length) return 'No damaged friendly unit next to the engineer.';
     return '';
   }
@@ -888,21 +896,21 @@ class Game {
     if (this.repairReason(u)) return false;
     const amt = this.repairAmount(u), t = this.repairTargets(u);
     for (const o of t) { const a = Math.min(amt, 100 - o.hp); o.hp += a; this.addFx(0, o.x + .5, o.y + .1, 0, 0, '+' + a + ' HP', '#7dff9a', 50); }
-    u.attacked = true; u.mp = 0; this.say(this.pn(u.side) + ' engineer repairs ' + t.length + ' unit' + (t.length > 1 ? 's' : '') + ' (+' + amt + ' HP).'); this.fire('heal', u); this.recompute(); return true;
+    u.attacked = true; u.mp = 0; this.busy(u); this.say(this.pn(u.side) + ' engineer repairs ' + t.length + ' unit' + (t.length > 1 ? 's' : '') + ' (+' + amt + ' HP).'); this.fire('heal', u); this.recompute(); return true;
   }
   // commando: blow up an adjacent enemy support structure
   sabotageTargets(u) { const r = []; for (const n of this.nodes) if (n.owner >= 0 && n.owner !== u.side && (n.t === NT.DEPOT || n.t === NT.BUNKER || n.t === NT.HOSPITAL || n.t === NT.RADAR) && cheb(n.x, n.y, u.x, u.y) <= 1 && !this.grid[n.x][n.y]) r.push(n); return r; }
   sabotageReason(u) {
     if (!u || u.dead) return 'Select one of your units first.';
     if (u.t !== UT.COMMANDO) return 'Only commandos can sabotage.';
-    if (u.cd > 0) return 'The commando is still recovering (' + u.cd + ' turn' + (u.cd > 1 ? 's' : '') + ').';
-    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : 'This unit has already acted this turn.';
+    if (u.cd > 0) return 'The commando is still recovering (' + this.cdTxt(u.cd) + ').';
+    if (u.attacked || u.fresh) return u.fresh ? 'New units cannot act yet.' : this.rt ? 'This unit is busy for a moment.' : 'This unit has already acted this turn.';
     if (!this.sabotageTargets(u).length) return 'No enemy depot, bunker, hospital or radar next to the commando.';
     return '';
   }
   sabotage(u, n) {
     if (this.sabotageReason(u)) return false; if (!n) n = this.sabotageTargets(u)[0];
-    this.nodes.splice(this.nodes.indexOf(n), 1); u.cd = u.t.sab; u.attacked = true; u.mp = 0;
+    this.nodes.splice(this.nodes.indexOf(n), 1); u.cd = u.t.sab * this.beat; u.attacked = true; u.mp = 0; this.busy(u);
     this.say(this.pn(u.side) + ' commando destroys a ' + this.pn(n.owner).toLowerCase() + ' ' + n.t.label.toLowerCase() + '.'); this.addFx(2, n.x + .5, n.y + .5, 0, 0, null, '#ff9d2e', 28); this.addFx(0, n.x + .5, n.y - .1, 0, 0, 'Sabotaged!', '#ff9d2e', 55); this.fire('kill', u);
     this.recompute(); return true;
   }
@@ -951,7 +959,7 @@ class Game {
     this.recompute(); this.checkElim(); this.btCheck(s);
   }
   endTurn() {
-    if (this.winner >= 0) return;
+    if (this.winner >= 0 || this.rt) return;
     let next = this.turn; const prev = this.turn;
     do { next = (next + 1) % this.ns; } while (!this.alive[next]);
     if (next <= prev) {
@@ -977,6 +985,146 @@ class Game {
   }
   addFx(kind, x, y, x2, y2, text, c, life, delay) { if (!this.fxOn) return; this.fx.push({ kind, x, y, x2, y2, text, c, life, age: -(delay || 0) }); }       // delay: ticks before the effect starts (damage shows when the shell lands)
 }
+
+// ------------------------------------------------------------------ Rapid: the same rules in real time. There are no rounds: one "beat" (BEAT seconds) is worth what a round is worth
+// elsewhere, so income, supply losses, healing, digging in, cooldowns and reloads run continuously at 1/BEAT of their per-round rate, and units march at a speed.
+// Units fire on their own whenever something is in range; u.act = seconds until it can act again, u.train = seconds until a recruit is ready.
+Object.assign(Game.prototype, {
+  cdTxt(n) { return this.rt ? Math.ceil(n) + ' s' : n + ' turn' + (n > 1 ? 's' : ''); },
+  rds(n) { return this.rt ? n * BEAT + ' seconds' : n + ' round' + (n > 1 ? 's' : ''); },
+  clock(sec) { const s = Math.max(0, Math.floor(sec === undefined ? this.time : sec)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  rtInit() { this.recompute(); this.sync(); },
+  sync() {                                                                           // keep the flags the shared rules read (attacked / fresh / moved) in step with the timers
+    for (const u of this.units) { u.attacked = u.act > 0; u.fresh = u.train > 0; u.moved = u.path.length > 0 || u.settle > 0; u.mp = Math.max(1, this.unitMp(u) - this.wx.pen(u.t)); }
+  },
+  busy(u) { if (!this.rt) return; u.act = BEAT; u.path = []; u.ord = null; u.still = 0; u.gx = u.gy = 0; u.prog = 0; },      // healing, building, repairing and sabotage take one beat
+  pace(u) { const fast = u.t === UT.RECON ? 1.5 : u.t === UT.ARMOR ? 1.3 : u.t === UT.COMMANDO ? 1.2 : 1; return Math.max(1, this.unitMp(u) - this.wx.pen(u.t)) * fast * (u.side > 0 && !this.duo || this.allBots ? RT_MOVE[this.bd[u.side]] : 1) / BEAT; },      // fast units get an extra push in real time
+  speed(u) { return this.pace(u) * (this.sup[u.side][u.x][u.y] ? 1 : 0.65); },      // tiles (of open ground) per second
+  stepTime(u, x0, y0, x1, y1) {
+    let c = this.tcost(u, this.ter[x1][y1]); if (x0 !== x1 && y0 !== y1 && this.unitMp(u) >= 3) c *= 1.4142;
+    if (this.zoc(x0, y0, u.side) && this.zoc(x1, y1, u.side)) c *= 2;                    // slipping along the enemy's front is slow
+    return c / this.speed(u);
+  },
+  rtPath(u, isGoal, hx, hy) {                                                        // cheapest route to a free goal tile; if there is none, to the reachable tile closest to (hx, hy)
+    const best = grid2(BIG), from = grid2(null), pq = new PQ((a, b) => a[2] < b[2]); best[u.x][u.y] = 0; pq.push([u.x, u.y, 0]);
+    let end = null, near = [u.x, u.y], nd = cheb(u.x, u.y, hx, hy), nc = 0;
+    while (pq.size) {
+      const c = pq.pop(), x = c[0], y = c[1]; if (c[2] > best[x][y]) continue;
+      const here = this.grid[x][y];
+      if (!here || here === u) { if (isGoal(x, y)) { end = [x, y]; break; } const d = cheb(x, y, hx, hy); if (d < nd || d === nd && c[2] < nc) { nd = d; near = [x, y]; nc = c[2]; } }
+      for (let k = 0; k < 8; k++) {
+        const nx = x + DX8[k], ny = y + DY8[k]; if (!inb(nx, ny) || !this.ter[nx][ny].passable) continue;
+        const o = this.grid[nx][ny]; if (o && o.side !== u.side) continue;
+        const cost = c[2] + this.tcost(u, this.ter[nx][ny]) * (DX8[k] && DY8[k] ? 1.4142 : 1) + (o && o !== u ? 1.5 : 0) + (this.zoc(nx, ny, u.side) ? 0.7 : 0);
+        if (cost < best[nx][ny]) { best[nx][ny] = cost; from[nx][ny] = c; pq.push([nx, ny, cost]); }
+      }
+    }
+    const path = []; let p = end || near;
+    while (p && (p[0] !== u.x || p[1] !== u.y)) { path.push([p[0], p[1]]); p = from[p[0]][p[1]]; }
+    return path.reverse();
+  },
+  setPath(u, path) {                                                                 // a new route keeps the progress already made when it starts the same way
+    const a = u.path[0], b = path[0]; if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) { u.prog = 0; u.gx = u.gy = 0; }
+    u.path = path; u.wait = 0;
+  },
+  orderMove(u, x, y, then) {
+    if (!u || u.dead) return false;
+    this.setPath(u, this.rtPath(u, (a, b) => a === x && b === y, x, y)); u.ord = { x, y, then: then || null };
+    if (!u.path.length) this.rtArrive(u);
+    return true;
+  },
+  orderAttack(u, t) { if (!u || u.dead) return false; if (u.t.noAtk) return this.orderMove(u, t.x, t.y); u.ord = { tgt: t }; u.repath = 0; return true; },
+  orderStop(u) { u.ord = null; u.path = []; u.gx = u.gy = 0; u.prog = 0; },
+  rtArrive(u) { const o = u.ord; u.path = []; u.gx = u.gy = 0; u.prog = 0; if (o && o.tgt) return; u.ord = o && o.then ? { x: u.x, y: u.y, then: o.then } : null; },
+  rtDo(u, then) {
+    this.sync();
+    if (then.k === 'build') this.buildStruct(u, then.key); else if (then.k === 'heal') this.heal(u); else if (then.k === 'repair') this.repair(u);
+    else if (then.k === 'sabo' && this.sabotageTargets(u).indexOf(then.n) >= 0) this.sabotage(u, then.n);
+  },
+  rtStep(u, dt) {
+    let k = 0;                                                                       // index of the next tile on the route a unit can stand on: friends can be marched through (up to three of them)
+    while (k < u.path.length && k < 4) { const o = this.grid[u.path[k][0]][u.path[k][1]]; if (!o) break; if (o.side !== u.side) { k = -1; break; } k++; }
+    if (k > 0 && k >= u.path.length && this.grid[u.path[k - 1][0]][u.path[k - 1][1]].path.length && u.wait < 3) { u.wait += dt; return false; }   // a friend is just leaving the destination: wait
+    if (k < 0 || k >= u.path.length) { this.rtArrive(u); return false; }              // an enemy is in the way, or the destination is taken
+    if (k >= 4) { u.wait += dt; if (u.wait > 3) this.rtArrive(u); return false; }
+    let need = 0, x = u.x, y = u.y; for (let i = 0; i <= k; i++) { need += this.stepTime(u, x, y, u.path[i][0], u.path[i][1]); x = u.path[i][0]; y = u.path[i][1]; }
+    u.prog += dt; u.settle = BEAT * 0.35;
+    if (u.prog < need) { const f = u.prog / need; u.gx = (x - u.x) * f; u.gy = (y - u.y) * f; return false; }
+    u.prog = Math.min(u.prog - need, dt); u.gx = u.gy = 0; u.path.splice(0, k + 1);
+    const engaged = this.zoc(u.x, u.y, u.side);
+    const ranged = u.t.range > 1 && !(u.ord && u.ord.tgt), hadTarget = ranged && this.foeInRange(u);
+    u.entr = 0; u.still = 0; this.relocate(u, x, y); this.contestCheck();
+    if (!engaged && this.zoc(x, y, u.side) && !(u.ord && u.ord.tgt)) this.rtArrive(u);   // running into the enemy ends a march (give a new order to push on or pull back)
+    else if (!u.path.length || (ranged && !hadTarget && this.foeInRange(u))) this.rtArrive(u);   // ranged units stop at their own range instead of walking into melee
+    return true;
+  },
+  foeInRange(u) { return this.units.some(f => f.side !== u.side && !f.dead && this.inRange(u, u.x, u.y, f.x, f.y)); },
+  rtFire(u) {
+    if (u.dead || u.train > 0 || u.act > 0 || u.t.noAtk) return false;
+    const ordered = u.ord && u.ord.tgt && !u.ord.tgt.dead ? u.ord.tgt : null;
+    if (u.path.length && !ordered) return false;                                     // marching units hold their fire
+    if (u.t.stat && (u.path.length || u.settle > 0)) return false;
+    u.moved = false; u.attacked = u.fresh = false; if (u.t.reload) u.cd = 0;
+    let best = null, bv = -1e9;
+    for (const f of this.units) {
+      if (f.side === u.side || !this.canAttack(u, f)) continue;
+      const e = this.est(u, u.x, u.y, f); let v = e[0] * Bot.val(f.t) - e[1] * Bot.val(u.t) * 0.5 + (e[0] >= f.hp ? 15 : 0);
+      if (f === ordered) v += 1000; else if (f === u.hint) v += 8; else if (u.t.range <= 1 && e[1] > e[0] * 1.5 && u.side === P && !this.allBots) continue;      // your units do not start a fight they would clearly lose (order it to force it)
+      if (v > bv) { bv = v; best = f; }
+    }
+    if (!best) return false;
+    const ax = u.x, ay = u.y, bx = best.x, by = best.y, entr = u.entr;
+    this.attack(u, best);
+    if (u.dead) return true;
+    if (!ordered) u.entr = entr >> 1;                                                  // returning fire from where it stands costs only half the dig-in
+    u.act = BEAT * (u.t.reload || 1); if (u.t.reload) u.cd = u.act; u.attacked = true; u.still = 0;
+    if (u.x !== ax || u.y !== ay) { u.path = []; u.gx = u.gy = 0; u.prog = 0; }
+    if (!best.dead && (best.x !== bx || best.y !== by)) { best.path = []; best.gx = best.gy = 0; best.prog = 0; if (best.ord && !best.ord.tgt) best.ord = null; }
+    return true;
+  },
+  rtBeat() {                                                                          // the beat counter: it times the weather, the paratrooper unlock and the bots' habits
+    this.round++;
+    if (this.round % 3 === 1) { const r = this.rnd(), w = r < 0.55 ? WX.CLEAR : r < 0.8 ? WX.RAIN : WX.SNOW; if (w !== this.wx) this.say('Weather: ' + w.label); this.wx = w; }
+  },
+  rtTick(dt) {
+    if (this.winner >= 0) return;
+    this.time += dt; this.beatAcc += dt;
+    for (let s = 0; s < this.ns; s++) {
+      if (!this.alive[s]) continue;
+      const inc = this.income(s), fast = this.nodes.some(n => n.owner === s && n.t === NT.RADAR && this.sup[s][n.x][n.y]) ? 2 : 1;
+      this.ind[s] = Math.max(0, this.ind[s] + inc[0] * RT_ECO * dt / BEAT); this.man[s] += inc[1] * RT_ECO * dt / BEAT;
+      this.airCd[s] = Math.max(0, this.airCd[s] - dt * fast); this.paraCd[s] = Math.max(0, this.paraCd[s] - dt * fast); this.exch[s] = Math.max(0, this.exch[s] - dt * EXCH_MAX / BEAT);
+    }
+    let changed = false;
+    for (const u of this.units.slice()) {
+      if (u.dead || this.winner >= 0) continue;
+      u.act = Math.max(0, u.act - dt); u.train = Math.max(0, u.train - dt); u.settle = Math.max(0, u.settle - dt); if (u.cd > 0) u.cd = Math.max(0, u.cd - dt);
+      const s = u.side, su = this.sup[s][u.x][u.y];
+      if (!su) { u.entr = 0; u.still = 0; u.hp -= Math.max(3, 7 - 2 * this.tech[s][2]) * dt / BEAT; if (u.hp <= 0) { this.kill(u, 'surrenders, encircled'); changed = true; continue; } }
+      else if (!u.path.length && u.act <= 0 && u.train <= 0) { u.still += dt; if (u.still >= BEAT) { u.still = 0; u.entr = Math.min(this.entrMax(s), u.entr + 1); } }
+      if (u.ord && u.ord.tgt) {
+        const t = u.ord.tgt;
+        if (t.dead) { u.ord = null; u.path = []; u.gx = u.gy = 0; }
+        else if (this.inRange(u, u.x, u.y, t.x, t.y)) { if (u.path.length) { u.path = []; u.gx = u.gy = 0; u.prog = 0; } }
+        else { u.repath -= dt; if (u.repath <= 0 || !u.path.length) { u.repath = 1; this.setPath(u, this.rtPath(u, (a, b) => this.inRange(u, a, b, t.x, t.y), t.x, t.y)); } }
+      }
+      if (u.path.length && u.train <= 0 && this.rtStep(u, dt)) changed = true;
+      const o = u.ord; if (o && o.then && !u.path.length && u.act <= 0 && u.train <= 0) { u.ord = null; this.rtDo(u, o.then); changed = true; }
+    }
+    for (const n of this.nodes) {
+      if (n.contest > 0) {                                                            // a fortified city falls after its attacker has held it for 'fort' beats
+        const o = this.grid[n.x][n.y]; n.ct = (n.ct || 0) + dt;
+        if (o && o.side === n.cBy && n.ct >= BEAT) { n.ct = 0; if (--n.contest <= 0) { this.captureNode(n, o); changed = true; } }
+      }
+      if (n.t === NT.HOSPITAL && n.owner >= 0 && this.sup[n.owner][n.x][n.y]) for (const u of this.units) if (u.side === n.owner && u.hp < 100 && cheb(u.x, u.y, n.x, n.y) <= 2) u.hp = Math.min(100, u.hp + NT.HOSPITAL.heal * dt / BEAT);
+    }
+    while (this.beatAcc >= BEAT) { this.beatAcc -= BEAT; this.rtBeat(); }
+    this.supT = (this.supT || 0) + dt; if (changed || this.supT >= 0.5) { this.supT = 0; this.recompute(); }
+    this.sync();
+    for (const u of this.units.slice()) if (this.winner < 0) this.rtFire(u);
+    this.sync(); this.contestCheck(); this.checkElim();
+  },
+});
 
 // ------------------------------------------------------------------ bot AI
 // How good the row buff is against the column buff (-1..1, antisymmetric). Order: Standard, Aggressive, Defensive, Industrial, Mobile, Airborne, Pioneer.
@@ -1585,7 +1733,27 @@ class EliteQueue {
     return this.list.splice(bi, 1)[0];
   }
 }
-const makeBot = (g, d, side) => d === 3 ? new Elite(g, side) : new Bot(g, d, side);
+const makeBot = (g, d, side) => d === 3 && !g.rt ? new Elite(g, side) : new Bot(g, Math.min(d, 2), side);      // (in Rapid the Impossible bot is the Hard one thinking faster: the Elite search is too slow for real time)
+// Rapid: a bot goes over its purchases every beat or two and re-thinks each unit about as often, one unit at a time so the screen never stalls
+const RT_THINK = [3.2, 1.3, 0.8, 0.55];                                                    // beats between two thoughts, by difficulty
+function rtThink(g, bot, diff, dt) {
+  const s = bot.me; if (!g.alive[s] || g.winner >= 0) return;
+  bot.ecoT = (bot.ecoT === undefined ? BEAT * 0.5 : bot.ecoT) - dt;
+  if (bot.ecoT <= 0) { bot.ecoT = BEAT * RT_THINK[diff]; bot.economy(); g.sync(); return; }
+  let u = null;
+  for (const v of g.units) if (v.side === s) { v.think = (v.think === undefined ? BEAT * (0.2 + Math.random()) : v.think) - dt; if (v.think <= 0 && v.train <= 0 && (!u || v.think < u.think)) u = v; }
+  if (!u) return;
+  u.think = BEAT * RT_THINK[diff] * (0.8 + Math.random() * 0.4);
+  if (diff === 0 && Math.random() < 0.35) return;                                      // the Easy bot often hesitates and leaves a unit where it is
+  const flags = [u.attacked, u.fresh, u.moved]; u.attacked = u.fresh = u.moved = false;       // the turn-based planner: "what would I do with this unit in the next beat?"
+  const p = bot.plan(u);
+  u.attacked = flags[0]; u.fresh = flags[1]; u.moved = flags[2];
+  if (!p || u.dead) return;
+  u.hint = p.target || null;
+  const then = p.build ? { k: 'build', key: p.build } : p.heal ? { k: 'heal' } : p.repair ? { k: 'repair' } : p.sabo ? { k: 'sabo', n: p.sabo } : null;
+  if (p.x !== u.x || p.y !== u.y) g.orderMove(u, p.x, p.y, then); else { g.orderStop(u); if (then) u.ord = { x: u.x, y: u.y, then }; }
+}
+
 
 // ------------------------------------------------------------------ UI: canvas rendering + site-styled sidebar
 const $ = id => document.getElementById(id);
@@ -1606,6 +1774,8 @@ function loadSetup() {
   return defSetup();
 }
 let g = null, bots = [null, null, null], duo = false, setup = loadSetup(), pick = loadSetup(), pendingNew = null;
+let grp = [], boxMode = false, box = null, lastTap = null, addKey = false;          // Rapid: several units selected at once
+let rtPaused = true, rtSpeed = 1, rtSaveT = 0, fieldAt = 0;                     // Rapid: paused at the start of every game
 let zoom = 1, camX = W / 2, camY = H / 2, fitTs = 16, cssW = 0, cssH = 0;
 let showEval = store.get('fl2.eval', '0') === '1', evShown = 0, evCache = null, evAt = 0;
 const EV_NAMES = ['Army + reserves', 'Income', 'Land', 'Structures', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Stockpile'];
@@ -1692,7 +1862,7 @@ function loadSave() {
   } catch (e) { return null; }
 }
 const clearSave = () => store.set('fl2.save', '');
-const saveLabel = sv => 'Round ' + sv.g.round + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.world ? WORLDS[sv.g.world].name + ', ' : '') + (sv.g.gm ? GAMEMODES[sv.g.gm].name + ', ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
+const saveLabel = sv => (sv.g.gm === RAPID ? 'Time ' + Math.floor(sv.g.time / 60) + ':' + String(Math.floor(sv.g.time % 60)).padStart(2, '0') : 'Round ' + sv.g.round) + ' · ' + (sv.g.ns === 3 ? '3 players, ' : '') + (sv.g.world ? WORLDS[sv.g.world].name + ', ' : '') + (sv.g.gm ? GAMEMODES[sv.g.gm].name + ', ' : '') + (sv.g.duo ? 'same device' : 'vs ' + DIFF[sv.g.diff]);
 
 // ---- sound effects: synthesized with WebAudio on the site's shared audio context (initAudio / actx / soundOn come from the Raycast script)
 let noiseBuf = null; const sndT = {};
@@ -1761,19 +1931,23 @@ function onSfx(name, a, b, c, d) {                                              
     if (name === 'move' && a && a.side !== me() && !seenU(a)) return;
   }
   if (name === 'contest' || name === 'capture' || name === 'fortify') { playSfx(name); return; }
+  if (g && g.rt) {                                                                    // real time: keep the bots' shopping quiet and do not stack a dozen rifle shots at once
+    if ((name === 'recruit' || name === 'trade' || name === 'research') && a !== P) return;
+    if (name === 'attack' && !sGate('rtatk', 140)) return;
+  }
   playSfx(name, a, b, c, d);
 }
 
 // ---- game control
-function resetUi() { sel = null; selReach = null; mode = 0; botStarted = false; botQ = null; pendA = pendD = null; dirty = true; terrainK = -1; logShown = 0; overT = 0; evCache = null; $('f2Log').textContent = ''; }
-function newBotsFor(game) { bots = [null, null, null]; if (!game.duo) for (let s = 1; s < game.ns; s++) bots[s] = makeBot(game, game.bd[s], s); }
+function resetUi() { grp = []; boxMode = false; box = null; lastTap = null; rtPaused = true; rtSaveT = 0; sel = null; selReach = null; mode = 0; botStarted = false; botQ = null; pendA = pendD = null; dirty = true; terrainK = -1; logShown = 0; overT = 0; evCache = null; $('f2Log').textContent = ''; }
+function newBotsFor(game) { bots = [null, null, null]; if (!game.duo) for (let s = 1; s < game.ns; s++) { bots[s] = makeBot(game, game.bd[s], s); bots[s].diff = game.bd[s]; } }
 function startGame(game) {
   g = game; duo = g.duo; g.sfx = onSfx; sizeBuffers(); resetUi(); snapshot(); showPanel(null); refresh(true); resize(); defaultView();
 }
 function beginNew(st) {
   setup = JSON.parse(JSON.stringify(st)); store.set('fl2.setup', JSON.stringify(setup));
-  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.duo, null, { ns: st.ns, gm: st.gm | 0, convSide: st.role ? 1 : 0, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
-  if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]] * (game.gm === 2 && game.conv ? CONV_INC[game.conv.side === s ? 0 : 1][game.bd[s]] : 1);
+  const game = new Game((Math.random() * 4294967295) >>> 0, st.diff[0], st.gm === RAPID ? false : st.duo, null, { ns: st.ns, gm: st.gm | 0, convSide: st.role ? 1 : 0, world: st.world | 0, buff: st.buff.slice(0, st.ns), bd: [0, st.diff[0], st.diff[1]] });
+  if (!game.duo) for (let s = 1; s < game.ns; s++) game.incMul[s] = (game.rt ? RT_INC : [0.8, 1.0, 1.15, 1.15])[game.bd[s]] * (game.gm === 2 && game.conv ? CONV_INC[game.conv.side === s ? 0 : 1][game.bd[s]] : 1);
   newBotsFor(game); startGame(game);
 }
 function continueGame() {
@@ -1791,8 +1965,8 @@ function showPass() {
   $('f2PassMsg').textContent = 'Pass the device to ' + (g.ns === 3 ? 'Player ' + (g.turn + 1) + ' (' + SIDE_NAME[g.turn] + ')' : g.turn === P ? 'Player 1 (Blue)' : 'Player 2 (Red)') + '. Round ' + g.round + '.';
   $('f2PassTitle').className = ['blue', 'red', 'gold'][g.turn]; showPanel('pass');
 }
-function cancel() { mode = 0; sel = null; selReach = null; }
-function select(u) { sel = u; selReach = u ? g.reach(u) : null; mode = 0; }
+function cancel() { mode = 0; sel = null; selReach = null; grp = []; }
+function select(u) { grp = []; sel = u; selReach = u && !g.rt ? g.reach(u) : null; mode = 0; }
 function click(x, y) {
   if (editing || !inb(x, y) || !humanTurn()) return;
   fogUpdate(); const s = me(), u0 = g.grid[x][y], u = u0 && seenU(u0) ? u0 : null;
@@ -1804,6 +1978,7 @@ function click(x, y) {
     if (r === true) { if (!g.nodes.some(c => !g.fortReason(s, c))) mode = 0; } else { g.say(r); playSfx('deny'); }
     return;
   }
+  if (g.rt) { rtClick(u, x, y, s); return; }
   if (u && u.side === s) { select(u); playSfx('select'); return; }
   if (!sel) return;
   if (u && u.side !== s) {
@@ -1814,6 +1989,61 @@ function click(x, y) {
   }
   if (!u && selReach[x][y] < BIG && selReach[x][y] <= sel.mp + 1e-6) { g.move(sel, x, y, selReach[x][y]); select(sel); }
 }
+// Rapid: tap a unit to select it, then tap ground to march or an enemy to hunt. Several units: drag a box (Select button or Shift+drag), "All units", or double-tap a unit for all of its kind.
+const myUnits = () => g.units.filter(u => u.side === me() && !u.dead);
+const selected = () => grp.length ? grp : sel && !sel.dead && sel.side === me() ? [sel] : [];
+function setGroup(list) {
+  list = list.filter(u => !u.dead);
+  if (list.length > 1) { cancel(); grp = list; } else if (list.length) select(list[0]); else cancel();
+}
+function toggleUnit(u) { const l = selected(); setGroup(l.includes(u) ? l.filter(v => v !== u) : l.concat(u)); playSfx('select'); }
+function groupMove(list, tx, ty) {                                                  // everyone gets a tile of their own around the spot, roughly keeping the formation
+  const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length, taken = new Set();
+  for (const u of list.slice().sort((a, b) => cheb(a.x, a.y, tx, ty) - cheb(b.x, b.y, tx, ty))) {
+    const wx = tx + clamp(Math.round((u.x - cx) * 0.8), -3, 3), wy = ty + clamp(Math.round((u.y - cy) * 0.8), -3, 3);
+    let best = null, bd = 1e9;
+    for (let x = wx - 6; x <= wx + 6; x++) for (let y = wy - 6; y <= wy + 6; y++) {
+      if (!inb(x, y) || !g.ter[x][y].passable || taken.has(x + y * W)) continue;
+      const o = g.grid[x][y]; if (o && !list.includes(o) && (o.side === u.side || seenU(o))) continue;
+      const d = Math.hypot(x - wx, y - wy) + 0.01 * Math.hypot(x - tx, y - ty); if (d < bd) { bd = d; best = [x, y]; }
+    }
+    if (best) { taken.add(best[0] + best[1] * W); g.orderMove(u, best[0], best[1]); }
+  }
+}
+function rtClick(u, x, y, s) {
+  if (u && u.side === s) {
+    const now = performance.now(), twice = lastTap && lastTap.u === u && now - lastTap.t < 400; lastTap = { u, t: now };
+    if (addKey || boxMode) { toggleUnit(u); return; }
+    if (twice) { setGroup(myUnits().filter(v => v.t === u.t)); playSfx('select'); return; }
+    if (u === sel) g.orderStop(u); select(u); playSfx('select'); return;
+  }
+  lastTap = null;
+  const list = selected(); if (!list.length) return;
+  if (u) { for (const v of list) g.orderAttack(v, u); playSfx('click'); return; }
+  if (!g.ter[x][y].passable) { playSfx('deny'); return; }
+  if (list.length === 1) g.orderMove(list[0], x, y); else groupMove(list, x, y);
+  playSfx('move', list[0]);
+}
+function selectAll() { if (!g || !g.rt || g.winner >= 0 || anyPanel()) return; boxMode = false; setGroup(myUnits()); playSfx('select'); refresh(); }
+function toggleBox() { if (!g || !g.rt || g.winner >= 0 || anyPanel()) return; boxMode = !boxMode; mode = 0; playSfx('click'); refresh(); }
+function haltSelected() { if (!g || !g.rt) return; for (const u of selected()) g.orderStop(u); playSfx('click'); refresh(); }
+function boxSelect(b, add) {                                                       // pick up every unit of yours drawn inside the rectangle
+  const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1), pad = ts * 0.3;
+  const hit = myUnits().filter(u => { const px = ox + u.rx * ts, py = oy + u.ry * ts; return px >= x0 - pad && px <= x1 + pad && py >= y0 - pad && py <= y1 + pad; });
+  if (!hit.length) { playSfx('deny'); return; }
+  setGroup(add ? [...new Set(selected().concat(hit))] : hit); boxMode = false; playSfx('select'); refresh();
+}
+function groupBar() {
+  const bar = $('f2Group'), on = !!(g && g.rt && g.winner < 0 && !editing); bar.style.display = on ? '' : 'none'; if (!on) return;
+  if (grp.some(u => u.dead)) setGroup(grp);
+  const n = selected().length;
+  $('f2GBox').classList.toggle('on', boxMode); $('f2GHalt').style.display = $('f2GNone').style.display = n ? '' : 'none';
+  const tip = boxMode ? 'Drag a box around your units' : n ? n + ' selected: tap where to go' : 'Tap a unit, or select several';
+  if ($('f2GTip').textContent !== tip) $('f2GTip').textContent = tip;
+}
+function toggleRt() { if (!g || !g.rt || g.winner >= 0) return; rtPaused = !rtPaused; if (rtPaused) snapshot(); playSfx('endturn'); refresh(); }
+const RT_SPEEDS = [0.5, 1, 2];
+function cycleSpeed() { if (!g || !g.rt) return; rtSpeed = RT_SPEEDS[(RT_SPEEDS.indexOf(rtSpeed) + 1) % RT_SPEEDS.length]; playSfx('click'); refresh(); }
 function startBuild(t) {
   if (!humanTurn() || !t) return; const s = me();
   if (g.ind[s] < t.ind || g.man[s] < t.man) { playSfx('deny'); return; }
@@ -1821,7 +2051,7 @@ function startBuild(t) {
 }
 function startAir() {
   if (!humanTurn()) return; const s = me();
-  if (g.airCd[s] > 0) { g.say('Airstrike on cooldown (' + g.airCd[s] + ' turns).'); return; }
+  if (g.airCd[s] > 0) { g.say('Airstrike on cooldown (' + g.cdTxt(g.airCd[s]) + ').'); return; }
   if (g.ind[s] < g.airCost(s)) { g.say('Airstrike needs ' + g.airCost(s) + ' Industry.'); return; }
   sel = null; selReach = null; mode = mode === 2 ? 0 : 2;
 }
@@ -1861,6 +2091,7 @@ function afterTurnChange() {                                                    
 function endPlayerTurn() {
   if (editing) return;
   if (!humanTurn()) return;
+  if (g.rt) { toggleRt(); return; }
   cancel(); playSfx('endturn'); g.endTurn(); afterTurnChange();
 }
 
@@ -1868,9 +2099,9 @@ function endPlayerTurn() {
 function animate(u, target) {
   if (u.hold > 0) { u.hold--; return true; }                                          // a shot is still in flight at this defender: keep showing it as it was
   let ch = false; const wait = u.hpHold > 0; if (wait) { u.hpHold--; ch = true; }      // an attacker walks to its firing tile at once, but its own damage waits for the shot to land
-  let tx = u.x + .5, ty = u.y + .5; if (u.anchor) { if (u.anchor.t-- > 0) { tx = u.anchor.x + .5; ty = u.anchor.y + .5; } else u.anchor = null; }
+  let tx = u.x + .5 + (u.gx || 0), ty = u.y + .5 + (u.gy || 0); if (u.anchor) { if (u.anchor.t-- > 0) { tx = u.anchor.x + .5; ty = u.anchor.y + .5; } else u.anchor = null; }
   const dx = tx - u.rx, dy = ty - u.ry, d = Math.hypot(dx, dy);
-  if (d > 0.004) { const st = Math.min(d, d * 0.16 + 0.03); u.rx += dx / d * st; u.ry += dy / d * st; ch = true; } else { u.rx = tx; u.ry = ty; }
+  if (d > 0.004) { const st = g.rt && d < 0.25 ? d : Math.min(d, d * 0.16 + 0.03); /* Rapid: a marching unit's target already glides, so follow it exactly */ u.rx += dx / d * st; u.ry += dy / d * st; ch = true; } else { u.rx = tx; u.ry = ty; }
   if (wait) return ch;
   if (Math.abs(u.vhp - u.hp) > 0.3) { u.vhp += (u.hp - u.vhp) * 0.14; ch = true; } else u.vhp = u.hp;
   if (Math.abs(u.vis - target) > 0.001) { u.vis += Math.sign(target - u.vis) * 0.06; if (Math.abs(u.vis - target) < 0.06) u.vis = target; ch = true; }
@@ -1880,6 +2111,7 @@ const movingAny = () => g.units.some(u => Math.abs(u.rx - u.x - .5) > 0.01 || Ma
 function tick() {
   if (!g) return;
   let ch = false;
+  for (const u of g.units) { u.prx = u.rx; u.pry = u.ry; }
   for (const u of g.units) ch = animate(u, 1) || ch;
   for (let i = g.ghosts.length - 1; i >= 0; i--) { const u = g.ghosts[i]; animate(u, 0); ch = true; if (u.vis <= 0.01) g.ghosts.splice(i, 1); }
   for (const n of g.nodes) {
@@ -1887,9 +2119,13 @@ function tick() {
     for (let s = 0; s < 3; s++) { const tp = n.owner === s ? sp : (n.contest > 0 && n.cBy === s ? 0.5 : 0); if (Math.abs(n.v[s] - tp) > 0.002) { n.v[s] += (tp - n.v[s]) * 0.07 + Math.sign(tp - n.v[s]) * 0.004; ch = true; } else n.v[s] = tp; }
   }
   { const sig = g.nodes.length + ':' + g.nodes.map(n => n.owner + n.t.label[0] + n.fort).join(''); if (sig !== nodeSig) { nodeSig = sig; dirty = true; } }      // a structure built, captured or destroyed moves the frontline at once
+  if (g.rt && g.winner < 0 && !rtPaused && !editing && !anyPanel()) {               // Rapid: the clock runs
+    const dt = 0.025 * rtSpeed; g.rtTick(dt); for (let s = 1; s < g.ns; s++) if (bots[s]) rtThink(g, bots[s], bots[s].diff, dt);
+    if (sel && sel.dead) cancel(); ch = true; if ((rtSaveT += 0.025) > 4) { rtSaveT = 0; snapshot(); }
+  }
   if (ch) dirty = true;
   for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; if (++f.age > f.life) g.fx.splice(i, 1); }
-  if (!duo) botStep(!ch || !movingAny());
+  if (!duo && !g.rt) botStep(!ch || !movingAny());
   if (g.winner >= 0 && overT >= 0) { if (overT === 0) { clearSave(); playSfx(duo || g.winner === P ? 'win' : 'lose'); } if (++overT > 55 && !panels.help.classList.contains('show')) { overT = -1; showOver(); } }
 }
 function botStep(idle) {
@@ -2098,12 +2334,12 @@ function drawNode(n0) {
 }
 function face(u, a) { u._a = a; }
 function drawUnit(u, ghost) {
-  const cx = ox + u.rx * ts, cy = oy + u.ry * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && u.mp <= 0 && u.attacked;
+  const cx = ox + u.rx * ts, cy = oy + u.ry * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && (g.rt ? u.train > 0 : u.mp <= 0 && u.attacked);
   ctx.save(); ctx.globalAlpha = clamp(u.vis, 0, 1) * (spent ? 0.72 : 1) * (fogV && u.side !== me() ? 1 - .7 * fogAt(u.rx, u.ry) : 1);      // an enemy at the edge of your sight is seen through the mist
   rr(ctx, cx - w / 2 + 1.5, cy - h / 2 + 2, w, h, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
   const c = SIDE_COL[u.side], gr = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); gr.addColorStop(0, shade(c, 1.43)); gr.addColorStop(1, shade(c, 0.7));
   rr(ctx, cx - w / 2, cy - h / 2, w, h, 5); ctx.fillStyle = gr; ctx.fill();
-  ctx.strokeStyle = u === sel ? '#ffe65a' : 'rgb(15,18,24)'; ctx.lineWidth = u === sel ? 2.6 : 1.5; ctx.stroke();
+  const picked = u === sel || (!ghost && grp.includes(u)); ctx.strokeStyle = picked ? '#ffe65a' : 'rgb(15,18,24)'; ctx.lineWidth = picked ? 2.6 : 1.5; ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
   const sw = w * 0.3, sh = h * 0.32, T = u.t; ctx.beginPath();
   if (T === UT.INF) { ctx.moveTo(cx - sw, cy - sh); ctx.lineTo(cx + sw, cy + sh); ctx.moveTo(cx - sw, cy + sh); ctx.lineTo(cx + sw, cy - sh); ctx.stroke(); }
@@ -2122,8 +2358,8 @@ function drawUnit(u, ghost) {
   ctx.fillStyle = 'rgb(255,240,150)'; for (let i = 0; i < u.entr; i++) ctx.fillRect(cx - w / 2 + 2 + i * 4, cy - h / 2 - 3, 3, 2.5);
   if (!ghost && u.cd > 0) {                                                         // cooldown badge: a rocket still reloading, a commando recovering
     const br = Math.max(5, ts * .2), bx = cx - w / 2 + br * .4, by = cy - h / 2 - br * .1;
-    ctx.fillStyle = 'rgba(8,14,36,.92)'; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ff7ac8'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bx, by, br - .5, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - u.cd / (T.reload || T.sab || 3))); ctx.stroke();
-    ctx.fillStyle = '#ffd3ec'; ctx.font = 'bold ' + Math.max(7, br * 1.15) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.fillText(String(u.cd), bx, by + br * .4);
+    ctx.fillStyle = 'rgba(8,14,36,.92)'; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ff7ac8'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bx, by, br - .5, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - u.cd / ((T.reload || T.sab || 3) * g.beat))); ctx.stroke();
+    ctx.fillStyle = '#ffd3ec'; ctx.font = 'bold ' + Math.max(7, br * 1.15) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.fillText(String(Math.ceil(u.cd)), bx, by + br * .4);
   }
   if (!ghost && !g.sup[u.side][u.x][u.y]) {
     ctx.fillStyle = 'rgb(255,60,60)'; ctx.beginPath(); ctx.arc(cx + w / 2 - 0.5, cy - h / 2 - 0.5, 5.5, 0, 6.283); ctx.fill();
@@ -2282,7 +2518,7 @@ function draw() {
   if (!g) return;
   if (terrainK !== terrK()) buildTerrain();
   fogUpdate(); if (fogV) drawFogCanvas(T);
-  if (dirty) { computeField(); dirty = false; }
+  if (dirty && (!g.rt || now - fieldAt > 90)) { computeField(); dirty = false; fieldAt = now; }
   if (scarsFor !== g) { scars = []; scarsFor = g; parts.length = 0; }
   updateParts(dtp);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, W * ts, H * ts); ctx.restore();
@@ -2325,6 +2561,7 @@ function draw() {
     const okc = !g.fortReason(me(), n), px = ox + (n.x + .5) * ts, py = oy + (n.y + .5) * ts;
     ctx.strokeStyle = okc ? 'rgba(255,226,122,' + (.6 + .4 * Math.sin(T * 6)) + ')' : 'rgba(255,255,255,.25)'; ctx.lineWidth = okc ? 3 : 1.5; ctx.setLineDash(okc ? [] : [3, 3]); ctx.beginPath(); ctx.arc(px, py, ts * (okc ? .85 : .7), 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
   }
+  if (g.rt) drawOrders(T);
   if (sel && selReach && !sel.dead) {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (selReach[x][y] < BIG && selReach[x][y] <= sel.mp + 1e-6 && !g.grid[x][y]) tileSoft(x, y, 'rgb(255,255,255)', .26 + .06 * Math.sin(T * 4 + x + y));
     const ux = ox + (sel.x + .5) * ts, uy = oy + (sel.y + .5) * ts; ctx.save(); ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -T * 10;
@@ -2381,6 +2618,26 @@ function draw() {
   // (no top-left banner: the sidebar hint already says what to do, and the banner covered the map)
 }
 
+// Rapid: the routes of your units, their targets, and what the selected unit can reach with its weapon
+function drawOrders(T) {
+  const s = me(); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const u of g.units) {
+    if (u.side !== s || !u.ord) continue; const hi = u === sel || grp.includes(u), t = u.ord.tgt;
+    ctx.strokeStyle = t ? 'rgba(255,100,80,' + (hi ? .95 : .5) + ')' : 'rgba(255,255,255,' + (hi ? .9 : .38) + ')'; ctx.lineWidth = hi ? 2.4 : 1.4; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -T * 14;
+    ctx.beginPath(); ctx.moveTo(ox + u.rx * ts, oy + u.ry * ts); for (const p of u.path) ctx.lineTo(ox + (p[0] + .5) * ts, oy + (p[1] + .5) * ts); if (t && seenU(t)) ctx.lineTo(ox + t.rx * ts, oy + t.ry * ts); ctx.stroke(); ctx.setLineDash([]);
+    const end = u.path.length ? u.path[u.path.length - 1] : null; if (end && !t) { ctx.lineWidth = hi ? 2.2 : 1.4; ctx.beginPath(); ctx.arc(ox + (end[0] + .5) * ts, oy + (end[1] + .5) * ts, ts * .24, 0, 6.283); ctx.stroke(); }
+    if (t && seenU(t)) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + t.rx * ts, oy + t.ry * ts, ts * .58, 0, 6.283); ctx.stroke(); }
+  }
+  if (sel && !sel.dead && sel.side === s) {
+    const ux = ox + sel.rx * ts, uy = oy + sel.ry * ts; ctx.strokeStyle = 'rgba(255,230,90,.8)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -T * 8;
+    if (sel.t === UT.ART || sel.t === UT.ROCKET) { ctx.beginPath(); ctx.arc(ux, uy, (sel.t.range + .35) * ts, 0, 6.283); ctx.stroke(); } ctx.setLineDash([]);
+    ctx.font = 'bold ' + Math.max(9, ts / 3) + 'px ' + SANS_; ctx.textAlign = 'left';
+    for (const f of g.units) if (f.side !== s && seenU(f) && g.inRange(sel, sel.x, sel.y, f.x, f.y)) outlined(String(Math.round(g.est(sel, sel.x, sel.y, f)[0])), ox + f.x * ts + 3, oy + f.y * ts + ts - 3, '#fff');
+  }
+  for (const u of grp) if (!u.dead && (u.t === UT.ART || u.t === UT.ROCKET)) { ctx.strokeStyle = 'rgba(255,230,90,.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(ox + u.rx * ts, oy + u.ry * ts, (u.t.range + .35) * ts, 0, 6.283); ctx.stroke(); }
+  if (box) { ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,230,90,.16)'; ctx.strokeStyle = '#ffe65a'; ctx.lineWidth = 2; const x = Math.min(box.x0, box.x1), y = Math.min(box.y0, box.y1), w = Math.abs(box.x1 - box.x0), h = Math.abs(box.y1 - box.y0); ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); }
+  ctx.restore();
+}
 // ---- layout
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2415,7 +2672,7 @@ function refreshGfx() {
   try { resize(); } catch (e) { /* ignore */ }
   try { draw(); } catch (e) { /* ignore */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshGfx(); setTimeout(refreshGfx, 250); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && active && g && g.rt && !editing) { rtPaused = true; snapshot(); } if (!document.hidden) { refreshGfx(); setTimeout(refreshGfx, 250); } });
 window.addEventListener('pageshow', () => { refreshGfx(); setTimeout(refreshGfx, 250); });
 window.addEventListener('focus', () => { if (active && g) { terrainK = -1; dirty = true; } });
 window.addEventListener('orientationchange', () => setTimeout(refreshGfx, 300));
@@ -2452,7 +2709,8 @@ const WORLD_ICON = [
 const GM_ICON = [svgI('<path d="M6 3v18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z"/>'),
   svgI('<path d="M7 18a4 4 0 0 1 .5-8A6 6 0 0 1 19 11a3.500 3.500 0 0 1-.5 7z"/>'),
   svgI('<rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l4 3.500V16h-8z"/><circle cx="7" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/><circle cx="17" cy="18" r="2.100" stroke="#12091a" stroke-width="1"/>'),
-  svgI('<path d="M15 3v18" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="2.500 2" stroke-linecap="round"/><path d="M3 12h11M10 7l5 5-5 5" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 8l3 8M22 8l-3 8" stroke="currentColor" stroke-width="1.200" fill="none"/>')];
+  svgI('<path d="M15 3v18" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="2.500 2" stroke-linecap="round"/><path d="M3 12h11M10 7l5 5-5 5" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 8l3 8M22 8l-3 8" stroke="currentColor" stroke-width="1.200" fill="none"/>'),
+  svgI('<path d="M13 2L4 14h6l-1 8 10-13h-6z"/>')];
 const RAND_ICON = svgI('<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.700"/><circle cx="15" cy="15" r="1.700"/><circle cx="12" cy="12" r="1.700"/>');
 function buildSide() {
   const rec = $('f2Rec'), tech = $('f2Tech');
@@ -2461,6 +2719,7 @@ function buildSide() {
 }
 const chip = (icon, n, cls) => '<span class="chip ' + (cls || '') + '">' + icon + ' ' + n + '</span>';
 const cdChip = (icon, name, txt, frac, cls) => '<span class="f2cd ' + (cls || '') + '" style="--p:' + clamp(frac, 0, 1).toFixed(2) + '" title="' + name + ': ' + txt + '"><span class="f2cdR"><i>' + icon + '</i></span><span class="f2cdT"><b>' + name + '</b><em>' + txt + '</em></span></span>';
+const speedText = (u, side) => g.pace(u).toFixed(2) + '/s';
 const mpText = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 function btHud(s) {                                                                  // Breakthrough: how much of the Line the attacker holds, the streak and the round counter
   const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), mine = !duo && b.att === s, rd = Math.min(g.round, BT_ROUNDS);
@@ -2471,6 +2730,7 @@ const colW = s => '<b style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s].toLower
 function nextWx() { return g.round + (3 - (g.round - 1) % 3); }
 function hintText(s, pt) {
   if (g.winner >= 0) return 'The game is over.';
+  if (g.rt && !mode) return (rtPaused ? '<b class="gold">Paused.</b> Orders given now start when you press Resume (Space). ' : '') + (grp.length ? '<b class="wht">' + grp.length + ' units selected.</b> Tap ground and they march there together, or tap an enemy and they all <b class="red">hunt</b> it.' : sel && !sel.dead ? 'Tap ground to <b class="wht">march</b> there, an enemy to <b class="red">hunt</b> it, or the unit again to halt. It fires on its own when something is in range.' : 'Tap one of your ' + colW(s) + ' units, then tap where it should go. To move <b class="wht">several at once</b>: drag a box with <b>Select</b> (or Shift+drag), press <b>All units</b>, or double-tap a unit for all of its kind.');
   if (!pt) return (g.ns === 3 ? SIDE_NAME[g.turn] + ' is' : 'The enemy is') + ' moving. Watch the frontline and the log below.';
   if (mode === 1) return 'Tap a <b class="grn">green tile</b> next to your HQ or a supplied city to place the ' + buildType.label + '. Esc cancels.';
   if (mode === 2) return 'Tap an <b class="gold">enemy unit</b> to bomb it. Enemies up to 2 tiles away are hit too.';
@@ -2490,47 +2750,52 @@ function territory() {                                                          
 }
 function refresh() {
   if (!g) return;
+  groupBar();
   sugUpdate();
+  const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
+  $('f2Speed').style.display = rt ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
+  $('f2End').innerHTML = rt ? (rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
   const pt = humanTurn(), s = pt ? me() : P, inc = g.income(s), ns = g.ns;
   $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
-  const turnTxt = g.winner >= 0 ? 'GAME OVER' : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
+  const turnTxt = g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
   const turnCls = g.winner >= 0 ? '' : ['blue', 'red', 'gold'][pt ? s : g.turn];
-  setHTML('f2Turn', '<span class="pill ' + turnCls + '">' + turnTxt + '</span><span class="rd">Round <b>' + g.round + '</b> · ' + oppText() + '</span>');
+  setHTML('f2Turn', '<span class="pill ' + turnCls + '">' + turnTxt + '</span><span class="rd">' + (rt ? 'Time <b>' + g.clock() + '</b>' : 'Round <b>' + g.round + '</b>') + ' · ' + oppText() + '</span>');
   const wk = WX_KEYS.find(k => WX[k] === g.wx);
-  setHTML('f2Wx', '<span class="wxI wx' + wk + '" title="' + g.wx.fx + '">' + ICONS[wk] + '</span><span class="wxT" title="' + g.wx.fx + '"><b>' + g.wx.label + '</b><small>' + g.wx.fx.split(',')[0].split('.')[0] + ' · may change at round ' + nextWx() + '</small></span>');
-  const cardHtml = (icon, label, val, incv, cls) => '<div class="resCard ' + cls + '"><div class="ic">' + icon + '</div><div><div class="lbl">' + label + '</div><div class="val">' + val + '</div><div class="inc">' + (incv >= 0 ? '+' : '') + incv + ' per turn</div></div></div>';
+  setHTML('f2Wx', '<span class="wxI wx' + wk + '" title="' + g.wx.fx + '">' + ICONS[wk] + '</span><span class="wxT" title="' + g.wx.fx + '"><b>' + g.wx.label + '</b><small>' + g.wx.fx.split(',')[0].split('.')[0] + ' · may change ' + (rt ? 'in ' + Math.ceil((nextWx() - g.round) * BEAT - g.beatAcc) + ' s' : 'at round ' + nextWx()) + '</small></span>');
+  const cardHtml = (icon, label, val, incv, cls) => '<div class="resCard ' + cls + '"><div class="ic">' + icon + '</div><div><div class="lbl">' + label + '</div><div class="val">' + Math.floor(val) + '</div><div class="inc">' + (incv >= 0 ? '+' : '') + (rt ? (incv * RT_ECO / BEAT).toFixed(1) + ' per second' : incv + ' per turn') + '</div></div></div>';
   setHTML('f2Res', cardHtml(ICON_IND, 'Industry', g.ind[s], inc[0], 'ind') + cardHtml(ICON_MAN, 'Manpower', g.man[s], inc[1], 'man'));
   const ac = g.airCost(s), pc = g.paraCost(s), roc = g.units.filter(u => u.side === s && u.t === UT.ROCKET), cdo = g.units.filter(u => u.side === s && u.t === UT.COMMANDO);
-  const airTxt = g.airCd[s] > 0 ? g.airCd[s] + ' turn' + (g.airCd[s] > 1 ? 's' : '') : g.ind[s] < ac ? 'need ' + ac + ' I' : 'ready', paraTxt = g.round < g.paraRound(s) ? 'round ' + g.paraRound(s) : g.paraCd[s] > 0 ? g.paraCd[s] + ' turn' + (g.paraCd[s] > 1 ? 's' : '') : 'ready';
-  let cds = cdChip(ICONS.air, 'Airstrike', airTxt, g.airCd[s] > 0 ? 1 - g.airCd[s] / g.airBaseCd(s) : 1, g.airCd[s] > 0 ? 'wait' : g.ind[s] < ac ? 'low' : 'ok') + cdChip(ICONS.para, 'Paratroopers', paraTxt, g.round < g.paraRound(s) ? g.round / g.paraRound(s) : g.paraCd[s] > 0 ? 1 - g.paraCd[s] / g.paraBaseCd(s) : 1, g.round < g.paraRound(s) || g.paraCd[s] > 0 ? 'wait' : 'ok');
-  if (roc.length) { const re = roc.filter(u => u.cd > 0), mx = Math.max(0, ...re.map(u => u.cd)); cds += cdChip(ICONS.rocket, 'Rockets', re.length ? re.length + ' of ' + roc.length + ' reloading' : 'all ready', re.length ? 1 - mx / UT.ROCKET.reload : 1, re.length ? 'wait' : 'ok'); }
-  if (cdo.length) { const re = cdo.filter(u => u.cd > 0), mx = Math.max(0, ...re.map(u => u.cd)); cds += cdChip(ICONS.sabo, 'Sabotage', re.length ? re.length + ' of ' + cdo.length + ' recovering' : 'ready', re.length ? 1 - mx / UT.COMMANDO.sab : 1, re.length ? 'wait' : 'ok'); }
+  const paraAt = rt ? 'at ' + g.clock((g.paraRound(s) - 1) * BEAT) : 'round ' + g.paraRound(s);
+  const airTxt = g.airCd[s] > 0 ? g.cdTxt(g.airCd[s]) : g.ind[s] < ac ? 'need ' + ac + ' I' : 'ready', paraTxt = g.round < g.paraRound(s) ? paraAt : g.paraCd[s] > 0 ? g.cdTxt(g.paraCd[s]) : 'ready';
+  let cds = cdChip(ICONS.air, 'Airstrike', airTxt, g.airCd[s] > 0 ? 1 - g.airCd[s] / (g.airBaseCd(s) * g.beat) : 1, g.airCd[s] > 0 ? 'wait' : g.ind[s] < ac ? 'low' : 'ok') + cdChip(ICONS.para, 'Paratroopers', paraTxt, g.round < g.paraRound(s) ? g.round / g.paraRound(s) : g.paraCd[s] > 0 ? 1 - g.paraCd[s] / (g.paraBaseCd(s) * g.beat) : 1, g.round < g.paraRound(s) || g.paraCd[s] > 0 ? 'wait' : 'ok');
+  if (roc.length) { const re = roc.filter(u => u.cd > 0), mx = Math.max(0, ...re.map(u => u.cd)); cds += cdChip(ICONS.rocket, 'Rockets', re.length ? re.length + ' of ' + roc.length + ' reloading' : 'all ready', re.length ? 1 - mx / (UT.ROCKET.reload * g.beat) : 1, re.length ? 'wait' : 'ok'); }
+  if (cdo.length) { const re = cdo.filter(u => u.cd > 0), mx = Math.max(0, ...re.map(u => u.cd)); cds += cdChip(ICONS.sabo, 'Sabotage', re.length ? re.length + ' of ' + cdo.length + ' recovering' : 'ready', re.length ? 1 - mx / (UT.COMMANDO.sab * g.beat) : 1, re.length ? 'wait' : 'ok'); }
   setHTML('f2CD', cds);
   setHTML('f2Mini', 'Units ' + g.units.filter(u => u.side === s).length + ' (' + ['Blue', 'Red', 'Gold'].slice(0, ns).map((n, k) => k === s ? '' : '<span style="color:' + SIDE_COL[k] + '">' + g.count(k) + '</span>').filter(Boolean).join(' · ') + ')');
   setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
-  const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? g.airCd[s] : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? 'R' + g.paraRound(s) : g.paraCd[s] > 0 ? g.paraCd[s] : '&#10003;') + '</span>';
-  setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">Round ' + g.round + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + g.ind[s] + ' <i>(' + (inc[0] >= 0 ? '+' : '') + inc[0] + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + g.man[s] + ' <i>(+' + inc[1] + ')</i></span>' + wxHud + cdHud);
-  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
+  const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? Math.ceil(g.airCd[s]) : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? (rt ? g.clock((g.paraRound(s) - 1) * BEAT) : 'R' + g.paraRound(s)) : g.paraCd[s] > 0 ? Math.ceil(g.paraCd[s]) : '&#10003;') + '</span>';
+  setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">' + (rt ? g.clock() : 'Round ' + g.round) + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + Math.floor(g.ind[s]) + ' <i>(' + (inc[0] >= 0 ? '+' : '') + (rt ? (inc[0] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[0]) + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + Math.floor(g.man[s]) + ' <i>(+' + (rt ? (inc[1] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[1]) + ')</i></span>' + wxHud + cdHud);
+  { const cu = g.convoyUnit && g.convoyUnit(); setHTML('f2Mode', rt ? '<div class="mdI" title="' + GAMEMODES[RAPID].desc + '">' + GM_ICON[RAPID] + '<span><b>Rapid</b> No rounds: income flows, units march and fire in real time. Recharge times are in seconds.</span></div>' : g.gm === 1 ? '<div class="mdI" title="' + GAMEMODES[1].desc + '">' + GM_ICON[1] + '<span><b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.</span></div>' : g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? '<div class="mdI" title="' + GAMEMODES[2].desc + '">' + GM_ICON[2] + '<span><b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '') + '</span></div>' : ''); }
   setHTML('f2Hint', hintText(s, pt));
   const tr = territory(), seg = [], lab = [];
   if (g.gm === 1 && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
   for (let k = 0; k < ns; k++) { const pc2 = Math.round(100 * tr.c[k] / tr.tot); seg.push('<i style="width:' + (100 * tr.c[k] / tr.tot) + '%;background:' + SIDE_COL[k] + '"></i>'); lab.push(SIDE_NAME[k] + ' ' + pc2 + '%'); if (k === 0 && ns === 2 || k === 1 && ns === 3) { seg.push('<i class="neu" style="width:' + (100 * tr.neu / tr.tot) + '%"></i>'); lab.push('Neutral ' + Math.round(100 * tr.neu / tr.tot) + '%'); } }
   setHTML('f2BarSeg', seg.join('')); $('f2BarTxt').textContent = lab.join(' · ');
   UTYPES.forEach((t, i) => {
-    const b = recBtns[i], need = [g.ind[s] < t.ind ? (t.ind - g.ind[s]) + ' more industry' : '', g.man[s] < t.man ? (t.man - g.man[s]) + ' more manpower' : ''].filter(Boolean).join(' and ');
-    setHTMLEl(b, '<div class="r1"><span><small>' + (i + 1) + '</small> <b>' + t.label + '</b></span><span>' + chip(ICON_IND, t.ind, g.ind[s] < t.ind ? 'lack' : 'ind') + chip(ICON_MAN, t.man, g.man[s] < t.man ? 'lack' : 'man') + '</span></div><div class="r2">' + (need ? 'Need ' + need : 'ATK ' + t.atk + ' · DEF ' + t.def + ' · MOVE ' + g.unitMp({ t, side: s }) + (t.range > 1 ? ' · RANGE ' + t.range : '') + (t.desc && i >= BASIC ? ' · ' + t.desc.split('.')[0] : '')) + '</div>');
-    b.title = t.label + ': attack ' + t.atk + ', defence ' + t.def + ', move ' + g.unitMp({ t, side: s }) + (t.range > 1 ? ', range ' + t.range + (t.minr > 1 ? ' (min ' + t.minr + ')' : '') + ' (must not move to fire)' : '') + '. ' + t.desc + ' Appears next to your HQ / supplied cities and can act next turn.';
+    const b = recBtns[i], need = [g.ind[s] < t.ind ? Math.ceil(t.ind - g.ind[s]) + ' more industry' : '', g.man[s] < t.man ? Math.ceil(t.man - g.man[s]) + ' more manpower' : ''].filter(Boolean).join(' and ');
+    setHTMLEl(b, '<div class="r1"><span><small>' + (i + 1) + '</small> <b>' + t.label + '</b></span><span>' + chip(ICON_IND, t.ind, g.ind[s] < t.ind ? 'lack' : 'ind') + chip(ICON_MAN, t.man, g.man[s] < t.man ? 'lack' : 'man') + '</span></div><div class="r2">' + (need ? 'Need ' + need : 'ATK ' + t.atk + ' · DEF ' + t.def + (rt ? ' · SPEED ' + speedText({ t, side: s }) : ' · MOVE ' + g.unitMp({ t, side: s })) + (t.range > 1 ? ' · RANGE ' + t.range : '') + (t.desc && i >= BASIC ? ' · ' + t.desc.split('.')[0] : '')) + '</div>');
+    b.title = t.label + ': attack ' + t.atk + ', defence ' + t.def + (rt ? ', speed ' + speedText({ t, side: s }) + ' tiles' : ', move ' + g.unitMp({ t, side: s })) + (t.range > 1 ? ', range ' + t.range + (t.minr > 1 ? ' (min ' + t.minr + ')' : '') + ' (must not move to fire)' : '') + '. ' + t.desc + ' Appears next to your HQ / supplied cities and ' + (rt ? 'is ready after ' + BEAT / 2 + ' seconds.' : 'can act next turn.');
     b.disabled = !(pt && !need); b.classList.toggle('on', mode === 1 && buildType === t);
   });
-  const air = $('f2Air'); setHTMLEl(air, '<div class="r1"><span><small>A</small> <b class="ico">' + ICONS.air + ' Airstrike</b></span><span>' + chip(ICON_IND, ac, g.ind[s] < ac ? 'lack' : 'ind') + '</span></div><div class="r2">' + Math.round(g.airDmg(s)) + ' damage, ' + Math.round(AIR_SPLASH1 * (g.bf(s).airDmg || 1)) + ' / ' + Math.round(AIR_SPLASH2 * (g.bf(s).airDmg || 1)) + ' splash within 2 tiles · cooldown ' + g.airBaseCd(s) + '</div>');
+  const air = $('f2Air'); setHTMLEl(air, '<div class="r1"><span><small>A</small> <b class="ico">' + ICONS.air + ' Airstrike</b></span><span>' + chip(ICON_IND, ac, g.ind[s] < ac ? 'lack' : 'ind') + '</span></div><div class="r2">' + Math.round(g.airDmg(s)) + ' damage, ' + Math.round(AIR_SPLASH1 * (g.bf(s).airDmg || 1)) + ' / ' + Math.round(AIR_SPLASH2 * (g.bf(s).airDmg || 1)) + ' splash within 2 tiles · cooldown ' + (rt ? g.airBaseCd(s) * BEAT + ' s' : g.airBaseCd(s)) + '</div>');
   air.disabled = !(pt && g.ind[s] >= ac && g.airCd[s] === 0); air.classList.toggle('on', mode === 2);
   const fortOk = g.nodes.some(n => !g.fortReason(s, n)), fort = $('f2Fort'), myCities = g.nodes.filter(n => n.t === NT.CITY && n.owner === s && n.fort < g.fortMax(s)), fortMin = myCities.length ? Math.min(...myCities.map(n => g.fortCost(s, n.fort))) : g.fortCost(s, 0);
-  setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, [0, 1, 2].slice(0, g.fortMax(s)).map(l => g.fortCost(s, l)).join(' / '), g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level ' + ['I', 'II', 'III'].slice(0, g.fortMax(s)).join(' / ') + ': enemies need that many extra rounds to take it</div>');
+  setHTMLEl(fort, '<div class="r1"><span><small>F</small> <b>Fortify city</b></span><span>' + chip(ICON_IND, [0, 1, 2].slice(0, g.fortMax(s)).map(l => g.fortCost(s, l)).join(' / '), g.ind[s] < fortMin ? 'lack' : 'ind') + '</span></div><div class="r2">Level ' + ['I', 'II', 'III'].slice(0, g.fortMax(s)).join(' / ') + ': enemies need ' + (rt ? BEAT + ' seconds per level' : 'that many extra rounds') + ' to take it</div>');
   fort.disabled = !(pt && fortOk); fort.classList.toggle('on', mode === 3);
-  { const tb = $('f2Trade'), tr2 = g.exchReason(s); setHTMLEl(tb, '<div class="r1"><span><small>T</small> <b>Trade manpower</b></span><span>' + chip(ICON_MAN, EXCH_MAN, g.man[s] < EXCH_MAN ? 'lack' : 'man') + ' &rarr; ' + chip(ICON_IND, '+' + EXCH_IND, 'ind') + '</span></div><div class="r2">' + (EXCH_MAX - g.exch[s]) + ' of ' + EXCH_MAX + ' trades left this turn</div>'); tb.disabled = !(pt && !tr2); }
-  { const hb = $('f2Heal'), hs = sel && !sel.dead && sel.side === s ? sel : null, hr = hs ? g.healReason(hs) : 'Select a wounded unit', amt = hs && !hr ? Math.min(g.healAmount(hs), g.man[s] * 4) : 0, hc = Math.ceil(amt / 4);
-    setHTMLEl(hb, '<div class="r1"><span><small>H</small> <b>Heal unit</b></span><span>' + chip(ICON_MAN, hs && !hr ? hc : '1 per 4 HP', hs && !hr && g.man[s] < hc ? 'lack' : 'man') + '</span></div><div class="r2">' + (hs && !hr ? '+' + amt + ' HP, the unit rests this turn' : hr) + '</div>'); hb.disabled = !(pt && hs && !hr); }
-  { const pr = g.paraReason(s), pb = $('f2Para'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b class="ico">' + ICONS.para + ' Paratroopers</b></span><span>' + chip(ICON_IND, pc[0], g.ind[s] < pc[0] ? 'lack' : 'ind') + chip(ICON_MAN, pc[1], g.man[s] < pc[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < g.paraRound(s) ? 'Unlocks in round ' + g.paraRound(s) : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.paraCd[s] + ' turn' + (g.paraCd[s] > 1 ? 's' : '') : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
+  { const tb = $('f2Trade'), tr2 = g.exchReason(s); setHTMLEl(tb, '<div class="r1"><span><small>T</small> <b>Trade manpower</b></span><span>' + chip(ICON_MAN, EXCH_MAN, g.man[s] < EXCH_MAN ? 'lack' : 'man') + ' &rarr; ' + chip(ICON_IND, '+' + EXCH_IND, 'ind') + '</span></div><div class="r2">' + (rt ? Math.max(0, Math.floor(EXCH_MAX - g.exch[s] + 1e-6)) + ' of ' + EXCH_MAX + ' trades ready, one returns every ' + BEAT / EXCH_MAX + ' s' : EXCH_MAX - g.exch[s] + ' of ' + EXCH_MAX + ' trades left this turn') + '</div>'); tb.disabled = !(pt && !tr2); }
+  { const hb = $('f2Heal'), hs = sel && !sel.dead && sel.side === s ? sel : null, hr = hs ? g.healReason(hs) : 'Select a wounded unit', amt = hs && !hr ? Math.floor(Math.min(g.healAmount(hs), g.man[s] * 4)) : 0, hc = Math.ceil(amt / 4);
+    setHTMLEl(hb, '<div class="r1"><span><small>H</small> <b>Heal unit</b></span><span>' + chip(ICON_MAN, hs && !hr ? hc : '1 per 4 HP', hs && !hr && g.man[s] < hc ? 'lack' : 'man') + '</span></div><div class="r2">' + (hs && !hr ? '+' + amt + ' HP, the unit rests ' + (rt ? 'for ' + BEAT + ' seconds' : 'this turn') : hr) + '</div>'); hb.disabled = !(pt && hs && !hr); }
+  { const pr = g.paraReason(s), pb = $('f2Para'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b class="ico">' + ICONS.para + ' Paratroopers</b></span><span>' + chip(ICON_IND, pc[0], g.ind[s] < pc[0] ? 'lack' : 'ind') + chip(ICON_MAN, pc[1], g.man[s] < pc[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < g.paraRound(s) ? 'Unlocks ' + (rt ? 'at ' + g.clock((g.paraRound(s) - 1) * BEAT) : 'in round ' + g.paraRound(s)) : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.cdTxt(g.paraCd[s]) : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
   { const eb = $('f2EvalBox'); eb.style.display = showEval ? '' : 'none'; $('f2Eval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
     if (showEval && g) {
       const e = evalNow(), pct = Math.round(e.p * 100), v = e.v, adv = e.raw >= 9 || e.raw <= -9 ? 'decisive' : Math.abs(e.raw) < 0.25 ? 'even' : Math.abs(e.raw) < 0.8 ? 'slight edge' : Math.abs(e.raw) < 1.8 ? 'clear edge' : 'winning';
@@ -2546,7 +2811,7 @@ function refresh() {
     setHTMLEl(bt, '<div class="r1"><span><b class="ico">' + ic + ' ' + k + '</b></span><span>' + chip(ICON_IND, c, g.ind[s] < c ? 'lack' : 'ind') + '</span></div><div class="r2">' + (r || NT[key].desc) + '</div>'); bt.disabled = !(pt && !r);
   }
   { const rb = $('f2Rep'); rb.style.display = isEng ? '' : 'none'; if (isEng) { const r = g.repairReason(su); setHTMLEl(rb, '<div class="r1"><span><small>R</small> <b class="ico">' + ICONS.eng + ' Repair</b></span><span><span class="chip ok">free</span></span></div><div class="r2">' + (r || '+' + g.repairAmount(su) + ' HP to every damaged friendly unit next to the engineer') + '</div>'); rb.disabled = !(pt && !r); } }
-  { const sb = $('f2Sab'); sb.style.display = isCdo ? '' : 'none'; if (isCdo) { const r = g.sabotageReason(su); setHTMLEl(sb, '<div class="r1"><span><small>X</small> <b class="ico">' + ICONS.sabo + ' Sabotage</b></span><span><span class="chip">' + (su.cd > 0 ? su.cd + ' turn' + (su.cd > 1 ? 's' : '') : 'ready') + '</span></span></div><div class="r2">' + (r || 'Destroy an adjacent enemy depot, bunker, hospital or radar') + '</div>'); sb.disabled = !(pt && !r); } }
+  { const sb = $('f2Sab'); sb.style.display = isCdo ? '' : 'none'; if (isCdo) { const r = g.sabotageReason(su); setHTMLEl(sb, '<div class="r1"><span><small>X</small> <b class="ico">' + ICONS.sabo + ' Sabotage</b></span><span><span class="chip">' + (su.cd > 0 ? g.cdTxt(su.cd) : 'ready') + '</span></span></div><div class="r2">' + (r || 'Destroy an adjacent enemy depot, bunker, hospital or radar') + '</div>'); sb.disabled = !(pt && !r); } }
   TECH.forEach((n, k) => {
     const b = techBtns[k], lvl = g.tech[s][k], cost = g.techCost(s, k), cap = g.techCap(s, k);
     setHTMLEl(b, '<div class="r1"><span><b>' + n + '</b> <small>level ' + lvl + '/' + cap + '</small></span><span>' + (lvl < cap ? chip(ICON_IND, cost, g.ind[s] < cost ? 'lack' : 'ind') : '<span class="chip max">MAX</span>') + '</span></div><div class="r2">' + TECH_DESC[k] + '</div>');
@@ -2554,19 +2819,19 @@ function refresh() {
   });
   $('f2End').disabled = !pt; $('f2Supply').classList.toggle('on', showSupply);
   const u = sel;
-  if (u && !u.dead) { const t = g.ter[u.x][u.y], cv2 = g.coverAt(u); setHTML('f2Info', '<b>' + u.t.label + '</b> &nbsp; HP <b>' + Math.round(u.hp) + '</b>/100 &nbsp; Move left <b>' + mpText(u.mp) + '</b><br>ATK ' + u.t.atk + ' · DEF ' + u.t.def + (u.t.range > 1 ? ' · RANGE ' + u.t.range + (u.t.minr > 1 ? ' (min ' + u.t.minr + ')' : '') : '') + '<br>Dug in: ' + u.entr + '/' + g.entrMax(u.side) + ' &nbsp; on ' + t.label + ' (defence x' + t.def + ')' + (cv2 ? ' + bunker' : '') + '<br>' + (g.sup[u.side][u.x][u.y] ? '<span class="ok">Supplied</span>' : '<span class="bad">CUT OFF - losing HP every turn</span>') + (u.attacked ? ' &nbsp;(has acted)' : '') + (u.cd > 0 ? '<br><span class="bad">' + (u.t.reload ? 'Reloading' : 'Recovering') + ': ' + u.cd + ' turn' + (u.cd > 1 ? 's' : '') + '</span>' : '') + (u.t.desc && u.t.o >= BASIC ? '<br><i>' + u.t.desc + '</i>' : '')); }
+  if (u && !u.dead) { const t = g.ter[u.x][u.y], cv2 = g.coverAt(u); setHTML('f2Info', '<b>' + u.t.label + '</b> &nbsp; HP <b>' + Math.round(u.hp) + '</b>/100 &nbsp; ' + (rt ? 'Speed <b>' + speedText(u, u.side) + '</b>' : 'Move left <b>' + mpText(u.mp) + '</b>') + '<br>ATK ' + u.t.atk + ' · DEF ' + u.t.def + (u.t.range > 1 ? ' · RANGE ' + u.t.range + (u.t.minr > 1 ? ' (min ' + u.t.minr + ')' : '') : '') + '<br>Dug in: ' + u.entr + '/' + g.entrMax(u.side) + ' &nbsp; on ' + t.label + ' (defence x' + t.def + ')' + (cv2 ? ' + bunker' : '') + '<br>' + (g.sup[u.side][u.x][u.y] ? '<span class="ok">Supplied</span>' : '<span class="bad">CUT OFF - ' + (rt ? 'losing HP, slower' : 'losing HP every turn') + '</span>') + (rt ? ' &nbsp;(' + (u.train > 0 ? 'training ' + Math.ceil(u.train) + ' s' : u.act > 0 ? 'reloading ' + Math.ceil(u.act) + ' s' : u.path.length ? 'marching' : 'ready') + ')' : u.attacked ? ' &nbsp;(has acted)' : '') + (u.cd > 0 && !(rt && u.t.reload) ? '<br><span class="bad">' + (u.t.reload ? 'Reloading' : 'Recovering') + ': ' + g.cdTxt(u.cd) + '</span>' : '') + (u.t.desc && u.t.o >= BASIC ? '<br><i>' + u.t.desc + '</i>' : '')); }
   else setHTML('f2Info', '<i>No unit selected.</i>');
   if (inb(hx, hy)) {
     const t = g.ter[hx][hy], n0 = g.nodeAt(hx, hy), n = n0 && nodeShown(n0) ? n0 : null, nSeen = !n || nodeSeen(n), h0 = g.grid[hx][hy], h = h0 && seenU(h0) ? h0 : null, fogged = fogV && !fogV[hx][hy]; let who = fogged ? 'Hidden by fog' : 'Neutral ground'; if (!fogged) for (let k = 0; k < ns; k++) if (g.own(k, hx, hy) > NEUT) who = SIDE_NAME[k] + ' territory';
-    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + n.contest + ' round' + (n.contest > 1 ? 's' : '') : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
+    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + g.rds(n.contest) : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
   } else setHTML('f2Terr', 'Hover or tap a tile for details.');
-  const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); logEl.scrollTop = logEl.scrollHeight; }
+  const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); while (logEl.childNodes.length > 250) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight; }
 }
 function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; const r2 = el.querySelector('.r2'); if (r2 && el.classList.contains('flBtn')) el.title = r2.textContent; } }
 function showOver() {
   const win = g.winner === P, t = $('f2OverTitle');
   t.textContent = duo ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = duo ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
-  $('f2OverMsg').textContent = g.endReason + '  Round ' + g.round + ' (' + oppText() + ').';
+  $('f2OverMsg').textContent = g.endReason + '  ' + (g.rt ? 'Time ' + g.clock() : 'Round ' + g.round) + ' (' + oppText() + ').';
   showPanel('over');
 }
 
@@ -2577,7 +2842,7 @@ function showOver() {
 let sugOn = store.get('fl2.sug', '0') === '1', sug = { key: '', items: [], busy: false, done: false, tok: 0, t0: 0 }, sugHover = -1;
 const sugCoord = (x, y) => (x + 1) + ',' + (y + 1);
 function sugKey() {
-  if (!g || !humanTurn() || editing) return '';
+  if (!g || g.rt || !humanTurn() || editing) return '';
   const s = me(); let k = g.round + ':' + g.turn + ':' + g.ind[s] + ':' + g.man[s] + ':' + g.airCd[s] + ':' + g.paraCd[s] + ':' + g.nodes.length + ':' + g.tech[s].join('');
   for (const u of g.units) k += ';' + u.x + ',' + u.y + ',' + Math.round(u.hp) + (u.attacked ? 'a' : '') + (u.fresh ? 'f' : '') + u.side;
   for (const n of g.nodes) k += '|' + n.owner + n.fort;
@@ -2625,7 +2890,7 @@ function sugCompute() {
 }
 function sugUpdate() {
   const box = $('f2SugBox'); $('f2Sug').textContent = 'Move suggestions: ' + (sugOn ? 'on' : 'off') + ' [G]';
-  if (!sugOn || !g || !humanTurn() || editing) { if (box.style.display !== 'none') box.style.display = 'none'; sugCancel(); sug.key = ''; sug.items = []; return; }
+  if (!sugOn || !g || g.rt || !humanTurn() || editing) { if (box.style.display !== 'none') box.style.display = 'none'; sugCancel(); sug.key = ''; sug.items = []; return; }
   box.style.display = '';
   const k = sugKey();
   if (k !== sug.cur) { sug.cur = k; sugCancel(); sug.items = []; sug.done = false; clearTimeout(sug.deb); sug.deb = setTimeout(() => { if (sugOn && humanTurn() && sugKey() === sug.cur) sugCompute(); }, 350); }
@@ -2649,7 +2914,7 @@ function sugUpdate() {
   setHTML('f2SugBox', head + '<ol>' + rows.join('') + '</ol>' + (sug.done ? '<div class="sgF">' + (it.length ? 'Then press <b>End turn</b>. ' : 'Press <b>End turn</b>. ') + 'The list updates after every move you make.</div>' : ''));
 }
 function drawSug(T) {
-  if (!sugOn || !humanTurn() || !sug.items.length) return;
+  if (!sugOn || g.rt || !humanTurn() || !sug.items.length) return;
   ctx.save(); ctx.lineCap = 'round'; ctx.font = 'bold ' + Math.max(9, ts * .36) + 'px ' + SANS_; ctx.textAlign = 'center';
   const P_ = (x, y) => [ox + (x + .5) * ts, oy + (y + .5) * ts], badge = (x, y, n, col) => { const r = Math.max(7, ts * .26); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#2a0518'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#2a0518'; ctx.fillText(String(n), x, y + r * .36); };
   const pulse = .6 + .4 * Math.sin(T * 5);
@@ -2818,24 +3083,34 @@ function edBuildUnitButtons() {
   for (const side of [0, 1, 2]) for (const t of UTYPES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ceT ' + (side === 2 ? 'ceG' : side ? 'red' : 'blue'); b.dataset.tool = 'u:' + t.o + ':' + side; b.innerHTML = edIcon('u:' + t.o + ':' + side); b.title = SIDE_NAME[side] + ' ' + t.label; b.classList.add('ceI'); box.appendChild(b); }
 }
 let edNs = 2;
-function edSetNs(n) { edNs = n; $('f2EditUI').classList.toggle('ed3', n === 3); for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.classList.toggle('on', +b.dataset.ns === n); if (edOwner > n - 1) { edOwner = 0; for (const c of document.querySelectorAll('#c2Owner .ceO')) c.classList.toggle('on', +c.dataset.o === 0); } }
+function edSetNs(n) { edNs = n; $('f2EditUI').classList.toggle('ed3', n === 3); for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.classList.toggle('on', +b.dataset.ns === n); edSyncMode(); if (edOwner > n - 1) { edOwner = 0; for (const c of document.querySelectorAll('#c2Owner .ceO')) c.classList.toggle('on', +c.dataset.o === 0); } }
+// the mode picker: Convoy and Breakthrough need two players and a role
+function edSyncMode() {
+  const sel_ = $('c2Gm'); if (!sel_.options.length) sel_.innerHTML = GAMEMODES.map((m, i) => '<option value="' + i + '">' + m.name + '</option>').join('');
+  for (const o of sel_.options) o.disabled = edNs === 3 && (+o.value === 2 || +o.value === 3);
+  if (sel_.selectedOptions[0] && sel_.selectedOptions[0].disabled) sel_.value = 0;
+  const gm = +sel_.value, role = $('c2Role'), v = role.value || 0;
+  role.innerHTML = (gm === 3 ? ['Blue attacks', 'Red attacks'] : ['Blue carries', 'Red carries']).map((t, i) => '<option value="' + i + '">' + t + '</option>').join(''); role.value = v;
+  $('c2RoleL').style.display = gm === 2 || gm === 3 ? '' : 'none';
+  $('c2ModeNote').textContent = GAMEMODES[gm].desc + (gm === 2 ? ' The truck starts beside its headquarters; the other headquarters becomes a city and the flag stands in front of it.' : gm === 3 ? ' The Line is laid between the two headquarters, with five bunkers on it.' : '');
+}
 function edFresh() { const b = new Game((Math.random() * 4294967295) >>> 0, 1, false, null, { ns: edNs, buff: new Array(edNs).fill(0) }); b.fxOn = false; b.sfx = null; return b; }
 function edLoadDraft() {
   try {
     const d = JSON.parse(store.get(ED_KEY, 'null')); if (!d || !d.sv) return null;
     const b = new Game(0, 1, false, d.sv); b.fxOn = false; b.sfx = null; b.logs = [];
-    edSetNs(b.ns); $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2IndG').value = d.res[4] === undefined ? 60 : d.res[4]; $('c2ManG').value = d.res[5] === undefined ? 40 : d.res[5]; if (d.opp2 !== undefined) $('c2Opp2').value = d.opp2; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
+    edSetNs(b.ns); $('c2IndB').value = d.res[0]; $('c2ManB').value = d.res[1]; $('c2IndR').value = d.res[2]; $('c2ManR').value = d.res[3]; $('c2IndG').value = d.res[4] === undefined ? 60 : d.res[4]; $('c2ManG').value = d.res[5] === undefined ? 40 : d.res[5]; if (d.opp2 !== undefined) $('c2Opp2').value = d.opp2; $('c2Gm').value = d.gm || 0; $('c2Role').value = d.role || 0; $('c2Round').value = d.round; $('c2Wx').value = d.wx; if (d.opp !== undefined) $('c2Opp').value = d.opp;
     return b;
   } catch (e) { return null; }
 }
 function edDraft() {
-  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0, +$('c2IndG').value || 0, +$('c2ManG').value || 0], opp2: $('c2Opp2').value, round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
+  return { sv: eg.serialize(), res: [+$('c2IndB').value || 0, +$('c2ManB').value || 0, +$('c2IndR').value || 0, +$('c2ManR').value || 0, +$('c2IndG').value || 0, +$('c2ManG').value || 0], opp2: $('c2Opp2').value, gm: +$('c2Gm').value || 0, role: +$('c2Role').value || 0, round: +$('c2Round').value || 1, wx: $('c2Wx').value, opp: $('c2Opp').value };
 }
 function edSaveDraft() { try { store.set(ED_KEY, JSON.stringify(edDraft())); } catch (e) { /* ignore */ } }
 function edOpen() {
   edBuildUnitButtons(); edPrev = { g, bots }; editing = true; document.body.classList.add('f2e');
   $('c2Opp').value = setup.duo ? 'd' : String(setup.diff[0]);
-  edSetNs(2); eg = edLoadDraft() || edFresh(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = $('c2IndG').value = 60; $('c2ManB').value = $('c2ManR').value = $('c2ManG').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
+  $('c2Gm').value = 0; edSetNs(2); eg = edLoadDraft() || edFresh(); edSyncMode(); if (!store.get(ED_KEY, null)) { $('c2IndB').value = $('c2IndR').value = $('c2IndG').value = 60; $('c2ManB').value = $('c2ManR').value = $('c2ManG').value = 40; $('c2Round').value = 1; $('c2Wx').value = 'CLEAR'; }
   g = eg; bots = [null, null, null]; sizeBuffers(); sel = null; selReach = null; mode = 0; edSetTool('pan'); edMsg(''); showPanel(null); zoom = 1; terrainK = -1; dirty = true; resize(); applyView();
 }
 function edLeave() {                                                                   // back to whatever game (or none) was open before
@@ -2876,18 +3151,33 @@ function edPlay() {
   const ns = eg.ns, hqs = eg.nodes.filter(q => q.t === NT.HQ);
   if (hqs.length < ns) { edMsg('Every side needs a headquarters.'); return; }
   for (let s = 0; s < ns; s++) if (!eg.units.some(u => u.side === s)) { edMsg('Each side needs at least one unit.'); return; }
+  const d = edDraft(), gm = d.gm, role = d.role ? 1 : 0, opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
+  if (gm === RAPID && isDuo) { edMsg('Rapid is played against bots: pick a bot opponent.'); return; }
+  if (gm === 2 || gm === 3) {
+    const a = eg.hqOf(0), b = eg.hqOf(1), need = gm === 3 ? 12 : 10;
+    if (!a || !b || Math.abs(a.x - b.x) < need) { edMsg(GAMEMODES[gm].name + ' needs the two headquarters at least ' + need + ' columns apart.'); return; }
+  }
   edSaveDraft();
-  const d = edDraft(), sv = eg.serialize(), opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
-  sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, 40); sv.wx = d.wx;
+  const sv = eg.serialize();
+  sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, gm === 3 ? BT_ROUNDS - 3 : 40); sv.wx = d.wx;
   sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = new Array(ns).fill(0); sv.paraCd = new Array(ns).fill(0); sv.exch = new Array(ns).fill(0); sv.logs = [];
   for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; }
+  sv.v = 2; sv.ns = ns; sv.gm = gm; sv.conv = null; sv.bt = null; sv.time = 0; sv.beatAcc = 0; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
+  const game = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv);
+  for (const u of game.units) { u.mp = Math.max(1, game.unitMp(u) - game.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
+  if (!isDuo) for (let s = 1; s < ns; s++) game.incMul[s] = (game.rt ? RT_INC : [0.8, 1.0, 1.15, 1.15])[game.bd[s]];
+  if (gm === 2) {                                                                    // the truck and flag are placed by the mode's own rules; the stockpiles stay as typed
+    const ind = game.ind.slice(), man = game.man.slice();
+    try { game.setupConvoy(role); } catch (e) { setDims(eg.ns); edMsg('No free ground for the convoy truck or the flag near the headquarters.'); return; }
+    game.ind = ind; game.man = man;
+    if (!isDuo) game.incMul[1] *= CONV_INC[game.conv.side === 1 ? 0 : 1][game.bd[1]];
+  }
+  if (gm === 3) game.setupBreak(role, true);
+  game.recompute(); if (game.rt) game.rtInit();
   editing = false; edPainting = false; document.body.classList.remove('f2e'); edPrev = null; eg = null;
   setup.duo = isDuo; setup.ns = ns; if (!isDuo) { setup.diff[0] = lv; setup.diff[1] = lv2; } store.set('fl2.setup', JSON.stringify(setup));
-  sv.v = 2; sv.ns = ns; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
-  const game = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv);
-  game.logs = []; game.say('--- Custom start: round ' + game.round + '. Good luck! ---');
-  for (const u of game.units) { u.mp = Math.max(1, game.unitMp(u) - game.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
-  if (!isDuo) for (let s = 1; s < ns; s++) game.incMul[s] = [0.8, 1.0, 1.15, 1.15][game.bd[s]];
+  game.logs = []; game.say('--- Custom ' + GAMEMODES[gm].name + ' start' + (game.rt ? '. Press Resume when your orders are ready.' : ': round ' + game.round + '. Good luck!') + ' ---');
+  if (gm === 3 && !game.rt) game.btCheck(game.turn);
   newBotsFor(game); startGame(game);
 }
 $('f2Custom').addEventListener('click', edOpen);
@@ -2897,6 +3187,7 @@ for (const b of document.querySelectorAll('#c2Owner .ceO')) b.addEventListener('
 for (const b of document.querySelectorAll('#c2Ns [data-ns]')) b.addEventListener('click', () => { edSetNs(+b.dataset.ns); eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; zoom = 1; resize(); edMsg(edNs + '-player map. Use New random map for another.'); });
 $('c2New').addEventListener('click', () => { eg = edFresh(); g = eg; sizeBuffers(); terrainK = -1; dirty = true; edMsg('New random map.'); });
 $('c2Clear').addEventListener('click', edClearUnits);
+$('c2Gm').addEventListener('change', edSyncMode);
 $('c2Save').addEventListener('click', () => { edSaveDraft(); edMsg('Layout saved. It will be here next time you open Custom start.'); });
 $('c2Play').addEventListener('click', edPlay); $('c2Back').addEventListener('click', edBack);
 
@@ -2908,11 +3199,12 @@ const fp = new Map(); let pinch = null, dragMoved = false;
 cv.addEventListener('pointerdown', e => {
   if (!active || !g || anyPanel()) return;
   e.preventDefault(); if (e.pointerType === 'mouse') [hx, hy] = tileAt(e);
-  if (e.pointerType === 'mouse' && e.button === 2) { cancel(); return; }
+  if (e.pointerType === 'mouse' && e.button === 2) { boxMode = false; cancel(); refresh(); return; }
+  addKey = e.shiftKey;
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
   fp.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
-  if (fp.size === 1) { dragMoved = false; if (editing && edTool !== 'pan') { edPainting = true; edLast = -1; const t = tileAt(e); edApply(t[0], t[1]); } }
-  if (fp.size === 2) { const [a, b] = [...fp.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; dragMoved = true; edPainting = false; }
+  if (fp.size === 1) { dragMoved = false; box = null; if (g.rt && !editing && mode === 0 && g.winner < 0 && (boxMode || e.shiftKey)) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; box = { x0: x, y0: y, x1: x, y1: y }; } if (editing && edTool !== 'pan') { edPainting = true; edLast = -1; const t = tileAt(e); edApply(t[0], t[1]); } }
+  if (fp.size === 2) { const [a, b] = [...fp.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; dragMoved = true; box = null; edPainting = false; }
 });
 cv.addEventListener('pointermove', e => {
   const p = fp.get(e.pointerId); if (!p) return;
@@ -2924,12 +3216,15 @@ cv.addEventListener('pointermove', e => {
     camX -= dx / 2 / ts; camY -= dy / 2 / ts; applyView(); return;
   }
   if (!dragMoved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > (e.pointerType === 'mouse' ? 6 : 10)) dragMoved = true;
+  if (dragMoved && box) { const r = cv.getBoundingClientRect(); box.x1 = e.clientX - r.left; box.y1 = e.clientY - r.top; return; }
   if (dragMoved) { camX -= dx / ts; camY -= dy / ts; applyView(); }
 });
 function fpEnd(e) {
   const p = fp.get(e.pointerId); if (!p) return; fp.delete(e.pointerId);
   if (fp.size < 2) pinch = null;
   if (fp.size === 0) edPainting = false;
+  const b = box; if (fp.size === 0) box = null;
+  if (b && dragMoved && fp.size === 0) { if (e.type === 'pointerup' && active && g && !anyPanel()) boxSelect(b, e.shiftKey); return; }
   if (e.type === 'pointerup' && fp.size === 0 && !dragMoved && !editing && active && g && !anyPanel()) { [hx, hy] = tileAt(e); click(hx, hy); if (e.pointerType !== 'mouse') hx = hy = -1; }
 }
 cv.addEventListener('pointerup', fpEnd); cv.addEventListener('pointercancel', fpEnd);
@@ -2937,6 +3232,7 @@ cv.addEventListener('wheel', e => { if (!active || !g || anyPanel()) return; e.p
 $('f2Zin').addEventListener('click', () => zoomAt(1.35)); $('f2Zout').addEventListener('click', () => zoomAt(1 / 1.35)); $('f2Zfit').addEventListener('click', () => { zoom = 1; applyView(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
+const RT_DIFF_DESC = ['75% production and marching speed, slow to react and often hesitant.', 'Normal production, speed and reactions.', '115% production and marching speed, smarter and quicker to react.', '115% production and marching speed, with the fastest reactions.'];
 const DIFF_DESC = ['Unfocused and rarely coordinates. Gets 80% of normal income. Never builds support units.', 'Weighs objectives, terrain, danger and supply. Reads buffs and answers them. Uses engineers, anti-air and rockets.', 'Simulates each move\'s effect on the frontline and on supply: hunts encirclements, builds depots, bunkers and radar, researches, uses air support and commandos, counter-picks buffs. +15% income.', '+15% income, and no fixed thresholds: every move, attack, recruit, research, airstrike, paradrop, fortification, repair, structure, sabotage, treatment and trade is scored with the same position model (which includes every side\'s buff), including what the enemy can do in reply.'];
 function openStart(canCancel) { pick = JSON.parse(JSON.stringify(setup)); renderStart(); $('f2StartCancel').style.display = canCancel ? '' : 'none'; showPanel('start'); }
 let pickInfo = 0;
@@ -2944,11 +3240,13 @@ function renderStart() {
   const p = pick, ns = p.ns;
   for (const b of document.querySelectorAll('#f2Start [data-n]')) b.classList.toggle('on', +b.dataset.n === ns);
   for (const b of document.querySelectorAll('#f2Start [data-m]')) b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo);
-  if (ns === 3 && p.gm >= 2) p.gm = 0;
-  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[p.gm] + '</span><select class="stSel stSm" data-g="1" title="' + GAMEMODES[p.gm].desc + '">' + GAMEMODES.map((m, i) => '<option value="' + i + '"' + (p.gm === i ? ' selected' : '') + (i >= 2 && ns === 3 ? ' disabled' : '') + '>' + m.name + '</option>').join('') + '</select>');
+  if (ns === 3 && (p.gm === 2 || p.gm === 3)) p.gm = 0;
+  if (p.gm === RAPID) p.duo = false;
+  for (const b of document.querySelectorAll('#f2Start [data-m]')) { b.disabled = p.gm === RAPID && b.dataset.m === 'duo'; b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo); }
+  setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[p.gm] + '</span><select class="stSel stSm" data-g="1" title="' + GAMEMODES[p.gm].desc + '">' + GAMEMODES.map((m, i) => '<option value="' + i + '"' + (p.gm === i ? ' selected' : '') + ((i === 2 || i === 3) && ns === 3 ? ' disabled' : '') + '>' + m.name + '</option>').join('') + '</select>');
   setHTML('f2RoleRow', p.gm === 2 || p.gm === 3 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.gm === 3 ? (p.duo ? SIDE_NAME[r] + ' attacks' : r === 0 ? 'Attacker' : 'Defender') : p.duo ? SIDE_NAME[r] + ' carries' : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
   let bots_ = '';
-  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + DIFF_DESC[d] + '" type="button">' + n + '</button>').join('') + '</div>';
+  if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + (p.gm === RAPID ? RT_DIFF_DESC : DIFF_DESC)[d] + '" type="button">' + n + '</button>').join('') + '</div>';
   setHTML('f2BotRows', bots_);
   let bu = '';
   for (let s = 0; s < ns; s++) {
@@ -2957,7 +3255,7 @@ function renderStart() {
   }
   setHTML('f2BuffRows', bu);
   const bi = BUFFS[p.buff[Math.min(pickInfo, ns - 1)]];
-  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + GAMEMODES[p.gm].desc : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
+  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + GAMEMODES[p.gm].desc : '') + (p.gm === RAPID ? '<br>' + [...new Set(p.diff.slice(0, ns - 1))].map(d => '<b>' + DIFF[d] + ' bot:</b> ' + RT_DIFF_DESC[d]).join('<br>') : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
   const sv = loadSave(); $('f2Continue').style.display = sv ? '' : 'none'; if (sv) $('f2Continue').textContent = 'Continue · ' + saveLabel(sv);
 }
 $('f2Start').addEventListener('click', e => {
@@ -2985,7 +3283,8 @@ $('f2Supply').addEventListener('click', () => { showSupply = !showSupply; });
 $('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Mine').addEventListener('click', () => buildSel('MINE')); $('f2Farm').addEventListener('click', () => buildSel('FARM')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
 $('f2Eval').addEventListener('click', () => { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
 $('f2Sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
-$('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
+$('f2GBox').addEventListener('click', toggleBox); $('f2GAll').addEventListener('click', selectAll); $('f2GHalt').addEventListener('click', haltSelected); $('f2GNone').addEventListener('click', () => { boxMode = false; cancel(); playSfx('click'); refresh(); });
+$('f2Speed').addEventListener('click', cycleSpeed); $('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
 $('f2OverNew').addEventListener('click', () => openStart(true)); $('f2OverView').addEventListener('click', () => showPanel(null)); $('f2OverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
   if (!active) return;
@@ -3000,7 +3299,7 @@ window.addEventListener('keydown', e => {
     else if (panels.warn.classList.contains('show')) $('f2WarnNo').click();
     else if (panels.pass.classList.contains('show')) return;
     else if (anyPanel()) { if (panels.start.classList.contains('show') && g) $('f2StartCancel').click(); else exit(); }
-    else cancel();
+    else { boxMode = false; cancel(); refresh(); }
     return;
   }
   if (anyPanel() || !g) return;
@@ -3009,19 +3308,29 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
   else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25); else if (e.code === 'Digit0') { zoom = 1; applyView(); }
   else if (e.code.startsWith('Arrow')) { e.preventDefault(); const st = 3; if (e.code === 'ArrowLeft') camX -= st; if (e.code === 'ArrowRight') camX += st; if (e.code === 'ArrowUp') camY -= st; if (e.code === 'ArrowDown') camY += st; applyView(); }
-  else if (e.code === 'KeyT') tradeMan();
+  else if (e.code === 'KeyT') tradeMan(); else if (e.code === 'KeyV') cycleSpeed(); else if (e.code === 'KeyQ') selectAll(); else if (e.code === 'KeyB') toggleBox();
   else if (e.code === 'KeyE') { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); }
   else if (/^Digit[1-9]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
   else if (e.code === 'KeyG') $('f2Sug').click(); else if (e.code === 'KeyR') repairSel(); else if (e.code === 'KeyX') sabotageSel();
 });
 
 // ---- loop / lifecycle
+// the game advances 40 times a second; each frame is drawn between the last two of those steps, so movement is smooth at any refresh rate
+function drawSmooth() {
+  if (!g) { draw(); return; }
+  const a = clamp(acc / 25, 0, 1), us = [], fx = [];
+  for (const u of g.units) if (u.prx !== undefined) { us.push([u, u.rx, u.ry]); u.rx = u.prx + (u.rx - u.prx) * a; u.ry = u.pry + (u.ry - u.pry) * a; }
+  for (const f of g.fx) if (f.age >= 0 && f.age + a <= f.life) { fx.push([f, f.age]); f.age += a; }
+  draw();
+  for (const [u, x, y] of us) { u.rx = x; u.ry = y; }
+  for (const [f, age] of fx) f.age = age;
+}
 function loop(now) {
   if (!active) return;
   const dt = Math.min(120, now - lastTs); lastTs = now; acc += dt; let n = 0;
   while (acc >= 25 && n++ < 6) { tick(); acc -= 25; } if (n >= 6) acc = 0;
   if (++frameN % 5 === 0) refresh();
-  draw(); raf = requestAnimationFrame(loop);
+  drawSmooth(); raf = requestAnimationFrame(loop);
 }
 let unlocked = true;
 function tryPass() { if ($('f2LockPass').value === 'banana314') { unlocked = true; if (g && g.winner < 0) showPanel(null); else openStart(false); } else { $('f2LockErr').textContent = 'Wrong password.'; $('f2LockPass').select(); } }
@@ -3032,13 +3341,14 @@ function open() {
   if (g && g.winner < 0) showPanel(null); else { showPanel(null); playIntro(() => { if (active) openStart(false); }); }
 }
 function exit() {
-  active = false;                                                                  // no save here: the checkpoint is the start of the turn
+  if (g && g.rt && !editing) { rtPaused = true; snapshot(); }                      // Rapid saves where it is
+  active = false;                                                                  // turn-based games are not saved here: the checkpoint is the start of the turn
  cancelAnimationFrame(raf); showPanel(null);
   document.body.classList.remove('fl2'); document.body.classList.add('home');
   try { $('cardMore').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, fogDebug: T => { fogUpdate(); drawFogCanvas(T); return fogCx.getImageData(0, 0, fogCv.width, fogCv.height); }, fogW: () => W * FOGS, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
+return { open, exit, api: { WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, rtThink, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), rt: (p, sp) => { if (p !== undefined) rtPaused = p; if (sp) rtSpeed = sp; return rtPaused; }, edPlay, edOpen, state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, fogDebug: T => { fogUpdate(); drawFogCanvas(T); return fogCx.getImageData(0, 0, fogCv.width, fogCv.height); }, fogW: () => W * FOGS, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
 })();
 
 document.getElementById('cardFl2').addEventListener('click', () => {
