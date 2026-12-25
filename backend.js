@@ -11,8 +11,6 @@ const Backend = (() => {
     enabled: () => !!cfg(),
     ping: () => call('/health', {}, 30000),                                                // a sleeping free Render service can need ~30 s to wake
     getScores: game => call('/api/scores/' + encodeURIComponent(game)).then(d => d && d.scores || null),
-    getMessages: (since, name) => call('/api/messages?since=' + (+since || 0) + '&name=' + encodeURIComponent(name || '')),
-    sendMessage: (name, text) => call('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text }) }),
     postScore: (game, name, score) => call('/api/scores/' + encodeURIComponent(game), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, score }) }),
   };
 })();

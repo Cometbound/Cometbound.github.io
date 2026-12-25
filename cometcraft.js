@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  COMETCRAFT  v1.3.9  -  the aliens hired you: gather dust, build comets, wreck the Earth
+ *  COMETCRAFT  -  the aliens hired you: gather dust, build comets, wreck the Earth
  * ===================================================================================== */
 const CR = (() => {
 'use strict';

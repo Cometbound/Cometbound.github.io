@@ -1,34 +1,37 @@
-// Debug tab: password gate + a plain chat box that sends messages between devices through the Render server (server/).
+// Debug tab: password gate, then the status of the Render server (server/): Online, Starting Up or Off, and when it was last pinged.
 (() => {
   const PASS = 'debug2', $ = id => document.getElementById(id);
-  const el = $('dbg'), log = $('dbgLog'), inp = $('dbgIn'), st = $('dbgStatus'); let unlocked = false;
-  const add = m => { const d = document.createElement('div'); d.textContent = new Date(m.at).toLocaleTimeString() + '  ' + m.name + ': ' + m.text; log.appendChild(d); log.scrollTop = log.scrollHeight; };
-  const name = (() => { try { let n = localStorage.getItem('dbg.name'); if (!n) { n = 'user' + Math.floor(1000 + Math.random() * 9000); localStorage.setItem('dbg.name', n); } return n; } catch (e) { return 'user' + Math.floor(1000 + Math.random() * 9000); } })();
-  // messages go through the Render server (server/server.js): sent with POST, received by asking for anything newer every 2 seconds
-  let last = 0, timer = 0, busy = false;
-  async function poll() {
-    if (busy) return; busy = true; const r = await Backend.getMessages(last, name); busy = false;
-    if (!r) { st.textContent = 'Cannot reach the server (a sleeping free server can take up to a minute)...'; return; }
-    if (r.last < last) { last = 0; log.textContent = ''; }                              // the server restarted: start over
-    r.messages.forEach(add); if (r.messages.length) last = r.messages[r.messages.length - 1].id; else if (r.last > last && !last) last = r.last;
-    st.textContent = 'Connected as ' + name + ' - ' + r.online + ' online';
+  const el = $('dbg'), stateEl = $('dbgState'), dot = $('dbgDot'), pingEl = $('dbgPing');
+  const COLOR = { Online: '#4ade80', 'Starting Up': '#facc15', Off: '#f87171' };
+  const EVERY = 10000, GIVE_UP = 90000;                                                  // a sleeping free server needs up to about a minute to wake
+  let unlocked = false, clock = 0, next = 0, run = 0, since = 0, last = 0;
+  function show(state) { stateEl.textContent = state; dot.style.background = COLOR[state]; }
+  function age() {
+    if (!last) { pingEl.textContent = 'Last pinged: ' + (Backend.enabled() ? 'waiting for the first answer...' : 'never (no server address in backend-config.js)'); return; }
+    const s = Math.round((Date.now() - last) / 1000);
+    pingEl.textContent = 'Last pinged: ' + new Date(last).toLocaleTimeString() + ' (' + (s < 1 ? 'just now' : s + ' second' + (s === 1 ? '' : 's') + ' ago') + ')';
   }
-  function connect() {
-    if (timer) return;
-    if (!Backend.enabled()) { st.textContent = 'No server set: put the address in backend-config.js.'; return; }
-    st.textContent = 'Connecting (a sleeping free server can take up to a minute)...'; poll(); timer = setInterval(poll, 2000);
+  async function ping(token) {
+    const ok = !!(await Backend.ping()); if (token !== run) return;                        // the page was closed meanwhile
+    last = Date.now();
+    if (ok) { since = 0; show('Online'); } else { since = since || last; show(last - since < GIVE_UP ? 'Starting Up' : 'Off'); }
+    age(); next = setTimeout(() => ping(token), EVERY);
   }
-  async function send() { const t = inp.value.trim(); if (!t || !Backend.enabled()) return; inp.value = ''; inp.focus(); const r = await Backend.sendMessage(name, t); if (r) poll(); else st.textContent = 'Message not sent: cannot reach the server.'; }
+  function start() {
+    stop(); last = 0;
+    if (!Backend.enabled()) { show('Off'); age(); return; }
+    since = Date.now(); show('Starting Up'); age(); clock = setInterval(age, 1000); ping(run);
+  }
+  function stop() { run++; clearInterval(clock); clearTimeout(next); }
   function open() {
     document.getElementById('moreList').classList.remove('open');
     el.style.display = 'block';
-    if (unlocked) { $('dbgLock').style.display = 'none'; $('dbgMain').style.display = 'block'; connect(); } else { $('dbgLock').style.display = 'block'; $('dbgMain').style.display = 'none'; $('dbgPass').value = ''; $('dbgErr').textContent = ''; setTimeout(() => $('dbgPass').focus(), 50); }
+    $('dbgLock').style.display = unlocked ? 'none' : 'block'; $('dbgMain').style.display = unlocked ? 'block' : 'none';
+    if (unlocked) start(); else { $('dbgPass').value = ''; $('dbgErr').textContent = ''; setTimeout(() => $('dbgPass').focus(), 50); }
   }
   function tryPass() { if ($('dbgPass').value === PASS) { unlocked = true; open(); } else { $('dbgErr').textContent = 'Wrong password.'; $('dbgPass').select(); } }
   $('cardDebug').addEventListener('click', open);
   $('dbgGo').addEventListener('click', tryPass);
   $('dbgPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryPass(); });
-  $('dbgSend').addEventListener('click', send);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-  for (const id of ['dbgBack', 'dbgClose']) $(id).addEventListener('click', () => { el.style.display = 'none'; clearInterval(timer); timer = 0; });
+  for (const id of ['dbgBack', 'dbgClose']) $(id).addEventListener('click', () => { el.style.display = 'none'; stop(); });
 })();
