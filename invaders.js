@@ -655,7 +655,7 @@ const SI = (() => {
     active = false; state = 'title'; cancelAnimationFrame(raf); showPanel(null); root.classList.remove('playing'); closeMenu();
     mouseDown = touchDown = false; placing = -1; sellMode = false;
     document.body.classList.remove('si'); document.body.classList.add('home');
-    try { $('cardInvaders').focus(); } catch (e) { /* ignore */ }
+    try { $('cardMore').focus(); } catch (e) { /* ignore */ }
   }
 
   // ------------------------------------------------------------------ drawing
@@ -1062,6 +1062,7 @@ const SI = (() => {
 })();
 
 document.getElementById('cardInvaders').addEventListener('click', () => {
+  document.getElementById('moreList').classList.remove('open');
   document.body.classList.remove('home'); document.body.classList.add('si');
   SI.open();
 });

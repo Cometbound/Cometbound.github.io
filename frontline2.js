@@ -1,5 +1,5 @@
 /* =====================================================================================
- *  FRONTLINE 2  v1.3.8  -  turn-based strategy on a flowing frontline (ported from the Java original)
+ *  FRONTLINE 2  v1.3.9  -  turn-based strategy on a flowing frontline (ported from the Java original)
  *
  *  The frontlines are contours of influence fields summed from every unit and every owned structure (one field per side),
  *  recomputed every frame from the units' rendered positions. Where a side leads the strongest rival it holds the ground; where nobody
@@ -103,6 +103,8 @@ const GAMEMODES = [
   { k: 'break', name: 'Breakthrough', desc: 'The attacker must hold 40% of the Line, a barbed-wire band in the defender\'s half, for two turns in a row (or take the enemy HQ). The defender wins by lasting until round 25. Two players only.' },
   { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Against bots only; pause whenever you like.' },
 ];
+const AUTO_EVERY = [12, 20, 30], AUTO_START = 4;
+const RT_FIRE_PAUSE = 1.2;
 const RAPID = 4, BEAT = 3, RT_ECO = 0.25, RT_INC = [0.75, 1, 1.15, 1.15], RT_MOVE = [0.75, 1, 1.15, 1.15];                                                          // Rapid: BEAT seconds are worth one round
 // GAMEMODES: an objective (g.gm: 0 Standard, 2 Convoy, 3 Breakthrough) plus any mix of the add-ons Fog of War (g.fog) and Rapid (g.rt). Older saves and settings stored one mode number.
 const RT_BT_ROUNDS = 40, RT_BT_NEED = 0.5, RT_BT_HOLD = 20, RT_BT_WAVES = [12, 24, 36];      // Breakthrough in Rapid: a 2-minute clock (in beats), seconds the Line must be held without a break, reinforcement beats
@@ -126,7 +128,7 @@ const hsh = (ix, iy, s) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 66
 const vn = (x, y, s) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hsh(ix, iy, s) * (1 - u) + hsh(ix + 1, iy, s) * u) * (1 - v) + (hsh(ix, iy + 1, s) * (1 - u) + hsh(ix + 1, iy + 1, s) * u) * v; };
 
 class Unit {
-  constructor(t, side, x, y) { this.act = this.train = this.settle = this.still = this.prog = this.wait = this.repath = this.gx = this.gy = 0; this.path = []; this.ord = null;      // (the Rapid timers and orders)
+  constructor(t, side, x, y) { this.act = this.train = this.settle = this.still = this.prog = this.wait = this.repath = this.gx = this.gy = 0; this.path = []; this.ord = this.hop = null;      // (the Rapid timers and orders)
     this.t = t; this.side = side; this.x = x; this.y = y; this.hp = 100; this.mp = 0; this.entr = 0; this.cd = 0; this.hold = 0; this.hpHold = 0; this.rx = x + .5; this.ry = y + .5; this.vhp = 100; this.vis = 0; this.moved = this.attacked = this.fresh = this.dead = false; }
 }
 class Node { constructor(t, x, y, owner) { this.t = t; this.x = x; this.y = y; this.owner = owner; this.v = [0, 0, 0]; if (owner >= 0) this.v[owner] = 1; this.fort = 0; this.contest = 0; this.cBy = -1; this.built = false; } }
@@ -196,7 +198,7 @@ class Game {
       v: 2, gm: this.gm, fog: this.fog, rt: this.rt, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
       time: this.time, beatAcc: this.beatAcc, units: this.units.map(u => Object.assign({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh }, this.rt ? { rt: [u.act, u.train], go: u.ord && u.ord.tgt ? [u.ord.tgt.x, u.ord.tgt.y, 1] : u.ord ? [u.ord.x, u.ord.y, 0] : null } : null)),
-      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0 })), logs: this.logs.slice(-40),
+      nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0, auto: n.auto || undefined, aw: n.aw || undefined })), logs: this.logs.slice(-40),
     };
   }
   load(sv) {
@@ -207,7 +209,7 @@ class Game {
     this.ind = fill(sv.ind, 0); this.man = fill(sv.man, 0); this.airCd = fill(sv.airCd, 0); this.paraCd = fill(sv.paraCd, 0); this.exch = fill(sv.exch, 0); this.incMul = fill(sv.incMul, 1);
     this.tech = Array.from({ length: ns }, (_, s) => (sv.tech[s] || [0, 0, 0]).slice());
     for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = +o.cd || 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; if (o.rt) { u.act = +o.rt[0] || 0; u.train = +o.rt[1] || 0; } this.addUnit(u, 1); }
-    for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; this.nodes.push(nd); }
+    for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; if (o.auto) nd.auto = { t: o.auto.t | 0, left: o.auto.left | 0, every: +o.auto.every || AUTO_EVERY[1] }; nd.aw = +o.aw || 0; this.nodes.push(nd); }
     this.conv = sv.conv || null; this.bt = sv.bt || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
     if (this.rt) {
@@ -604,7 +606,7 @@ class Game {
   }
   captureNode(n, u) {
     const quiet = this.hush(u.side, n.x, n.y), prev = n.owner; n.owner = u.side; n.fort = 0;      // (sight is judged before the structure changes hands: losing one of yours in plain view is still announced)
-    n.contest = 0; n.cBy = -1;   // taking a structure also destroys its fortification
+    n.contest = 0; n.cBy = -1; n.auto = null; n.aw = 0;   // taking a structure also destroys its fortification and stops its auto-spawning
     const cost = u.t === UT.COMMANDO ? 0 : Math.min(n.t.cap, Math.max(0, u.hp - 1)); // taking a structure costs HP (never fatal), even if nobody defends it; commandos slip in free
     if (cost > 0) u.hp -= cost;
     if (!quiet) this.say(this.sn(u.side) + ' captured the ' + n.t.label + (cost > 0 ? ' (' + this.pn(u.side).toLowerCase() + ' ' + u.t.label + ' lost ' + cost + ' HP).' : '.'));
@@ -713,11 +715,14 @@ class Game {
     const trapped = e[2] >= 1.3 && rt === null;
     const dd = Math.round(e[0] * (0.88 + 0.24 * this.rnd()) * (trapped ? 1.35 : 1)), da = Math.round(e[1] * (0.88 + 0.24 * this.rnd()));
     let lead = 0; { let dd2 = Math.hypot(a.rx - (a.x + .5), a.ry - (a.y + .5)); while (dd2 > 0.004 && lead < 80) { dd2 -= Math.min(dd2, dd2 * 0.16 + 0.03); lead++; } }      // a unit still walking to its firing tile (move + attack shortcut) fires only when it gets there
-    const DL = 12 + lead; d.hold = DL; if (da > 0) a.hpHold = DL;                                  // the shot takes a moment to land: the screen keeps the old health / position until then
+    // Rapid stages the attack so it can be followed: a beat of aiming (W ticks), the shot's flight (F), then the answer (RF, fired a moment after ours)
+    const W = this.rt ? 12 : 0, F = this.rt ? (a.t.range > 1 ? Math.min(30, 14 + 3 * Math.round(Math.hypot(ox - a.x, oy - a.y))) : 9) : 0, RW = lead + W + 6, RF = 9;
+    const DL = this.rt ? lead + W + F : 12 + lead; d.hold = DL; if (da > 0) a.hpHold = this.rt ? RW + RF : DL;          // the shot takes a moment to land: the screen keeps the old health / position until then
     d.hp -= dd; a.hp -= da; a.attacked = true; a.mp = 0; a.entr = 0; d.entr = Math.max(0, d.entr - 1); if (a.t.reload) a.cd = a.t.reload;
-    this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t.range > 1 ? '#ffc800' : '#ffffff', 34, lead); this.fire('attack', a, d, dd, da);
+    const shot = this.addFx(1, a.x + .5, a.y + .5, d.x + .5, d.y + .5, null, a.t.range > 1 ? '#ffc800' : '#ffffff', this.rt ? F + 18 : 34, this.rt ? lead + W : lead); this.fire('attack', a, d, dd, da);
+    if (this.rt && shot) { Object.assign(shot, { au: a, du: d, wind: W, fly: F }); if (da > 0) { const back = this.addFx(1, d.x + .5, d.y + .5, a.x + .5, a.y + .5, null, '#ffffff', RF + 14, RW); Object.assign(back, { au: d, du: a, wind: 0, fly: RF }); } }
     this.addFx(0, d.x + .5, d.y + .1, 0, 0, '-' + dd + (trapped ? ' TRAPPED' : ''), '#ff4632', 45, DL);
-    if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45, DL);
+    if (da > 0) this.addFx(0, a.x + .5, a.y + .1, 0, 0, '-' + da, '#ffaa28', 45, this.rt ? RW + RF : DL);
     this.say(this.pn(a.side) + ' ' + a.t.label + ' hits ' + this.pn(d.side).toLowerCase() + ' ' + d.t.label + ' (' + dd + '/' + da + ')');
     const splashed = [];
     if (a.t.splash) for (let k = 0; k < 8; k++) {                                       // rocket salvo: the tiles around the target are hit too
@@ -729,10 +734,11 @@ class Game {
     for (const o of splashed) if (o.hp <= 0) this.kill(o, 'is destroyed');
     if (a.hp <= 0) this.kill(a, 'is destroyed');
     else if (!d.dead && e[2] >= 1.5 && rt) {
+      if (this.rt) d.anchor = { x: d.x, y: d.y, t: DL + 4 };                              // on screen it gives ground only once it has been hit
       this.grid[d.x][d.y] = null; d.x = rt[0]; d.y = rt[1]; this.grid[d.x][d.y] = d; d.entr = 0;
       this.say(this.pn(d.side) + ' ' + d.t.label + ' falls back.'); advance = true;
     }
-    if (advance && !a.dead && dist === 1 && !a.t.stat && a.t.range <= 1 && !this.grid[ox][oy]) { a.moved = true; a.anchor = { x: a.x, y: a.y, t: DL }; this.relocate(a, ox, oy); }       // on screen the unit stays on its firing tile until the shot has landed, then steps forward
+    if (advance && !a.dead && dist === 1 && !a.t.stat && a.t.range <= 1 && !this.grid[ox][oy]) { a.moved = true; a.anchor = { x: a.x, y: a.y, t: this.rt ? DL + 7 : DL }; this.relocate(a, ox, oy); }       // on screen the unit stays on its firing tile until the shot has landed, then steps forward
     this.contestCheck(); this.recompute(); this.checkElim();
   }
   // air defence: anti-air units near the target halve the blow, a radar of the victim's side within 6 tiles takes another 35% off
@@ -990,7 +996,7 @@ class Game {
       }
     }
   }
-  addFx(kind, x, y, x2, y2, text, c, life, delay) { if (!this.fxOn) return; this.fx.push({ kind, x, y, x2, y2, text, c, life, age: -(delay || 0) }); }       // delay: ticks before the effect starts (damage shows when the shell lands)
+  addFx(kind, x, y, x2, y2, text, c, life, delay) { if (!this.fxOn) return; const f = { kind, x, y, x2, y2, text, c, life, age: -(delay || 0) }; this.fx.push(f); return f; }       // delay: ticks before the effect starts (damage shows when the shell lands)
 }
 
 // ------------------------------------------------------------------ Rapid: the same rules in real time. There are no rounds: one "beat" (BEAT seconds) is worth what a round is worth
@@ -1004,7 +1010,7 @@ Object.assign(Game.prototype, {
   sync() {                                                                           // keep the flags the shared rules read (attacked / fresh / moved) in step with the timers
     for (const u of this.units) { u.attacked = u.act > 0; u.fresh = u.train > 0; u.moved = u.path.length > 0 || u.settle > 0; u.mp = Math.max(1, this.unitMp(u) - this.wx.pen(u.t)); }
   },
-  busy(u) { if (!this.rt) return; u.act = BEAT; u.path = []; u.ord = null; u.still = 0; u.gx = u.gy = 0; u.prog = 0; },      // healing, building, repairing and sabotage take one beat
+  busy(u) { if (!this.rt) return; u.act = BEAT; this.cutPath(u); u.ord = null; u.still = 0; },      // healing, building, repairing and sabotage take one beat
   pace(u) { const fast = u.t === UT.RECON ? 1.5 : u.t === UT.ARMOR ? 1.3 : u.t === UT.COMMANDO ? 1.2 : 1; return Math.max(1, this.unitMp(u) - this.wx.pen(u.t)) * fast * (u.side > 0 && !this.duo || this.allBots ? RT_MOVE[this.bd[u.side]] : 1) / BEAT; },      // fast units get an extra push in real time
   speed(u) { return this.pace(u) * (this.sup[u.side][u.x][u.y] ? 1 : 0.65); },      // tiles (of open ground) per second
   stepTime(u, x0, y0, x1, y1) {
@@ -1012,35 +1018,43 @@ Object.assign(Game.prototype, {
     if (this.zoc(x0, y0, u.side) && this.zoc(x1, y1, u.side)) c *= 2;                    // slipping along the enemy's front is slow
     return c / this.speed(u);
   },
-  rtPath(u, isGoal, hx, hy) {                                                        // cheapest route to a free goal tile; if there is none, to the reachable tile closest to (hx, hy)
-    const best = grid2(BIG), from = grid2(null), pq = new PQ((a, b) => a[2] < b[2]); best[u.x][u.y] = 0; pq.push([u.x, u.y, 0]);
-    let end = null, near = [u.x, u.y], nd = cheb(u.x, u.y, hx, hy), nc = 0;
+  // Marching. A unit takes one "hop" at a time: from its tile to the next free one on its route (friends are walked past). It claims the landing tile when the
+  // hop begins, and a hop that has begun is always finished, so a unit is never pulled back: new orders, halts and targets all apply from where it lands.
+  hopEnd(u) { return u.hop ? u.hop.pts[u.hop.pts.length - 1] : [u.x, u.y]; },
+  claimed(x, y, u) { for (const v of this.units) if (v !== u && v.hop) { const e = this.hopEnd(v); if (e[0] === x && e[1] === y) return true; } return false; },      // is another unit about to land here?
+  cutPath(u) {                                                                       // drop the rest of the route, keeping a step already under way
+    const h = u.hop; if (!h) { u.path = []; u.prog = 0; u.gx = u.gy = 0; return; }
+    for (let i = 0; i < h.pts.length - 1; i++) { const [x, y] = h.pts[i]; if (h.cum[i] >= u.prog && !this.grid[x][y] && !this.claimed(x, y, u)) { h.pts.length = h.cum.length = i + 1; h.need = h.cum[i]; break; } }      // a long step past friends ends at the first free tile
+    u.path = h.pts.slice();
+  },
+  dropHop(u) { u.hop = null; u.path = []; u.prog = u.wait = 0; u.gx = u.gy = 0; },                       // the unit was moved by something else (a retreat, an advance): the step is void
+  rtPath(u, isGoal, hx, hy, exact) {                                                 // cheapest route to a free goal tile; if there is none, to the reachable tile closest to (hx, hy). exact: a tile a friend still stands on will do
+    const [sx, sy] = this.hopEnd(u), best = grid2(BIG), from = grid2(null), pq = new PQ((a, b) => a[2] < b[2]); best[sx][sy] = 0; pq.push([sx, sy, 0]);
+    let end = null, near = [sx, sy], nd = cheb(sx, sy, hx, hy), nc = 0;
     while (pq.size) {
       const c = pq.pop(), x = c[0], y = c[1]; if (c[2] > best[x][y]) continue;
       const here = this.grid[x][y];
-      if (!here || here === u) { if (isGoal(x, y)) { end = [x, y]; break; } const d = cheb(x, y, hx, hy); if (d < nd || d === nd && c[2] < nc) { nd = d; near = [x, y]; nc = c[2]; } }
+      if (!here || here === u || (x === sx && y === sy) || (exact && here.side === u.side)) { if (isGoal(x, y) && (exact || !this.claimed(x, y, u))) { end = [x, y]; break; } const d = cheb(x, y, hx, hy); if (d < nd || d === nd && c[2] < nc) { nd = d; near = [x, y]; nc = c[2]; } }
       for (let k = 0; k < 8; k++) {
         const nx = x + DX8[k], ny = y + DY8[k]; if (!inb(nx, ny) || !this.ter[nx][ny].passable) continue;
         const o = this.grid[nx][ny]; if (o && o.side !== u.side) continue;
-        const cost = c[2] + this.tcost(u, this.ter[nx][ny]) * (DX8[k] && DY8[k] ? 1.4142 : 1) + (o && o !== u ? 1.5 : 0) + (this.zoc(nx, ny, u.side) ? 0.7 : 0);
+        const cost = c[2] + this.tcost(u, this.ter[nx][ny]) * (DX8[k] && DY8[k] ? 1.4142 : 1) + (o && o !== u ? 0.4 : 0) + (this.zoc(nx, ny, u.side) ? 0.7 : 0);
         if (cost < best[nx][ny]) { best[nx][ny] = cost; from[nx][ny] = c; pq.push([nx, ny, cost]); }
       }
     }
     const path = []; let p = end || near;
-    while (p && (p[0] !== u.x || p[1] !== u.y)) { path.push([p[0], p[1]]); p = from[p[0]][p[1]]; }
+    while (p && (p[0] !== sx || p[1] !== sy)) { path.push([p[0], p[1]]); p = from[p[0]][p[1]]; }
     return path.reverse();
   },
-  setPath(u, path) {                                                                 // a new route keeps the progress already made when it starts the same way
-    const a = u.path[0], b = path[0]; if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) { u.prog = 0; u.gx = u.gy = 0; }
-    u.path = path; u.wait = 0;
-  },
+  setPath(u, path) { u.path = u.hop ? u.hop.pts.concat(path) : path; u.wait = 0; },      // the new route follows on from the step under way
   orderMove(u, x, y, then) {
     if (!u || u.dead) return false;
-    this.setPath(u, this.rtPath(u, (a, b) => a === x && b === y, x, y)); u.ord = { x, y, then: then || null };
-    if (!u.path.length) this.rtArrive(u);
+    this.setPath(u, this.rtPath(u, (a, b) => a === x && b === y, x, y, true)); u.ord = { x, y, then: then || null }; u.halt = 0; u.repath = 0.5;      // (a new order is obeyed at once)
+    const e = this.hopEnd(u); if (!u.path.length && e[0] === x && e[1] === y) this.rtArrive(u);
     return true;
   },
   orderAttack(u, t) { if (!u || u.dead) return false; if (u.t.noAtk) return this.orderMove(u, t.x, t.y); u.ord = { tgt: t, lx: t.x, ly: t.y }; u.repath = 0; return true; },
+  orderStop(u) { u.ord = null; this.cutPath(u); },
   rtLine(dt) {                                                                       // Breakthrough in Rapid: the Line must be held without a break, and the defender wins when the clock runs out
     const bt = this.bt; if (!bt || this.winner >= 0) return;
     const a = bt.att, L = this.lineHold(), who = this.duo ? SIDE_NAME[a] : a === P ? 'You' : 'The enemy', pc = Math.round(100 * L.f);
@@ -1051,35 +1065,100 @@ Object.assign(Game.prototype, {
     } else if (bt.hold) { bt.hold = 0; this.say(who + ' lost the grip on the Line (' + pc + '%).'); }
     if (this.time >= RT_BT_ROUNDS * BEAT) { const df = 1 - a; this.winner = df; this.endReason = (df === P ? 'You' : 'The enemy') + ' held out until the clock ran out.'; this.say(this.endReason); }
   },
-  orderStop(u) { u.ord = null; u.path = []; u.gx = u.gy = 0; u.prog = 0; },
-  rtArrive(u) { const o = u.ord; u.path = []; u.gx = u.gy = 0; u.prog = 0; if (o && o.tgt) return; u.ord = o && o.then ? { x: u.x, y: u.y, then: o.then } : null; },
+  resume(u, dt) {                                                                    // a destination not yet reached (a fight, a retreat or a blocked road): set off again
+    const o = u.ord; if (u.x === o.x && u.y === o.y) { if (!o.then) u.ord = null; return; }
+    u.repath -= dt; if (u.repath > 0) return; u.repath = 0.5;
+    this.setPath(u, this.rtPath(u, (a, b) => a === o.x && b === o.y, o.x, o.y, true));
+  },
+  rtArrive(u) { const o = u.ord; this.cutPath(u); if (o && o.tgt) return; const e = this.hopEnd(u); u.ord = o && o.then ? { x: e[0], y: e[1], then: o.then } : null; },
   rtDo(u, then) {
     this.sync();
     if (then.k === 'build') this.buildStruct(u, then.key); else if (then.k === 'heal') this.heal(u); else if (then.k === 'repair') this.repair(u);
     else if (then.k === 'sabo' && this.sabotageTargets(u).indexOf(then.n) >= 0) this.sabotage(u, then.n);
   },
   rtStep(u, dt) {
-    let k = 0;                                                                       // index of the next tile on the route a unit can stand on: friends can be marched through (up to three of them)
-    while (k < u.path.length && k < 4) { const o = this.grid[u.path[k][0]][u.path[k][1]]; if (!o) break; if (o.side !== u.side) { k = -1; break; } k++; }
-    if (k > 0 && k >= u.path.length && this.grid[u.path[k - 1][0]][u.path[k - 1][1]].path.length && u.wait < 3) { u.wait += dt; return false; }   // a friend is just leaving the destination: wait
-    if (k < 0 || k >= u.path.length) { this.rtArrive(u); return false; }              // an enemy is in the way, or the destination is taken
-    if (k >= 4) { u.wait += dt; if (u.wait > 3) this.rtArrive(u); return false; }
-    let need = 0, x = u.x, y = u.y; for (let i = 0; i <= k; i++) { need += this.stepTime(u, x, y, u.path[i][0], u.path[i][1]); x = u.path[i][0]; y = u.path[i][1]; }
+    if (u.hop && (u.x !== u.hop.x0 || u.y !== u.hop.y0)) { this.dropHop(u); return false; }
+    if (!u.hop && !(u.hop = this.nextHop(u, dt))) return false;
     u.prog += dt; u.settle = BEAT * 0.35;
-    if (u.prog < need) { const f = u.prog / need; u.gx = (x - u.x) * f; u.gy = (y - u.y) * f; return false; }
-    u.prog = Math.min(u.prog - need, dt); u.gx = u.gy = 0; u.path.splice(0, k + 1);
-    const engaged = this.zoc(u.x, u.y, u.side);
-    const ranged = u.t.range > 1 && !(u.ord && u.ord.tgt), hadTarget = ranged && this.foeInRange(u);
+    if (u.prog < u.hop.need) { this.hopPos(u); return false; }
+    return this.land(u, dt);
+  },
+  hopTo(u, hop, x, y) {                                                              // lengthen a hop by one tile
+    const [ax, ay] = hop.pts.length ? hop.pts[hop.pts.length - 1] : [hop.x0, hop.y0]; hop.need += this.stepTime(u, ax, ay, x, y); hop.pts.push([x, y]); hop.cum.push(hop.need);
+  },
+  hopPos(u) {                                                                        // where on the way a hopping unit is, following the corners of its route
+    const h = u.hop, t = Math.min(u.prog, h.need); let i = 0; while (i < h.cum.length - 1 && h.cum[i] < t) i++;
+    const [ax, ay] = i ? h.pts[i - 1] : [h.x0, h.y0], [bx, by] = h.pts[i], t0 = i ? h.cum[i - 1] : 0, f = clamp((t - t0) / Math.max(1e-6, h.cum[i] - t0), 0, 1);
+    u.gx = ax + (bx - ax) * f - u.x; u.gy = ay + (by - ay) * f - u.y;
+  },
+  nextHop(u, dt) {                                                                   // the next step of the route, or null while the unit has to wait (or has arrived)
+    let k = -1;
+    for (let i = 0; i < u.path.length && i < 4; i++) {
+      const [x, y] = u.path[i], o = this.grid[x][y];
+      if (o && o.side !== u.side) { this.cutPath(u); u.repath = 0; return null; }    // an enemy is in the way: look for a way round
+      const marching = o && o !== u && o.path.length && o.train <= 0;
+      if ((!o || o === u || o.hop || (marching && u.wait > 0.5)) && !this.claimed(x, y, u)) { k = i; break; }      // free, or being left: a column moves off together
+      if (marching && !o.hop && u.wait < 0.15) { u.wait += dt; return null; }        // give a friend that is setting off a moment, rather than walking over it
+    }
+    if (k < 0) {
+      u.wait += dt;
+      if (u.path.length <= 4 && u.wait > 0.5) this.reroute(u); else if (u.wait > 3) { u.wait = 0; this.cutPath(u); }
+      return null;
+    }
+    const hop = { x0: u.x, y0: u.y, pts: [], cum: [], need: 0 }; for (let i = 0; i <= k; i++) this.hopTo(u, hop, u.path[i][0], u.path[i][1]);
+    u.wait = 0; return hop;
+  },
+  freeNear(u, x, y, r) {                                                             // the closest tile to (x, y) that nobody stands on, is landing on or is marching to
+    let best = null, bd = 1e9;
+    for (let a = x - r; a <= x + r; a++) for (let b = y - r; b <= y + r; b++) {
+      if (!inb(a, b) || !this.ter[a][b].passable || (this.grid[a][b] && this.grid[a][b] !== u) || this.claimed(a, b, u)) continue;
+      const d = Math.hypot(a - x, b - y) + 0.05 * Math.hypot(a - u.x, b - u.y); if (d >= bd || this.units.some(v => v !== u && v.side === u.side && v.ord && v.ord.x === a && v.ord.y === b)) continue;
+      bd = d; best = [a, b];
+    }
+    return best;
+  },
+  reroute(u) {                                                                       // the destination has been taken by somebody who is staying: settle beside it
+    u.wait = 0; const o = u.ord; if (o && o.tgt) { u.repath = 0; this.cutPath(u); return; }
+    const t = o && this.freeNear(u, o.x, o.y, 5); if (!t) { this.rtArrive(u); return; }
+    o.x = t[0]; o.y = t[1]; this.setPath(u, this.rtPath(u, (a, b) => a === t[0] && b === t[1], t[0], t[1], true)); if (!u.path.length) this.rtArrive(u);
+  },
+  land(u, dt) {
+    const h = u.hop, [x, y] = this.hopEnd(u), o = this.grid[x][y];
+    if (o && o !== u) {                                                              // the tile is not free yet
+      h.stuck = (h.stuck || 0) + dt; u.prog = h.need; this.hopPos(u);
+      const ring = [u]; let v = o; while (v && v !== u && v.side === u.side && v.hop && v.prog >= v.hop.need - 1e-9 && !ring.includes(v)) { ring.push(v); const e = this.hopEnd(v); v = this.grid[e[0]][e[1]]; }
+      if (v === u) {                                                                 // units waiting for each other's tiles (two changing places, say) all step at once
+        const to = ring.map(w => this.hopEnd(w)); for (const w of ring) this.grid[w.x][w.y] = null;
+        ring.forEach((w, i) => { w.x = to[i][0]; w.y = to[i][1]; this.grid[w.x][w.y] = w; });
+        for (const w of ring) { const n = w.hop.pts.length; w.hop = null; w.path.splice(0, n); w.prog = 0; w.gx = w.gy = 0; w.entr = 0; w.still = 0; this.relocate(w, w.x, w.y); if (!w.path.length) this.rtArrive(w); }
+        this.contestCheck(); return true;
+      }
+      if (o.side === u.side && (o.hop || (o.path.length && o.train <= 0)) && h.stuck < 1.5) return false;      // it is on its way out
+      const free = (a, b) => inb(a, b) && this.ter[a][b].passable && !this.grid[a][b] && !this.claimed(a, b, u), n = h.pts.length;
+      for (let i = n; i < u.path.length && i < n + 3; i++) {                           // carry on past it along the route...
+        const [a, b] = u.path[i]; if (this.grid[a][b] && this.grid[a][b].side !== u.side) break;
+        if (free(a, b)) { for (let j = n; j <= i; j++) this.hopTo(u, h, u.path[j][0], u.path[j][1]); h.stuck = 0; return false; }
+      }
+      const want = u.ord && !u.ord.tgt ? u.ord : { x, y }; let best = null, bd = 1e9;      // ...or step aside to the best free neighbour
+      for (let k = 0; k < 8; k++) { const a = x + DX8[k], b = y + DY8[k]; if (!free(a, b)) continue; const d = Math.hypot(a - want.x, b - want.y) + 0.3 * Math.hypot(a - u.x, b - u.y); if (d < bd) { bd = d; best = [a, b]; } }
+      if (best) { this.hopTo(u, h, best[0], best[1]); u.path = h.pts.slice(); h.stuck = 0; h.aside = true; }
+      else if (h.stuck > 1) {                                                        // boxed in: walk on to the closest free tile a little further off (never back the way it came in a jump)
+        const t = this.freeNear(u, x, y, 6); if (t) { const more = this.rtPath(u, (p2, q2) => p2 === t[0] && q2 === t[1], t[0], t[1]); for (const [a, b] of more) this.hopTo(u, h, a, b); u.path = h.pts.slice(); h.stuck = 0; h.aside = true; }
+      }
+      return false;
+    }
+    const n = h.pts.length; u.hop = null; u.prog = Math.min(u.prog - h.need, dt); u.gx = u.gy = 0; u.path.splice(0, n);
     u.entr = 0; u.still = 0; this.relocate(u, x, y); this.contestCheck();
-    if (!engaged && this.zoc(x, y, u.side) && !(u.ord && u.ord.tgt)) this.rtArrive(u);   // running into the enemy ends a march (give a new order to push on or pull back)
-    else if (!u.path.length || (ranged && !hadTarget && this.foeInRange(u))) this.rtArrive(u);   // ranged units stop at their own range instead of walking into melee
+    if (!u.path.length) {
+      const o = u.ord, short = o && !o.tgt && (u.x !== o.x || u.y !== o.y);          // only getting there (or a new order) ends a march
+      if (!short) this.rtArrive(u); else if (h.aside) this.reroute(u); else u.repath = 0;
+    }
     return true;
   },
   foeInRange(u) { return this.units.some(f => f.side !== u.side && !f.dead && this.inRange(u, u.x, u.y, f.x, f.y)); },
   rtFire(u) {
-    if (u.dead || u.train > 0 || u.act > 0 || u.t.noAtk) return false;
+    if (u.dead || u.train > 0 || u.act > 0 || u.t.noAtk || u.hop) return false;      // (a unit finishes its step before it fires)
     const ordered = u.ord && u.ord.tgt && !u.ord.tgt.dead ? u.ord.tgt : null;
-    if (u.path.length && !ordered) return false;                                     // marching units hold their fire
     if (u.t.stat && (u.path.length || u.settle > 0)) return false;
     u.moved = false; u.attacked = u.fresh = false; if (u.t.reload) u.cd = 0;
     let best = null, bv = -1e9;
@@ -1095,14 +1174,43 @@ Object.assign(Game.prototype, {
     if (u.dead) return true;
     if (!ordered) u.entr = entr >> 1;                                                  // returning fire from where it stands costs only half the dig-in
     u.act = BEAT * (u.t.reload || 1); if (u.t.reload) u.cd = u.act; u.attacked = true; u.still = 0;
-    if (u.x !== ax || u.y !== ay) { u.path = []; u.gx = u.gy = 0; u.prog = 0; }
-    if (!best.dead && (best.x !== bx || best.y !== by)) { best.path = []; best.gx = best.gy = 0; best.prog = 0; if (best.ord && !best.ord.tgt) best.ord = null; }
+    if (u.x !== ax || u.y !== ay) this.dropHop(u);                                     // (a destination survives the fight: the march picks it up again)
+    if (u.ord && !u.ord.tgt) u.halt = RT_FIRE_PAUSE;                                   // a marching unit stands for the shot, then carries on
+    if (!best.dead && (best.x !== bx || best.y !== by)) { this.dropHop(best); if (best.ord && !best.ord.tgt) best.halt = RT_FIRE_PAUSE; }
     return true;
   },
   rtBeat() {                                                                          // the beat counter: it times the weather, the paratrooper unlock and the bots' habits
     this.round++;
     if (this.round % 3 === 1) { const r = this.rnd(), w = r < 0.55 ? WX.CLEAR : r < 0.8 ? WX.RAIN : WX.SNOW; if (w !== this.wx) this.say('Weather: ' + w.label); this.wx = w; }
     if (this.bt) this.btReinforce(this.bt.att);
+  },
+  // Auto-spawn (Rapid): a city or HQ keeps recruiting one kind of unit, at most one every AUTO_EVERY[0] seconds, paying the normal price
+  autoCity(n, s) { return !!n && n.owner === s && (n.t === NT.HQ || n.t === NT.CITY); },
+  setAuto(s, n, t, left, every) {
+    if (!this.rt || !this.autoCity(n, s)) return false;
+    n.auto = { t: t.o, left: left > 0 ? left : -1, every: Math.max(AUTO_EVERY[0], every || 0) }; n.aw = Math.max(n.aw || 0, AUTO_START);      // the wait belongs to the city, so re-ordering cannot hurry it
+    return true;
+  },
+  autoTile(s, n, open) {                                                             // the free spawn tile closest to the city, or null
+    let best = null, bd = 1e9;
+    for (let x = n.x - 2; x <= n.x + 2; x++) for (let y = n.y - 2; y <= n.y + 2; y++)
+      if (inb(x, y) && open[x][y] && !this.claimed(x, y)) { const d = Math.hypot(x - n.x, y - n.y) || 9; if (d < bd) { bd = d; best = [x, y]; } }      // (the city itself only as a last resort, so it stays in view)
+    return best;
+  },
+  autoWhy(s, n) {                                                                    // why a due unit has not appeared yet ('' if nothing stands in the way)
+    const t = UT_ALL[n.auto.t];
+    if (this.ind[s] < t.ind || this.man[s] < t.man) return 'waiting for resources';
+    if (!this.sup[s][n.x][n.y]) return 'cut off from supply';
+    return this.autoTile(s, n, this.spawnTiles(s)) ? '' : 'no room to spawn';
+  },
+  autoSpawn(dt) {
+    for (const n of this.nodes) {
+      if (n.aw > 0) n.aw = Math.max(0, n.aw - dt);
+      const a = n.auto; if (!a || n.aw > 0 || n.owner < 0 || !this.alive[n.owner]) continue;
+      const s = n.owner, t = UT_ALL[a.t]; if (this.ind[s] < t.ind || this.man[s] < t.man) continue;
+      const at = this.autoTile(s, n, this.spawnTiles(s)); if (!at || !this.build(s, t, at[0], at[1])) continue;
+      n.aw = a.every; if (a.left > 0 && --a.left === 0) { n.auto = null; this.say(this.sn(s) + ' auto-spawn finished: ' + t.label + '.'); }
+    }
   },
   rtTick(dt) {
     if (this.winner >= 0) return;
@@ -1127,13 +1235,18 @@ Object.assign(Game.prototype, {
           if (seen[t.x][t.y]) { u.ord.lx = t.x; u.ord.ly = t.y; } else { this.orderMove(u, u.ord.lx, u.ord.ly); }
         }
         if (!u.ord || !u.ord.tgt) { /* now a march */ }
-        else if (t.dead) { u.ord = null; u.path = []; u.gx = u.gy = 0; }
-        else if (this.inRange(u, u.x, u.y, t.x, t.y)) { if (u.path.length) { u.path = []; u.gx = u.gy = 0; u.prog = 0; } }
+        else if (t.dead) { u.ord = null; this.cutPath(u); }
+        else if (this.inRange(u, u.x, u.y, t.x, t.y)) { if (u.path.length) this.cutPath(u); }
         else { u.repath -= dt; if (u.repath <= 0 || !u.path.length) { u.repath = 1; this.setPath(u, this.rtPath(u, (a, b) => this.inRange(u, a, b, t.x, t.y), t.x, t.y)); } }
       }
-      if (u.path.length && u.train <= 0 && this.rtStep(u, dt)) changed = true;
+      if (u.halt > 0) u.halt -= dt;
+      else {
+        if (u.ord && !u.ord.tgt && !u.path.length && !u.hop && u.train <= 0) this.resume(u, dt);
+        if (u.path.length && u.train <= 0 && this.rtStep(u, dt)) changed = true;
+      }
       const o = u.ord; if (o && o.then && !u.path.length && u.act <= 0 && u.train <= 0) { u.ord = null; this.rtDo(u, o.then); changed = true; }
     }
+    this.autoSpawn(dt);
     for (const n of this.nodes) {
       if (n.contest > 0) {                                                            // a fortified city falls after its attacker has held it for 'fort' beats
         const o = this.grid[n.x][n.y]; n.ct = (n.ct || 0) + dt;
@@ -1958,6 +2071,8 @@ function onSfx(name, a, b, c, d) {                                              
   if (g && g.rt) {                                                                    // real time: keep the bots' shopping quiet and do not stack a dozen rifle shots at once
     if ((name === 'recruit' || name === 'trade' || name === 'research') && a !== P) return;
     if (name === 'attack' && !sGate('rtatk', 140)) return;
+    const late = name === 'attack' ? 12 : name === 'kill' && a ? a.hold || a.hpHold || 0 : 0;      // the bang when the shot leaves, the wreck when it lands
+    if (late) { setTimeout(() => { if (active) playSfx(name, a, b, c, d); }, late * 25); return; }
   }
   playSfx(name, a, b, c, d);
 }
@@ -1997,6 +2112,10 @@ function click(x, y) {
   if (mode === 2) { if (u && g.airStrike(s, x, y, fogV)) mode = 0; else { g.say('Airstrike: choose a tile with an enemy unit.'); playSfx('deny'); } return; }
   if (mode === 1) { if (spawn && spawn[x][y] && g.build(s, buildType, x, y)) { mode = 0; sel = null; selReach = null; } else playSfx('deny'); return; }
   if (mode === 4) { if (g.paradrop(s, x, y)) mode = 0; else { g.say(g.paraReason(s) || 'Paradrop: choose a highlighted tile deep in enemy territory, away from enemy units' + ' (not within ' + PARA_HQ_SAFE + ' tiles of an enemy HQ).'); playSfx('deny'); } return; }
+  if (mode === 5) {                                                                   // auto-spawn: choose the city
+    const n = g.nodeAt(x, y); if (!g.autoCity(n, s)) { playSfx('deny'); return; }
+    g.setAuto(s, n, UTYPES[+$('f2AutoUnit').value || 0], +$('f2AutoN').value, +$('f2AutoEvery').value); mode = 0; playSfx('click'); refresh(); return;
+  }
   if (mode === 3) {                                                                   // fortify a city
     const n = g.nodeAt(x, y), r = g.fortify(s, n);
     if (r === true) { if (!g.nodes.some(c => !g.fortReason(s, c))) mode = 0; } else { g.say(r); playSfx('deny'); }
@@ -2021,8 +2140,8 @@ function setGroup(list) {
   if (list.length > 1) { cancel(); grp = list; } else if (list.length) select(list[0]); else cancel();
 }
 function toggleUnit(u) { const l = selected(); setGroup(l.includes(u) ? l.filter(v => v !== u) : l.concat(u)); playSfx('select'); }
-function groupMove(list, tx, ty) {                                                  // everyone gets a tile of their own around the spot, roughly keeping the formation
-  const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length, taken = new Set();
+function groupMove(list, tx, ty) {                                                  // a tile for everyone around the spot, roughly in formation
+  const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length, taken = new Set(), slots = [], who = [];
   for (const u of list.slice().sort((a, b) => cheb(a.x, a.y, tx, ty) - cheb(b.x, b.y, tx, ty))) {
     const wx = tx + clamp(Math.round((u.x - cx) * 0.8), -3, 3), wy = ty + clamp(Math.round((u.y - cy) * 0.8), -3, 3);
     let best = null, bd = 1e9;
@@ -2031,8 +2150,27 @@ function groupMove(list, tx, ty) {                                              
       const o = g.grid[x][y]; if (o && !list.includes(o) && (o.side === u.side || seenU(o))) continue;
       const d = Math.hypot(x - wx, y - wy) + 0.01 * Math.hypot(x - tx, y - ty); if (d < bd) { bd = d; best = [x, y]; }
     }
-    if (best) { taken.add(best[0] + best[1] * W); g.orderMove(u, best[0], best[1]); }
+    if (best) { taken.add(best[0] + best[1] * W); slots.push(best); who.push(u); }
   }
+  // who goes where: the matching with the least total squared distance, so that nobody has to cross or back through another's way
+  const pick = assign(who.map(u => slots.map(t => { const e = g.hopEnd(u); return (e[0] - t[0]) ** 2 + (e[1] - t[1]) ** 2; })));
+  who.forEach(u => { u.ord = null; });
+  who.map((u, i) => [u, slots[pick[i]]]).sort((a, b) => cheb(a[0].x, a[0].y, a[1][0], a[1][1]) - cheb(b[0].x, b[0].y, b[1][0], b[1][1])).forEach(([u, t]) => g.orderMove(u, t[0], t[1]));
+}
+function assign(c) {                                                                 // the Hungarian method on a square cost table: returns the column given to each row
+  const n = c.length, u = new Array(n + 1).fill(0), v = new Array(n + 1).fill(0), p = new Array(n + 1).fill(0), way = new Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    p[0] = i; let j0 = 0; const min = new Array(n + 1).fill(Infinity), used = new Array(n + 1).fill(false);
+    do {
+      used[j0] = true; const i0 = p[j0]; let d = Infinity, j1 = 0;
+      for (let j = 1; j <= n; j++) if (!used[j]) { const cur = c[i0 - 1][j - 1] - u[i0] - v[j]; if (cur < min[j]) { min[j] = cur; way[j] = j0; } if (min[j] < d) { d = min[j]; j1 = j; } }
+      for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += d; v[j] -= d; } else min[j] -= d;
+      j0 = j1;
+    } while (p[j0]);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const out = new Array(n); for (let j = 1; j <= n; j++) out[p[j] - 1] = j - 1;
+  return out;
 }
 function rtClick(u, x, y, s) {
   if (u && u.side === s) {
@@ -2079,6 +2217,26 @@ function startAir() {
   if (g.ind[s] < g.airCost(s)) { g.say('Airstrike needs ' + g.airCost(s) + ' Industry.'); return; }
   sel = null; selReach = null; mode = mode === 2 ? 0 : 2;
 }
+function startAuto() {
+  if (!humanTurn() || !g.rt) return; if (mode === 5) { mode = 0; refresh(); return; }
+  if (!g.nodes.some(n => g.autoCity(n, me()))) { g.say('You have no city to spawn units in.'); playSfx('deny'); return; }
+  cancel(); boxMode = false; mode = 5; playSfx('click'); refresh();
+}
+const cityName = (n, s) => { if (n.t === NT.HQ) return 'HQ'; const own = g.nodes.filter(c => c.t === NT.CITY && c.owner === s); return 'City ' + (own.indexOf(n) + 1); };
+function autoUi(s) {                                                                 // the panel: pickers once, then one row per city that is spawning
+  const box = $('f2Auto'), on = !!g.rt && g.winner < 0 && !editing; box.style.display = on ? '' : 'none'; if (!on) return;
+  const sel2 = $('f2AutoUnit'); if (!sel2.options.length) UTYPES.forEach((t, i) => { const o = document.createElement('option'); o.value = i; o.textContent = t.label; sel2.appendChild(o); });
+  for (const o of sel2.options) { const t = UTYPES[+o.value], txt = t.label + ' (' + t.ind + ' / ' + t.man + ')'; if (o.textContent !== txt) o.textContent = txt; }
+  const pick = $('f2AutoPick'), tip = mode === 5 ? 'Cancel: tap a gold-ringed city' : 'Choose a city [C]'; pick.classList.toggle('on', mode === 5); if (pick.textContent !== tip) pick.textContent = tip;
+  const list = $('f2AutoList'), live = g.nodes.filter(n => n.auto && n.owner === s);
+  for (const row of [...list.children]) if (!live.includes(row.node)) row.remove();
+  for (const n of live) {
+    let row = [...list.children].find(r => r.node === n);
+    if (!row) { row = document.createElement('div'); row.className = 'f2AutoRow'; row.node = n; const txt = document.createElement('span'), x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;'; x.title = x.ariaLabel = 'Stop auto-spawning here'; x.addEventListener('click', () => { n.auto = null; playSfx('click'); refresh(); }); row.append(txt, x); list.appendChild(row); }
+    const a = n.auto, why = n.aw > 0 ? '' : g.autoWhy(s, n), when = n.aw > 0 ? 'next in ' + Math.ceil(n.aw) + ' s' : why || 'next now';
+    setHTMLEl(row.firstChild, '<b>' + cityName(n, s) + ' · ' + UT_ALL[a.t].label + '</b><br>' + (a.left > 0 ? a.left + ' left' : 'no limit') + ' · every ' + a.every + ' s · ' + when);
+  }
+}
 function startFort() {
   if (!humanTurn()) return; const s = me();
   if (mode === 3) { mode = 0; return; }
@@ -2121,14 +2279,15 @@ function endPlayerTurn() {
 
 // ---- per-tick update (animation + bot sequencing), 40 ticks per second
 function animate(u, target) {
-  if (u.hold > 0) { u.hold--; return true; }                                          // a shot is still in flight at this defender: keep showing it as it was
+  const held = u.hold > 0; if (held) { u.hold--; if (!g.rt) return true; }              // a shot is still in flight at this defender: keep showing it as it was
   let ch = false; const wait = u.hpHold > 0; if (wait) { u.hpHold--; ch = true; }      // an attacker walks to its firing tile at once, but its own damage waits for the shot to land
   let tx = u.x + .5 + (u.gx || 0), ty = u.y + .5 + (u.gy || 0); if (u.anchor) { if (u.anchor.t-- > 0) { tx = u.anchor.x + .5; ty = u.anchor.y + .5; } else u.anchor = null; }
   const dx = tx - u.rx, dy = ty - u.ry, d = Math.hypot(dx, dy);
   if (d > 0.004) { const st = g.rt && d < 0.25 ? d : Math.min(d, d * 0.16 + 0.03); /* Rapid: a marching unit's target already glides, so follow it exactly */ u.rx += dx / d * st; u.ry += dy / d * st; ch = true; } else { u.rx = tx; u.ry = ty; }
-  if (wait) return ch;
+  if (wait || held) return true;
   if (Math.abs(u.vhp - u.hp) > 0.3) { u.vhp += (u.hp - u.vhp) * 0.14; ch = true; } else u.vhp = u.hp;
-  if (Math.abs(u.vis - target) > 0.001) { u.vis += Math.sign(target - u.vis) * 0.06; if (Math.abs(u.vis - target) < 0.06) u.vis = target; ch = true; }
+  if (g.rt && u.trail > u.vhp) { u.trail = Math.max(u.vhp, u.trail - 0.7); ch = true; } else u.trail = u.vhp;      // the health just lost lingers for a moment
+  if (Math.abs(u.vis - target) > 0.001) { u.vis += Math.sign(target - u.vis) * (g.rt && !target ? 0.035 : 0.06); if (Math.abs(u.vis - target) < 0.06) u.vis = target; ch = true; }
   return ch;
 }
 const movingAny = () => g.units.some(u => Math.abs(u.rx - u.x - .5) > 0.01 || Math.abs(u.ry - u.y - .5) > 0.01);
@@ -2359,8 +2518,22 @@ function drawNode(n0) {
   }
 }
 function face(u, a) { u._a = a; }
+let kicks = new Map();
+function shotKicks() {                                                               // Rapid: how each unit leans, recoils and flinches for the shots in the air
+  const m = new Map(), of = u => { let k = m.get(u); if (!k) m.set(u, k = { x: 0, y: 0, flash: 0 }); return k; };
+  for (const f of g.fx) {
+    if (!f.fly || f.age < -f.wind) continue;
+    const dx = f.x2 - f.x, dy = f.y2 - f.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, a = of(f.au), t = f.age;
+    let push = 0;
+    if (t < 0) { const p = 1 + t / Math.max(1, f.wind); push = -0.13 * p * p; }                                    // drawing back
+    else if (t < 11) push = f.au.t.range > 1 ? -0.22 * (1 - t / 11) : 0.34 * Math.sin(Math.PI * t / 11) - 0.13 * Math.max(0, 1 - t / 3);      // recoil, or a lunge at the enemy
+    a.x += ux * push; a.y += uy * push;
+    const hit = t - f.fly; if (hit >= 0 && hit < 14) { const d = of(f.du), q = 1 - hit / 14, jit = Math.sin(hit * 2.3) * 0.08 * q; d.x += ux * 0.13 * q - uy * jit; d.y += uy * 0.13 * q + ux * jit; d.flash = Math.max(d.flash, q); }
+  }
+  return m;
+}
 function drawUnit(u, ghost) {
-  const cx = ox + u.rx * ts, cy = oy + u.ry * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && (g.rt ? u.train > 0 : u.mp <= 0 && u.attacked);
+  const k = kicks.get(u), cx = ox + (u.rx + (k ? k.x : 0)) * ts, cy = oy + (u.ry + (k ? k.y : 0)) * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && (g.rt ? u.train > 0 : u.mp <= 0 && u.attacked);
   ctx.save(); ctx.globalAlpha = clamp(u.vis, 0, 1) * (spent ? 0.72 : 1) * (fogV && u.side !== me() ? 1 - .7 * fogAt(u.rx, u.ry) : 1);      // an enemy at the edge of your sight is seen through the mist
   rr(ctx, cx - w / 2 + 1.5, cy - h / 2 + 2, w, h, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
   const c = SIDE_COL[u.side], gr = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); gr.addColorStop(0, shade(c, 1.43)); gr.addColorStop(1, shade(c, 0.7));
@@ -2378,8 +2551,10 @@ function drawUnit(u, ghost) {
   else if (T === UT.COMMANDO) { ctx.moveTo(cx, cy - sh * 1.15); ctx.lineTo(cx + sw * .38, cy - sh * .3); ctx.lineTo(cx + sw * 1.05, cy); ctx.lineTo(cx + sw * .38, cy + sh * .3); ctx.lineTo(cx, cy + sh * 1.15); ctx.lineTo(cx - sw * .38, cy + sh * .3); ctx.lineTo(cx - sw * 1.05, cy); ctx.lineTo(cx - sw * .38, cy - sh * .3); ctx.closePath(); ctx.fill(); }
   else if (T === UT.CONVOY) { ctx.lineWidth = 2.2; ctx.strokeRect(cx - sw * 1.05, cy - sh * .8, sw * 1.2, sh * 1.5); ctx.beginPath(); ctx.moveTo(cx + sw * .15, cy - sh * .1); ctx.lineTo(cx + sw * .8, cy - sh * .1); ctx.lineTo(cx + sw * 1.05, cy + sh * .25); ctx.lineTo(cx + sw * 1.05, cy + sh * .7); ctx.lineTo(cx + sw * .15, cy + sh * .7); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.arc(cx - sw * .55, cy + sh * .8, sh * .22, 0, 6.283); ctx.arc(cx + sw * .6, cy + sh * .8, sh * .22, 0, 6.283); ctx.fill(); }
   else if (T === UT.SIEGE) { ctx.lineWidth = 2.8; ctx.ellipse(cx - sw * .15, cy, sw * .85, sh * .95, 0, 0, 6.283); ctx.stroke(); ctx.beginPath(); ctx.lineWidth = 2.4; ctx.moveTo(cx, cy); ctx.lineTo(cx + sw * 1.35, cy); ctx.stroke(); }
+  if (k && k.flash) { rr(ctx, cx - w / 2, cy - h / 2, w, h, 5); ctx.fillStyle = 'rgba(255,255,255,' + (0.8 * k.flash * k.flash).toFixed(3) + ')'; ctx.fill(); }
   const f = clamp(u.vhp / 100, 0, 1);
   ctx.fillStyle = 'rgba(0,0,0,.67)'; ctx.fillRect(cx - w / 2, cy + h / 2 + 1, w, 3.5);
+  if (g.rt && u.trail > u.vhp) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(cx - w / 2 + w * f, cy + h / 2 + 1, w * (clamp(u.trail / 100, 0, 1) - f), 3.5); }
   ctx.fillStyle = f > 0.6 ? 'rgb(90,220,90)' : f > 0.3 ? 'rgb(240,200,60)' : 'rgb(240,70,60)'; ctx.fillRect(cx - w / 2, cy + h / 2 + 1, w * f, 3.5);
   ctx.fillStyle = 'rgb(255,240,150)'; for (let i = 0; i < u.entr; i++) ctx.fillRect(cx - w / 2 + 2 + i * 4, cy - h / 2 - 3, 3, 2.5);
   if (!ghost && u.cd > 0) {                                                         // cooldown badge: a rocket still reloading, a commando recovering
@@ -2399,9 +2574,44 @@ const tileSoft = (x, y, c, a) => { const px = ox + x * ts, py = oy + y * ts; ctx
 
 
 // ---- combat effects
+function drawShot(f) {                                                               // Rapid: aim line, then tracers / shell / rockets that travel to the target, then the hit
+  const au = f.au, du = f.du, T = au.t, t = f.age, F = f.fly;
+  if (t <= 0) { f.x = au.rx; f.y = au.ry; }                                          // it leaves from where the shooter is now...
+  if (t < F) { f.x2 = du.rx; f.y2 = du.ry; }                                         // ...and follows its target until it lands
+  const X = ox + f.x * ts, Y = oy + f.y * ts, X2 = ox + f.x2 * ts, Y2 = oy + f.y2 * ts, dx = X2 - X, dy = Y2 - Y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const arc = T === UT.ART, rocket = T === UT.ROCKET, heavy = T === UT.ARMOR || T === UT.SIEGE, mx = X + ux * ts * .42, my = Y + uy * ts * .42;
+  ctx.save(); ctx.lineCap = 'round';
+  if (t < 0) {                                                                       // taking aim
+    const p = 1 + t / Math.max(1, f.wind);
+    if (seenU(au)) { ctx.strokeStyle = 'rgba(' + SIDE_RGB[au.side].join(',') + ',' + (.75 * p).toFixed(3) + ')'; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.lineDashOffset = -p * 24; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + (X2 - mx) * p, my + (Y2 - my) * p); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,220,120,' + (.8 * p).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(mx, my, ts * .11 * p, 0, 6.283); ctx.fill(); }
+    ctx.restore(); return;
+  }
+  if (!f._fired) { f._fired = true; for (let i = 0; i < (rocket || heavy || arc ? 7 : 4); i++) spawn2(f.x + ux * .45, f.y + uy * .45, ux * (.6 + Math.random()) + (Math.random() - .5) * .5, uy * (.6 + Math.random()) + (Math.random() - .5) * .5, .28, .05, '#ffd35a', 1, 0); spawn2(f.x + ux * .45, f.y + uy * .45, ux * .25, uy * .25 - .2, .7, rocket || arc ? .2 : .12, 'rgba(90,86,80,1)', 0, 0); }
+  ctx.globalCompositeOperation = 'lighter';
+  if (t < 7) { const fa = 1 - t / 7, r = ts * (heavy || arc || rocket ? .72 : .46), gr = ctx.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, 'rgba(255,240,170,' + fa + ')'); gr.addColorStop(1, 'rgba(255,150,40,0)'); ctx.fillStyle = gr; ctx.fillRect(mx - r, my - r, r * 2, r * 2); }
+  const n = arc || heavy ? 1 : rocket ? 4 : 3;                                         // one shell, a salvo of rockets, or a short burst
+  for (let i = 0; i < n; i++) {
+    const t0 = i * (rocket ? 2.4 : 2), p = (t - t0) / Math.max(4, F - t0); if (p < 0 || p > 1) continue;
+    const spread = n > 1 ? (i - (n - 1) / 2) * ts * (rocket ? .3 : .09) : 0, at = q => { const bow = Math.sin(Math.PI * q); return [X + dx * q - uy * spread * bow, Y + dy * q + ux * spread * bow - (arc ? bow * ts * 1.5 : rocket ? bow * ts * .7 : 0)]; };
+    const [hx2, hy2] = at(p), [tx, ty] = at(Math.max(0, p - (arc || rocket ? .16 : .3)));
+    ctx.strokeStyle = arc || rocket ? 'rgba(255,170,70,.75)' : 'rgba(255,240,190,.9)'; ctx.lineWidth = heavy ? 4 : arc || rocket ? 3 : 2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx2, hy2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx2, hy2, heavy || arc ? 3.8 : rocket ? 3 : 1.9, 0, 6.283); ctx.fill();
+    if ((arc || rocket) && Math.random() < .5) spawn2((tx - ox) / ts, (ty - oy) / ts, 0, -.1, .55, .09, 'rgba(120,116,108,1)', 0, 0);
+    if (arc) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(X + dx * p, Y + dy * p, 4, 2, 0, 0, 6.283); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }
+  }
+  if (t >= F) {                                                                      // the hit
+    const ik = (t - F) / (f.life - F), big = arc || rocket || heavy;
+    if (!f._hit) { f._hit = true; addScar(f.x2, f.y2, big ? .34 : .16); for (let i = 0; i < (big ? 12 : 7); i++) spawn2(f.x2, f.y2, (Math.random() - .5) * 2, (Math.random() - .8) * 1.5, .5, .05, '#ffb347', 1, 3); for (let i = 0; i < (big ? 6 : 3); i++) spawn2(f.x2 + (Math.random() - .5) * .25, f.y2, (Math.random() - .5) * .3, -.22 - Math.random() * .2, 1.1, big ? .22 : .13, 'rgba(60,56,52,1)', 0, 0); }
+    if (ik < .75) { const e = ik / .75, r = ts * (big ? .95 : .55) * (.35 + e), gr = ctx.createRadialGradient(X2, Y2, 0, X2, Y2, r); gr.addColorStop(0, 'rgba(255,250,200,' + (1 - e) + ')'); gr.addColorStop(.5, 'rgba(255,140,40,' + (.7 * (1 - e)) + ')'); gr.addColorStop(1, 'rgba(200,40,20,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X2, Y2, r, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,235,190,' + (.65 * (1 - e)) + ')'; ctx.lineWidth = 2.5 * (1 - e) + .5; ctx.beginPath(); ctx.arc(X2, Y2, ts * (.3 + (big ? 1 : .6) * e), 0, 6.283); ctx.stroke(); }
+  }
+  ctx.restore();
+}
 function drawFx(dtp) {
   for (const f of g.fx) {
-    if (f.age < 0) continue;
+    if (f.age < 0 && !(f.wind && f.age >= -f.wind)) continue;
+    if (f.fly) { drawShot(f); continue; }
     const k = f.age / f.life, X = ox + f.x * ts, Y = oy + f.y * ts;
     if (f.kind === 0) { ctx.font = 'bold ' + Math.max(11, ts / 2) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.globalAlpha = clamp(2.2 - 2.2 * k, 0, 1); outlined(f.text, X, oy + (f.y - k * .9) * ts, f.c); ctx.globalAlpha = 1; }
     else if (f.kind === 1) {
@@ -2588,6 +2798,12 @@ function draw() {
     const okc = !g.fortReason(me(), n), px = ox + (n.x + .5) * ts, py = oy + (n.y + .5) * ts;
     ctx.strokeStyle = okc ? 'rgba(255,226,122,' + (.6 + .4 * Math.sin(T * 6)) + ')' : 'rgba(255,255,255,.25)'; ctx.lineWidth = okc ? 3 : 1.5; ctx.setLineDash(okc ? [] : [3, 3]); ctx.beginPath(); ctx.arc(px, py, ts * (okc ? .85 : .7), 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
   }
+  if (mode === 5 && humanTurn()) for (const n of g.nodes) if (g.autoCity(n, me())) { ctx.strokeStyle = 'rgba(255,226,122,' + (.6 + .4 * Math.sin(T * 6)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ox + (n.x + .5) * ts, oy + (n.y + .5) * ts, ts * .85, 0, 6.283); ctx.stroke(); }
+  if (g.rt) for (const n of g.nodes) if (n.auto && n.owner === me()) {               // badge: this city is spawning units (how many are left)
+    const px = ox + (n.x + .5) * ts + ts * .42, py = oy + (n.y + .5) * ts - ts * .42, r = Math.max(7, ts * .27), t = UT_ALL[n.auto.t], f = 1 - n.aw / n.auto.every;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 6.283); ctx.fillStyle = '#141d3a'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(px, py, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(f, 0, 1)); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(r * 1.15) + 'px ' + SANS_; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n.auto.left > 0 ? n.auto.left : '∞', px, py + 1); ctx.textBaseline = 'alphabetic';
+  }
   if (g.rt) drawOrders(T);
   if (sel && selReach && !sel.dead) {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (selReach[x][y] < BIG && selReach[x][y] <= sel.mp + 1e-6 && !g.grid[x][y]) tileSoft(x, y, 'rgb(255,255,255)', .26 + .06 * Math.sin(T * 4 + x + y));
@@ -2618,6 +2834,7 @@ function draw() {
   }
   if (inb(hx, hy)) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; rr(ctx, ox + hx * ts + 1, oy + hy * ts + 1, ts - 2, ts - 2, Math.max(2, ts * .14)); ctx.stroke(); }
   const all = g.units.filter(seenU).sort((a, b) => a.ry - b.ry);
+  kicks = g.rt ? shotKicks() : new Map();
   for (const u of g.ghosts) if (seenU(u)) drawUnit(u, true);
   for (const u of all) drawUnit(u, false);
   { const cu = g.convoyUnit && g.convoyUnit(); if (cu && seenU(cu)) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -T * 10; ctx.beginPath(); ctx.arc(ox + cu.rx * ts, oy + cu.ry * ts, ts * .72, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); } }
@@ -2762,6 +2979,7 @@ function hintText(s, pt) {
   if (mode === 1) return 'Tap a <b class="grn">green tile</b> next to your HQ or a supplied city to place the ' + buildType.label + '. Esc cancels.';
   if (mode === 2) return 'Tap an <b class="gold">enemy unit</b> to bomb it. Enemies up to 2 tiles away are hit too.';
   if (mode === 4) return 'Tap a <b class="blue">light-blue tile</b> deep in enemy territory, away from enemy units. The squad lands with ' + PARA_HP + ' HP, is cut off from supply and can act next turn: aim for an undefended city or factory.';
+  if (mode === 5) return 'Tap a <b class="gold">gold-ringed city</b> (or your HQ) to auto-spawn the chosen unit there. Esc cancels.';
   if (mode === 3) return 'Tap a <b class="gold">gold-ringed city</b> to fortify it. Each level makes an enemy take one more round to capture it. Esc cancels.';
   if (sel && !sel.dead) {
     if (sel.attacked) return 'This unit has already acted this turn. Select another one, or press End turn.';
@@ -2778,6 +2996,7 @@ function territory() {                                                          
 function refresh() {
   if (!g) return;
   groupBar();
+  autoUi(humanTurn() ? me() : P);
   sugUpdate();
   const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
   $('f2Speed').style.display = rt ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
@@ -3210,7 +3429,7 @@ function edPlay() {
   const sv = eg.serialize();
   sv.ind = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2])); sv.man = [0, 1, 2].slice(0, ns).map(s => Math.max(0, d.res[s * 2 + 1])); sv.round = clamp(d.round, 1, gm === 3 && !rtOn ? BT_ROUNDS - 3 : 40); sv.wx = d.wx;
   sv.turn = P; sv.winner = -1; sv.endReason = ''; sv.airCd = new Array(ns).fill(0); sv.paraCd = new Array(ns).fill(0); sv.exch = new Array(ns).fill(0); sv.logs = [];
-  for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; }
+  for (const o of sv.nodes) { o.contest = 0; o.cBy = -1; delete o.auto; delete o.aw; }
   sv.v = 2; sv.ns = ns; sv.gm = gm; sv.fog = d.fog; sv.rt = rtOn; sv.conv = null; sv.bt = null; sv.time = 0; sv.beatAcc = 0; sv.buff = new Array(ns).fill(0); sv.bd = [0, lv, lv2]; sv.diff = lv; sv.duo = isDuo; sv.alive = new Array(ns).fill(true); sv.airUsed = new Array(ns).fill(0); sv.paraUsed = new Array(ns).fill(0); sv.incMul = new Array(ns).fill(1);
   const game = new Game((Math.random() * 4294967295) >>> 0, lv, isDuo, sv);
   for (const u of game.units) { u.mp = Math.max(1, game.unitMp(u) - game.wx.pen(u.t)); u.moved = u.attacked = u.fresh = false; u.entr = 0; u.vis = 1; }
@@ -3335,7 +3554,7 @@ $('f2Supply').addEventListener('click', () => { showSupply = !showSupply; });
 $('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Mine').addEventListener('click', () => buildSel('MINE')); $('f2Farm').addEventListener('click', () => buildSel('FARM')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
 $('f2Eval').addEventListener('click', () => { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
 $('f2Sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
-$('f2GBox').addEventListener('click', toggleBox); $('f2GAll').addEventListener('click', selectAll); $('f2GHalt').addEventListener('click', haltSelected); $('f2GNone').addEventListener('click', () => { boxMode = false; cancel(); playSfx('click'); refresh(); });
+$('f2AutoPick').addEventListener('click', startAuto); $('f2GBox').addEventListener('click', toggleBox); $('f2GAll').addEventListener('click', selectAll); $('f2GHalt').addEventListener('click', haltSelected); $('f2GNone').addEventListener('click', () => { boxMode = false; cancel(); playSfx('click'); refresh(); });
 $('f2Speed').addEventListener('click', cycleSpeed); $('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
 $('f2OverNew').addEventListener('click', () => openStart(true)); $('f2OverView').addEventListener('click', () => showPanel(null)); $('f2OverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
@@ -3361,7 +3580,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyM') { soundOn = !soundOn; if (soundOn) playSfx('click'); }
   else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25); else if (e.code === 'Digit0') { zoom = 1; applyView(); }
   else if (e.code.startsWith('Arrow')) { e.preventDefault(); const st = 3; if (e.code === 'ArrowLeft') camX -= st; if (e.code === 'ArrowRight') camX += st; if (e.code === 'ArrowUp') camY -= st; if (e.code === 'ArrowDown') camY += st; applyView(); }
-  else if (e.code === 'KeyT') tradeMan(); else if (e.code === 'KeyV') cycleSpeed(); else if (e.code === 'KeyQ') selectAll(); else if (e.code === 'KeyB') toggleBox();
+  else if (e.code === 'KeyC') startAuto(); else if (e.code === 'KeyT') tradeMan(); else if (e.code === 'KeyV') cycleSpeed(); else if (e.code === 'KeyQ') selectAll(); else if (e.code === 'KeyB') toggleBox();
   else if (e.code === 'KeyE') { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); }
   else if (/^Digit[1-9]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
   else if (e.code === 'KeyG') $('f2Sug').click(); else if (e.code === 'KeyR') repairSel(); else if (e.code === 'KeyX') sabotageSel();
@@ -3373,7 +3592,7 @@ function drawSmooth() {
   if (!g) { draw(); return; }
   const a = clamp(acc / 25, 0, 1), us = [], fx = [];
   for (const u of g.units) if (u.prx !== undefined) { us.push([u, u.rx, u.ry]); u.rx = u.prx + (u.rx - u.prx) * a; u.ry = u.pry + (u.ry - u.pry) * a; }
-  for (const f of g.fx) if (f.age >= 0 && f.age + a <= f.life) { fx.push([f, f.age]); f.age += a; }
+  for (const f of g.fx) if ((f.age >= 0 || (f.wind && f.age >= -f.wind)) && f.age + a <= f.life) { fx.push([f, f.age]); f.age += a; }
   draw();
   for (const [u, x, y] of us) { u.rx = x; u.ry = y; }
   for (const [f, age] of fx) f.age = age;

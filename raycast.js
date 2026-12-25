@@ -1,5 +1,5 @@
 /* =====================================================================
- *  COMETBOUND GAMES v1.3.8  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
+ *  COMETBOUND GAMES v1.3.9  -  home menu + RAYCAST ARENA (FPS) + COMET INVADERS + COMETGUESSR + FRONTLINE, one HTML file.
  *
  *  Desktop : WASD move, mouse look (click to capture), click/Space fire,
  *            1/2/3/Q/wheel weapons, Shift run, [ ] sensitivity, I invert Y,
@@ -1244,5 +1244,5 @@ window.addEventListener('pagehide', () => { if (state === ST_PLAY) saveRay(); })
 for (const id of ['rcStartMenu', 'rcPauseMenu', 'rcOverMenu']) document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); goHome(); });
 reset();
 syncBody();
-document.getElementById('cardInvaders').focus();
+document.getElementById('cardGeo').focus();
 requestAnimationFrame(frame);
