@@ -2,6 +2,7 @@
 //   GET  /health                -> { ok: true, version, uptime, mp }   (mp = multiplayer protocol, 0 when "ws" is not installed)
 //   GET  /api/scores/:game      -> top 20 scores for a game, best first
 //   POST /api/scores/:game      -> body { name, score } adds a score
+//   GET  /api/skin/:username    -> { name, slim, png } the skin of a Minecraft account, fetched from Mojang (a browser cannot)
 //   WS   /mp                    -> ClaudeCraft multiplayer worlds (rooms with a join code; see the handlers below)
 // Environment variables (all optional):
 //   PORT            port to listen on (Render sets this itself)
@@ -25,6 +26,39 @@ const hits = new Map();                                                         
 function limited(ip) { const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 60000); h.push(now); hits.set(ip, h); return h.length > 240; }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 60000)) hits.delete(k); }, 60000).unref();
 function send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(b), 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin', 'Cache-Control': 'no-store' }); res.end(b); }
+// ------------------------------------------------------------------------------------------ Minecraft skins
+// Only Mojang's own hosts are ever contacted, with a checked username, account id and picture address.
+const MC_NAME = /^[A-Za-z0-9_]{1,16}$/, skinCache = new Map(), skinHits = new Map();
+const mcFetch = url => fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'cometbound-server' } });
+const refuse = (code, error) => ({ code, body: { error } });
+const BUSY = 'Minecraft is limiting requests right now. Try again in a minute.', DOWN = 'Minecraft\'s account service did not answer properly. Try again later.';
+async function lookUpSkin(name) {
+  let r = await mcFetch('https://api.mojang.com/users/profiles/minecraft/' + name);
+  if (r.status === 403 || r.status >= 500) r = await mcFetch('https://api.minecraftservices.com/minecraft/profile/lookup/name/' + name);   // the newer address of the same lookup
+  if (r.status === 404 || r.status === 204) return refuse(404, 'There is no Minecraft account with that username.');
+  if (r.status === 429) return refuse(503, BUSY); if (!r.ok) return refuse(502, DOWN);
+  const id = String((await r.json()).id || ''); if (!/^[0-9a-f]{32}$/i.test(id)) return refuse(502, DOWN);
+  r = await mcFetch('https://sessionserver.mojang.com/session/minecraft/profile/' + id);
+  if (r.status === 429) return refuse(503, BUSY); if (r.status !== 200) return refuse(502, DOWN);
+  const profile = await r.json(), prop = (profile.properties || []).find(p => p.name === 'textures');
+  const skin = prop && ((JSON.parse(Buffer.from(prop.value, 'base64').toString('utf8')).textures) || {}).SKIN;
+  if (!skin) return refuse(404, 'That account uses a default Minecraft skin, which cannot be copied here.');
+  const at = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{20,80})$/i.exec(skin.url || ''); if (!at) return refuse(502, DOWN);
+  r = await mcFetch('https://textures.minecraft.net/texture/' + at[1]); if (!r.ok) return refuse(502, DOWN);
+  const png = Buffer.from(await r.arrayBuffer());
+  if (png.length > 24000 || png.length < 24 || png.toString('hex', 0, 8) !== '89504e470d0a1a0a') return refuse(502, DOWN);
+  return { code: 200, body: { name: cleanName(profile.name || name), slim: !!(skin.metadata && skin.metadata.model === 'slim'), png: 'data:image/png;base64,' + png.toString('base64') } };
+}
+async function sendSkin(res, ip, name) {
+  const key = name.toLowerCase(), now = Date.now(), old = skinCache.get(key);
+  if (old && now - old.at < 600000) return send(res, old.code, old.body);
+  const h = (skinHits.get(ip) || []).filter(t => now - t < 60000); if (h.length >= 10) return send(res, 429, { error: 'Too many skin lookups. Wait a minute.' });
+  h.push(now); skinHits.set(ip, h); if (skinHits.size > 1000) skinHits.delete(skinHits.keys().next().value);
+  let out; try { out = await lookUpSkin(name); } catch (e) { console.error('skin lookup failed:', e.message); out = refuse(502, 'Could not reach Minecraft\'s account service. Try again later.'); }
+  if (out.code === 200 || out.code === 404) { if (skinCache.size >= 200) skinCache.delete(skinCache.keys().next().value); skinCache.set(key, { at: now, code: out.code, body: out.body }); }
+  send(res, out.code, out.body);
+}
+
 const server = http.createServer((req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   let url; try { url = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { error: 'bad address' }); }
@@ -32,6 +66,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (limited(ip)) return send(res, 429, { error: 'too many requests' });
   if (url.pathname === '/' || url.pathname === '/health') return send(res, 200, { ok: true, name: 'cometbound-server', version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000), mp: WebSocketServer ? PROTO : 0 });
+  if (parts[0] === 'api' && parts[1] === 'skin' && parts.length === 3 && req.method === 'GET') return MC_NAME.test(parts[2]) ? sendSkin(res, ip, parts[2]) : send(res, 400, { error: 'That is not a Minecraft username.' });
   if (parts[0] === 'api' && parts[1] === 'scores' && GAMES.test(parts[2] || '') && parts.length === 3) {
     const game = parts[2];
     if (req.method === 'GET') return send(res, 200, { game, scores: (scores[game] || []).slice(0, 20) });

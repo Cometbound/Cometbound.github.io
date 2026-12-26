@@ -1267,6 +1267,7 @@ function render() {
   // entities (opaque textured geometry built every frame)
   buildEntities(S, eye, view);
   if (dyn.n) { gl.bindBuffer(gl.ARRAY_BUFFER, bufDyn); gl.bufferData(gl.ARRAY_BUFFER, dyn.data(), gl.DYNAMIC_DRAW); bindVB(bufDyn); gl.drawArrays(gl.TRIANGLES, 0, dyn.n); }
+  drawHerd();                                                                         // animals, each kind with its own sheet
   drawBodies(G.who);                                                                  // players, each with their own skin
   // block selection
   gl.useProgram(progLine); if (G.target && !G.ui) { const t = G.target, bb = selBox(t.id, t.x, t.y, t.z); gl.uniformMatrix4fv(UL.u_mvp, false, mvp); gl.uniform3f(UL.u_off, bb[0] - .003, bb[1] - .003, bb[2] - .003); gl.uniform3f(UL.u_sc, bb[3] - bb[0] + .006, bb[4] - bb[1] + .006, bb[5] - bb[2] + .006); gl.uniform4f(UL.u_col, 0, 0, 0, .75); gl.bindBuffer(gl.ARRAY_BUFFER, bufLine); const loc = gl.getAttribLocation(progLine, 'a_p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 12, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.LINES, 0, 24); gl.disable(gl.BLEND); }
@@ -1317,7 +1318,8 @@ const BOXF = [[[1, 0, 0], [0, 0, 0], .8], [[-1, 0, 0], [0, 0, 0], .8]];
 // a rotated box: center c, half sizes h, rotation (yaw about y after pitch about x around pivot offset). Used for every part of every mob.
 function pushBox(vb, cx, cy, cz, hx, hy, hz, tile, l, o) {
   o = o || {}; const yaw = o.yaw || 0, pit = o.pitch || 0, pv = o.pivot || [0, 0, 0], cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
-  const tr = (x, y, z) => { y -= pv[1]; z -= pv[2]; let y2 = y * cp - z * sp, z2 = y * sp + z * cp; y = y2 + pv[1]; z = z2 + pv[2]; const rx = x * cyw + z * syw, rz = -x * syw + z * cyw; return [(o.ox || 0) + rx, (o.oy || 0) + y, (o.oz || 0) + rz]; };
+  const cr = Math.cos(o.roll || 0), sr = Math.sin(o.roll || 0);
+  const tr = (x, y, z) => { y -= pv[1]; z -= pv[2]; let y2 = y * cp - z * sp, z2 = y * sp + z * cp; y = y2 + pv[1]; z = z2 + pv[2]; if (o.roll) { const dx = x - o.rx0, dy = y - o.ry0; x = o.rx0 + dx * cr - dy * sr; y = o.ry0 + dx * sr + dy * cr; } const rx = x * cyw + z * syw, rz = -x * syw + z * cyw; return [(o.ox || 0) + rx, (o.oy || 0) + y, (o.oz || 0) + rz]; };
   const X = [-hx, hx], Y = [-hy, hy], Z = [-hz, hz], C = (i, j, k) => tr(cx + X[i], cy + Y[j], cz + Z[k]), t = tileUV(tile, o.u0 || 0, o.v0 || 0, o.u1 === undefined ? 1 : o.u1, o.v1 === undefined ? 1 : o.v1), L = sh => [[l[0], l[1], sh], [l[0], l[1], sh], [l[0], l[1], sh], [l[0], l[1], sh]];
   vb.quad(C(0, 1, 0), C(1, 1, 0), C(1, 1, 1), C(0, 1, 1), t, L(1)); vb.quad(C(0, 0, 1), C(1, 0, 1), C(1, 0, 0), C(0, 0, 0), t, L(.55));
   vb.quad(C(0, 0, 1), C(1, 0, 1), C(1, 1, 1), C(0, 1, 1), t, L(.75)); vb.quad(C(1, 0, 0), C(0, 0, 0), C(0, 1, 0), C(1, 1, 0), t, L(.75));
@@ -1345,6 +1347,7 @@ function buildEntities(S, eye, view) {
   for (const v of g.vehicles) drawVehicle(dyn, v);
   if (g.rain > .05) drawRain(dyn, g); if (g.bobber) drawBobber(dyn, g.bobber);
   for (const m of g.mobs) drawMob(dyn, m, time);
+  for (const c of g.corpses || []) if (!c.who) drawMob(dyn, Object.assign(c.m, tipped(c), { hurt: c.t < .6 ? 1 : 0 }), time);
   g.who = people(); for (const m of g.who) drawGear(dyn, m);
   for (const p of g.parts) { const l = lightAt(p.x, p.y, p.z); const t = tileUV(p.tile, p.u, p.v, p.u + .25, p.v + .25), c = Math.cos(g.p.yaw), s = Math.sin(g.p.yaw), z = p.sz; const rx = [c * z, 0, -s * z], ry = [0, z, 0]; dyn.quad([p.x - rx[0] - ry[0], p.y - ry[1], p.z - rx[2]], [p.x + rx[0] - ry[0], p.y - ry[1], p.z + rx[2]], [p.x + rx[0] + ry[0], p.y + ry[1], p.z + rx[2]], [p.x - rx[0] + ry[0], p.y + ry[1], p.z - rx[2]], t, [[l[0], l[1], .9], [l[0], l[1], .9], [l[0], l[1], .9], [l[0], l[1], .9]]); }
 }
@@ -1452,7 +1455,9 @@ function updatePlayer(dt) {
 }
 function hurtPlayer(n, why) { const p = G.p; if (G.dead || G.mode === 'creative' || p.hp <= 0) return; p.hp -= armorReduce(n, why); p.hurt = .5; p.lastHit = 0; sfx('hurt'); if (p.hp <= 0) { p.hp = 0; die(why); } }
 function die(why) {
-  const g = G; g.dead = true; g.deathWhy = why; g.input.brk = g.input.use = false;
+  const g = G, p = g.p; if (CLUI.beforeDeath) CLUI.beforeDeath();                     // whatever was on the cursor goes back first, so it drops too
+  g.dead = true; g.deathWhy = why; g.input.brk = g.input.use = false;
+  playerCorpse(p.x, p.y, p.z, p.yaw + Math.PI, [p.vx, Math.max(0, p.vy), p.vz], { skin: selfSkin(), slim: profile.slim, armor: g.armor.slice() }, true);
   for (let i = 0; i < 36; i++) { const s = g.inv[i]; if (s) { dropItem(g.p.x, g.p.y + 1, g.p.z, s.id, s.count, s.dur, rand(-3, 3), rand(2, 6), rand(-3, 3)); g.inv[i] = null; } }
   if (CLUI.onDeath) CLUI.onDeath();
 }
@@ -1460,7 +1465,7 @@ function respawn() {
   if (G.bedSpawn && G.dims && G.w !== G.dims.over) { /* nether deaths still wake up at the bed below */ }
   if (G.dims && G.w !== G.dims.over) { const ow = G.dims.over, sp0 = ow.findSpawn(); switchWorld(ow, sp0[0], sp0[1], sp0[2]); }
   if (G.bedSpawn) G.w.ensure(Math.floor(G.bedSpawn[0]) >> 4, Math.floor(G.bedSpawn[2]) >> 4);
-  const g = G, p = g.p, sp = g.bedSpawn && g.w.get(Math.floor(g.bedSpawn[0]), Math.floor(g.bedSpawn[1] - .6), Math.floor(g.bedSpawn[2])) === BED ? g.bedSpawn.slice() : g.cmdSpawn || g.w.findSpawn(); g.w.stream(sp[0], sp[2], 2, 1e9); g.spawn = sp; p.x = sp[0]; p.y = sp[1]; p.z = sp[2]; p.vx = p.vy = p.vz = 0; p.hp = 20; p.air = 10; p.fallY = p.y; p.lastHit = 99; g.dead = false; g.ui = null; for (const m of g.mobs) if (m.hostile && Math.hypot(m.x - p.x, m.z - p.z) < 20) m.dead = true; }
+  const g = G, p = g.p, sp = g.bedSpawn && g.w.get(Math.floor(g.bedSpawn[0]), Math.floor(g.bedSpawn[1] - .6), Math.floor(g.bedSpawn[2])) === BED ? g.bedSpawn.slice() : g.cmdSpawn || g.w.findSpawn(); g.w.stream(sp[0], sp[2], 2, 1e9); g.spawn = sp; p.x = sp[0]; p.y = sp[1]; p.z = sp[2]; p.vx = p.vy = p.vz = 0; p.hp = 20; p.air = 10; p.fallY = p.y; p.lastHit = 99; g.dead = false; g.ui = null; g.corpses = (g.corpses || []).filter(c => !c.self); for (const m of g.mobs) if (m.hostile && Math.hypot(m.x - p.x, m.z - p.z) < 20) m.dead = true; }
 
 // ---- targeting: voxel ray (Amanatides & Woo)
 function raycast(w, ox, oy, oz, dx, dy, dz, maxD) {
@@ -1592,13 +1597,15 @@ function attackMob(m) {
   g.swing = .25; if (m.hp <= 0) killMob(m);
 }
 function killMob(m) {
-  m.dead = true; const T = MOBS[m.type]; sfx('die'); if (m.type === 'sheep') { if (!m.sheared && m.color !== undefined) { const key = Object.keys(DYE_PAL).find(k => DYE_PAL[k] === m.color); dropItem(m.x, m.y + .5, m.z, WOOL_OF_DYE[key], 1); } return; }
+  m.dead = true; const T = MOBS[m.type]; sfx('die'); mobCorpse(m);
+  if (MP.on) mpSend({ t: 'fx', d: myDim(), f: { k: 'die', mid: m.mid, type: m.type, x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.vyaw === undefined ? m.yaw : m.vyaw), vx: r2(m.vx), vy: r2(m.vy), vz: r2(m.vz), fl: (m.saddle ? 1 : 0) | (m.sheared ? 2 : 0), col: m.color === undefined ? -1 : m.color } });
+  if (m.type === 'sheep') { if (!m.sheared && m.color !== undefined) { const key = Object.keys(DYE_PAL).find(k => DYE_PAL[k] === m.color); dropItem(m.x, m.y + .5, m.z, WOOL_OF_DYE[key], 1); } return; }
   if (G.mode !== 'creative' || true) for (const [id, lo, hi] of T.drops) { const n = lo + Math.floor(Math.random() * (hi - lo + 1)); if (n > 0) dropItem(m.x, m.y + .5, m.z, id, n); }
 }
 
 // ---- particles
 function burst(x, y, z, id, n) { const b = BL[id]; if (!b) return; const tile = TEX[b.t[2]]; for (let i = 0; i < n; i++) G.parts.push({ x: x + Math.random(), y: y + Math.random(), z: z + Math.random(), vx: rand(-2, 2), vy: rand(1, 4), vz: rand(-2, 2), tile, u: Math.floor(Math.random() * 4) / 4, v: Math.floor(Math.random() * 4) / 4, sz: rand(.04, .08), life: rand(.5, 1) }); }
-function updateParts(dt) { const ps = G.parts; for (let i = ps.length - 1; i >= 0; i--) { const q = ps[i]; q.life -= dt; q.vy -= 20 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.life <= 0 || G.w.solidAt(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) ps.splice(i, 1); } if (ps.length > 300) ps.splice(0, ps.length - 300); }
+function updateParts(dt) { const ps = G.parts; for (let i = ps.length - 1; i >= 0; i--) { const q = ps[i]; q.life -= dt; q.vy -= (q.g === undefined ? 20 : q.g) * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.life <= 0 || G.w.solidAt(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) ps.splice(i, 1); } if (ps.length > 300) ps.splice(0, ps.length - 300); }
 
 // ---- items on the ground
 function updateItems(dt) {
@@ -1742,31 +1749,17 @@ function updateMobs(dt) {
   }
 }
 function hasLOS(m, p) { const dx = p.x - m.x, dy = p.y + 1.4 - (m.y + 1.5), dz = p.z - m.z, d = Math.hypot(dx, dy, dz); return !raycast(G.w, m.x, m.y + 1.5, m.z, dx / d, dy / d, dz / d, d - .5); }
-// the models: [half sizes], centre, palette colour, swing role
+// the models of the monsters: [half sizes], centre, palette colour, swing role (the animals are in cc6h.js)
 function drawMob(vb, m, time) {
-  const T = m.type, l = lightAt(m.x, m.y + .5, m.z), wk = Math.sin(m.ph + m.age * 6) * Math.min(1, Math.hypot(m.vx, m.vz) * .8), hurt = m.hurt > 0, P = i => TEX['pal' + (hurt ? 23 : i)];
-  const o = { yaw: m.vyaw === undefined ? m.yaw : m.vyaw, ox: m.x, oy: m.y, oz: m.z }, box = (hx, hy, hz, c, col, extra) => pushBox(vb, c[0], c[1], c[2], hx, hy, hz, typeof col === 'number' ? P(col) : col, l, Object.assign({}, o, extra));
+  const T = m.type, l = lightAt(m.x, m.y + .5, m.z), wk = m.corpse ? 0 : Math.sin(m.ph + m.age * 6) * Math.min(1, Math.hypot(m.vx, m.vz) * .8), hurt = m.hurt > 0, P = i => TEX['pal' + (hurt ? 23 : i)];
+  const o = { yaw: m.vyaw === undefined ? m.yaw : m.vyaw, ox: m.x, oy: m.y, oz: m.z, roll: m.roll, rx0: m.rx0, ry0: m.ry0 }, box = (hx, hy, hz, c, col, extra) => pushBox(vb, c[0], c[1], c[2], hx, hy, hz, typeof col === 'number' ? P(col) : col, l, Object.assign({}, o, extra));
   const swell = m.fuse > 0 ? 1 + Math.sin(m.fuse * 14) * .05 + m.fuse * .1 : 1, flash = m.fuse > 0 && Math.floor(m.fuse * 8) % 2 === 0;
-  if (T === 'pig') {
-    box(.3, .25, .5, [0, .55, 0], 0); box(.25, .22, .22, [0, .7, .66], 0, { pivot: [0, .7, .5], pitch: wk * .05 }); box(.12, .1, .06, [0, .64, .9], 1); box(.04, .04, .02, [-.12, .78, .88], 5); box(.04, .04, .02, [.12, .78, .88], 5);
-    if (m.saddle) { box(.31, .04, .22, [0, .82, 0], 34); box(.32, .12, .03, [0, .74, .06], 34); }
-    for (const [x, z, s] of [[-.17, .33, 1], [.17, .33, -1], [-.17, -.33, -1], [.17, -.33, 1]]) box(.1, .15, .1, [x, .15, z], 1, { pivot: [x, .3, z], pitch: wk * .8 * s });
-  } else if (T === 'sheep') {
-    const wc = m.sheared ? 10 : m.color === undefined ? 2 : 37 + m.color; box(.36, .32, .55, [0, .85, 0], wc); box(.2, .2, .22, [0, .95, .72], 10, { pivot: [0, .95, .55], pitch: wk * .05 }); box(.04, .04, .02, [-.1, 1.0, .94], 5); box(.04, .04, .02, [.1, 1.0, .94], 5); if (!m.sheared) box(.22, .06, .22, [0, 1.17, .72], wc);
-    for (const [x, z, s] of [[-.2, .35, 1], [.2, .35, -1], [-.2, -.35, -1], [.2, -.35, 1]]) box(.09, .26, .09, [x, .26, z], 10, { pivot: [x, .52, z], pitch: wk * .8 * s });
+  if (ANIMAL_PAINT[T]) {
+    drawAnimal(vb, m, o, l, wk);
   } else if (T === 'sploder') {
     const k = swell, c = flash ? TEX.white : null;
     box(.3 * k, .45 * k, .22 * k, [0, 1.0, 0], c || 6); box(.3 * k, .3 * k, .3 * k, [0, 1.62 * k - .05, 0], c || 14); box(.07, .08, .02, [-.13, 1.67, .31], c || 5); box(.07, .08, .02, [.13, 1.67, .31], c || 5); box(.06, .1, .02, [0, 1.52, .31], c || 5);
     for (const [x, z, s] of [[-.2, .22, 1], [.2, .22, -1], [-.2, -.22, -1], [.2, -.22, 1]]) box(.11, .27, .11, [x, .27, z], c || 7, { pivot: [x, .54, z], pitch: wk * .8 * s });
-  } else if (T === 'cow') {
-    box(.38, .32, .62, [0, .95, 0], 24); box(.2, .14, .12, [.14, .98, .1], 25); box(.25, .22, .22, [0, 1.12, .78], 24, { pivot: [0, 1.1, .6], pitch: wk * .05 }); box(.12, .1, .06, [0, 1.04, 1.01], 25); box(.03, .08, .03, [-.2, 1.38, .72], 25); box(.03, .08, .03, [.2, 1.38, .72], 25); box(.04, .04, .02, [-.13, 1.18, 1.0], 5); box(.04, .04, .02, [.13, 1.18, 1.0], 5);
-    for (const [x, z, s] of [[-.2, .45, 1], [.2, .45, -1], [-.2, -.45, -1], [.2, -.45, 1]]) box(.1, .3, .1, [x, .3, z], 24, { pivot: [x, .6, z], pitch: wk * .8 * s });
-  } else if (T === 'chicken') {
-    box(.17, .15, .24, [0, .42, 0], 2); box(.1, .12, .1, [0, .7, .24], 2, { pivot: [0, .6, .2], pitch: wk * .05 }); box(.04, .03, .06, [0, .68, .36], 27); box(.025, .05, .03, [0, .6, .35], 26); box(.02, .04, .05, [0, .84, .22], 26); box(.04, .03, .03, [-.05, .74, .33], 5); box(.04, .03, .03, [.05, .74, .33], 5);
-    for (const sd of [-1, 1]) { box(.02, .12, .17, [sd * .19, .45, -.02], 3, { pivot: [sd * .19, .55, -.02], roll: 0, pitch: Math.sin(m.age * 14) * (m.onGround ? 0 : .8) }); box(.025, .1, .025, [sd * .07, .1, 0], 27, { pivot: [sd * .07, .2, 0], pitch: wk * .8 * sd }); }
-  } else if (T === 'spider') {
-    box(.3, .2, .34, [0, .55, -.45], 28); box(.24, .2, .26, [0, .55, 0], 28); box(.2, .17, .18, [0, .56, .38], 28); box(.04, .04, .02, [-.08, .6, .57], 29); box(.04, .04, .02, [.08, .6, .57], 29); box(.04, .03, .02, [-.13, .54, .56], 29); box(.04, .03, .02, [.13, .54, .56], 29);
-    for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const z = -.3 + i * .22, sw = Math.sin(m.age * 10 + i * 1.7) * Math.min(1, Math.hypot(m.vx, m.vz)) * .3; box(.42, .03, .03, [sd * .55, .4 + sw * .3, z + sw * .2], 28); }
   } else if (T === 'ghast') {
     const bob = Math.sin(m.age * 1.5) * .1, face = m.cool > 2.4 ? 33 : 33;
     box(1, 1, 1, [0, 1.15 + bob, 0], hurt ? 23 : 32); box(.22, .08, .02, [-.45, 1.3 + bob, 1.01], face); box(.22, .08, .02, [.45, 1.3 + bob, 1.01], face); box(.3, .06, .02, [0, .85 + bob, 1.01], face);
@@ -1982,7 +1975,7 @@ function hookWorld(w) {
   w.onTnt = (x, y, z) => { if (G && G.w === w && w.get(x, y, z) === TNT) { w.set(x, y, z, AIR); primeTNT(x + .5, y, z + .5, 3.8); } };
 }
 function switchWorld(nw, x, y, z) {
-  const g = G; freeMeshes(); g.w = nw; g.mobs = []; g.items = []; g.falls = []; g.tnts = []; g.arrows = []; g.vehicles = []; g.ride = null; g.mine = null; g.target = null;
+  const g = G; freeMeshes(); g.w = nw; g.mobs = []; g.corpses = []; g.items = []; g.falls = []; g.tnts = []; g.arrows = []; g.vehicles = []; g.ride = null; g.mine = null; g.target = null;
   nw.stream(x, z, 2, 1e9); g.p.x = x; g.p.y = y; g.p.z = z; g.p.vx = g.p.vy = g.p.vz = 0; g.p.fallY = y; nw.dirty.clear(); for (const c of nw.chunks.values()) nw.dirty.add(ckey(c.cx, c.cz));
   if (nw.theme.fixedTime !== undefined) g.tod = nw.theme.fixedTime;
   if (MP.on) { mpFlush(); mpSend({ t: 'dim', d: myDim() }); }
@@ -2117,17 +2110,17 @@ const SK_FACES = [
   ['right', [-1, 1, -1], [-1, 1, 1], [-1, -1, -1], [-1, 0, 0], .86], ['left', [1, 1, 1], [1, 1, -1], [1, -1, 1], [1, 0, 0], .86],
   ['top', [-1, 1, -1], [1, 1, -1], [-1, 1, 1], [0, 1, 0], 1], ['bottom', [-1, -1, 1], [1, -1, 1], [-1, -1, -1], [0, -1, 0], .58],
 ];
-const armSwing = (st, s) => (s < 0 && st.swing ? -1.3 * st.swing - .2 : 0) + (st.ride ? -.35 : -(st.wk || 0) * .8 * (1 - .35 * (st.air || 0)) * s + (st.idle || 0) * s - (st.air || 0) * (.45 - .25 * (st.rise || 0)));   // s = -1 is the right side
-const legSwing = (st, s) => st.ride ? -1.45 : (st.wk || 0) * .85 * (1 - .35 * (st.air || 0)) * s + (st.air || 0) * .2 * s - (st.land || 0) * .12;
+const armSwing = (st, s) => (s < 0 && st.swing ? -1.3 * st.swing - .2 : 0) + (st.ride ? -.35 : -(st.wk || 0) * .55 * (1 - .35 * (st.air || 0)) * s + (st.idle || 0) * s - (st.air || 0) * (.45 - .25 * (st.rise || 0)));   // s = -1 is the right side
+const legSwing = (st, s) => st.ride ? -1.45 : (st.wk || 0) * .65 * (1 - .35 * (st.air || 0)) * s + (st.air || 0) * .2 * s - (st.land || 0) * .12;
 // how a body moves. Kept per player: the stride follows ground covered (in the air too), and starting, stopping, jumping and landing ease in and out.
 function gait(a, speed, air, vy) {
   const now = performance.now() / 1000, dt = a.last ? Math.min(.1, now - a.last) : 0; a.last = now;
   const sp = Math.min(speed, 7), ease = rate => Math.min(1, dt * rate);
-  a.amp = (a.amp || 0) + (Math.min(1.15, sp / 4.3) - (a.amp || 0)) * ease(10); if (sp > .3) a.ph = (a.ph || 0) + dt * sp * .45;
+  a.amp = (a.amp || 0) + (Math.min(1.1, sp / 4.3) - (a.amp || 0)) * ease(8); if (sp > .3) a.ph = (a.ph || 0) + dt * sp * .42;
   if (air) a.high = (a.high || 0) + dt; else { if (a.high > .25) a.land = 1; a.high = 0; }
-  a.air = (a.air || 0) + ((air ? 1 : 0) - (a.air || 0)) * ease(air ? 12 : 14); a.land = Math.max(0, (a.land || 0) - dt * 5); a.rise = (a.rise || 0) + (clamp(vy / 9, -1, 1) - (a.rise || 0)) * ease(10);
+  const up = air && (a.high > .12 || vy > 2); a.air = (a.air || 0) + ((up ? 1 : 0) - (a.air || 0)) * ease(up ? 12 : 14); a.land = Math.max(0, (a.land || 0) - dt * 5); a.rise = (a.rise || 0) + (clamp(vy / 9, -1, 1) - (a.rise || 0)) * ease(10);
   const wk = Math.sin((a.ph || 0) * 6.2832) * a.amp, land = Math.sin(a.land * Math.PI);
-  return { wk, air: a.air, rise: a.rise, land, idle: Math.sin(now * 1.8) * .05 * Math.max(0, 1 - a.amp), dy: -(1 - Math.cos(wk * .85)) * .45 * (1 - a.air) - land * .07 };
+  return { wk, air: a.air, rise: a.rise, land, idle: Math.sin(now * 1.8) * .05 * Math.max(0, 1 - a.amp), dy: -land * .025 };              // the body stays level while walking
 }
 // the boxes that carry the skin, each body part with its second layer on top
 function skinBoxes(st, slim) {
@@ -2155,14 +2148,14 @@ function armorBoxes(st, slim) {
 // the same rotation pushBox uses: pitch about the pivot, then yaw about the feet
 function pxf(o, pv, pit, x, y, z) {
   if (pv) { const cp = Math.cos(pit), sp = Math.sin(pit); y -= pv[1]; z -= pv[2]; const y2 = y * cp - z * sp, z2 = y * sp + z * cp; y = y2 + pv[1]; z = z2 + pv[2]; }
+  if (o.roll) { const cr = Math.cos(o.roll), sr = Math.sin(o.roll), dx = x - o.rx0, dy = y - o.ry0; x = o.rx0 + dx * cr - dy * sr; y = o.ry0 + dx * sr + dy * cr; }   // tipping over
   const c = Math.cos(o.yaw), s = Math.sin(o.yaw); return [o.ox + x * c + z * s, o.oy + y, o.oz - x * s + z * c];
 }
 const corner = (o, b, s) => pxf(o, b.pv, b.pit, b.c[0] + s[0] * b.h[0], b.c[1] + s[1] * b.h[1], b.c[2] + s[2] * b.h[2]);
-function pushSkinBox(vb, b, o, l) {
-  const R = faceRects(...b.uv);
+function pushSkinBox(vb, b, o, l, R = faceRects(...b.uv), size = 64) {
   for (const [name, tl, tr, bl, , sh] of SK_FACES) {
     const r = R[name], TL = corner(o, b, tl), TR = corner(o, b, tr), BL = corner(o, b, bl), BR = [TR[0] + BL[0] - TL[0], TR[1] + BL[1] - TL[1], TR[2] + BL[2] - TL[2]], L = [l[0], l[1], sh];
-    vb.quad(BL, BR, TR, TL, [(r[0] + .02) / 64, (r[1] + .02) / 64, (r[0] + r[2] - .02) / 64, (r[1] + r[3] - .02) / 64], [L, L, L, L]);
+    vb.quad(BL, BR, TR, TL, [(r[0] + .02) / size, (r[1] + .02) / size, (r[0] + r[2] - .02) / size, (r[1] + r[3] - .02) / size], [L, L, L, L]);
   }
 }
 const airborne = () => !(G.p.onGround || G.p.flying || G.p.inWater || G.ride);
@@ -2175,11 +2168,12 @@ function people() {
   const g = G, out = [];
   if (g.cam && !g.dead) { const p = g.p, sl = g.inv[g.sel]; out.push({ x: p.x, y: p.y + (p.sneak ? -.12 : 0), z: p.z, yaw: p.yaw + Math.PI, st: playerPose(), held: sl ? sl.id : 0, hurt: 0, skin: selfSkin(), slim: profile.slim }); }
   if (MP.on) out.push(...remotePeople());
+  for (const c of g.corpses || []) if (c.who && !(c.self && c.t < .2)) out.push(Object.assign({ x: c.m.x, y: c.m.y, z: c.m.z, yaw: c.m.yaw, st: { head: 0, armor: c.who.armor }, held: 0, hurt: c.t < .6 ? 1 : 0, skin: c.who.skin, slim: c.who.slim }, tipped(c)));
   return out;
 }
 // armour and the held item come from the block atlas, so they are built with the other entities
 function drawGear(vb, m) {
-  const l = lightAt(m.x, m.y + 1.2, m.z), o = { yaw: m.yaw, ox: m.x, oy: m.y + (m.st.dy || 0), oz: m.z };
+  const l = lightAt(m.x, m.y + 1.2, m.z), o = { yaw: m.yaw, ox: m.x, oy: m.y + (m.st.dy || 0), oz: m.z, roll: m.roll, rx0: m.rx0, ry0: m.ry0 };
   for (const b of armorBoxes(m.st, m.slim)) pushBox(vb, b.c[0], b.c[1], b.c[2], b.h[0], b.h[1], b.h[2], TEX['pal' + b.col], l, Object.assign({}, o, b.pv ? { pivot: b.pv, pitch: b.pit } : {}));
   const id = m.held; if (!id || !(id < 256 ? BL[id] : ITEMS[id])) return;           // what is held sits in the right hand
   const pit = armSwing(m.st, -1), hand = pxf(o, [-5 * PX, 22 * PX, 0], pit, -(m.slim ? 5.5 : 6) * PX, 12.5 * PX, .15);
@@ -2191,17 +2185,22 @@ let skinVB = null;
 function drawBodies(list) {
   if (!list.length) return; if (!skinVB) skinVB = new VB(1024);
   for (const m of list) {
-    const l = lightAt(m.x, m.y + 1.2, m.z), o = { yaw: m.yaw, ox: m.x, oy: m.y + (m.st.dy || 0), oz: m.z }; skinVB.n = 0;
+    const l = lightAt(m.x, m.y + 1.2, m.z), o = { yaw: m.yaw, ox: m.x, oy: m.y + (m.st.dy || 0), oz: m.z, roll: m.roll, rx0: m.rx0, ry0: m.ry0 }; skinVB.n = 0;
     for (const b of skinBoxes(m.st, m.slim)) pushSkinBox(skinVB, b, o, l);
-    gl.bindTexture(gl.TEXTURE_2D, skinTexture(m.skin)); if (m.hurt > 0) gl.uniform3f(U.u_tint, 1, .45, .45);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufDyn); gl.bufferData(gl.ARRAY_BUFFER, skinVB.data(), gl.DYNAMIC_DRAW); bindVB(bufDyn); gl.drawArrays(gl.TRIANGLES, 0, skinVB.n);
-    if (m.hurt > 0) { const tn = G.w.theme.hell ? [1, .78, .72] : [1, 1, 1]; gl.uniform3f(U.u_tint, tn[0], tn[1], tn[2]); }
+    drawSkinned(skinVB, skinTexture(m.skin), m.hurt > 0);
   }
   gl.bindTexture(gl.TEXTURE_2D, texAtlas);
 }
+// one draw with a texture of its own, red while hurt
+function drawSkinned(vb, tex, hurt) {
+  gl.bindTexture(gl.TEXTURE_2D, tex); if (hurt) gl.uniform3f(U.u_tint, 1, .45, .45);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufDyn); gl.bufferData(gl.ARRAY_BUFFER, vb.data(), gl.DYNAMIC_DRAW); bindVB(bufDyn); gl.drawArrays(gl.TRIANGLES, 0, vb.n);
+  if (hurt) { const tn = G.w.theme.hell ? [1, .78, .72] : [1, 1, 1]; gl.uniform3f(U.u_tint, tn[0], tn[1], tn[2]); }
+}
 // where the camera sits: first person, behind the player, or in front looking back (F5 cycles them)
 function camPose() {
-  const g = G, p = g.p, head = [p.x, p.y + p.eye, p.z], v = g.cam || 0; if (!v || g.dead) return { eye: head, yaw: p.yaw, pitch: p.pitch };
+  const g = G, p = g.p, head = [p.x, p.y + p.eye, p.z], v = g.cam || 0; if (g.dead) return deathCam(head) || { eye: head, yaw: p.yaw, pitch: p.pitch };
+  if (!v) return { eye: head, yaw: p.yaw, pitch: p.pitch };
   const d = dirOf(p.yaw, p.pitch), s = v === 1 ? -1 : 1, dx = d[0] * s, dy = d[1] * s, dz = d[2] * s; let dist = 4;
   const hit = raycast(g.w, head[0], head[1], head[2], dx, dy, dz, 4.4); if (hit) dist = Math.max(.25, hit.t - .35);
   return { eye: [head[0] + dx * dist, head[1] + dy * dist, head[2] + dz * dist], yaw: v === 1 ? p.yaw : p.yaw + Math.PI, pitch: v === 1 ? p.pitch : -p.pitch };
@@ -2901,7 +2900,9 @@ function mpTile(d, where, f, v, full) {
 
 // ---- the other players
 function mpPeerState(p, s) {
-  if (!s || !isFinite(s.x) || !isFinite(s.y) || !isFinite(s.z)) return; p.st = s; if (!p.pos) p.pos = [s.x, s.y, s.z, s.yw || 0, s.pt || 0];
+  if (!s || !isFinite(s.x) || !isFinite(s.y) || !isFinite(s.z)) return;
+  if (G && s.dd && p.st && !p.st.dd && p.pos && p.dim === myDim()) playerCorpse(p.pos[0], p.pos[1], p.pos[2], p.pos[3] + Math.PI, [0, 0, 0], { skin: skinEntry(p.skin), slim: p.slim, armor: (p.st.ar || []).map(id => (ITEMS[id] && ITEMS[id].armor !== undefined ? { id } : null)) }, false);
+  p.st = s; if (!p.pos) p.pos = [s.x, s.y, s.z, s.yw || 0, s.pt || 0];
   if ((s.sw || 0) > p.lastSw + .01) p.swing = Math.min(.25, s.sw); p.lastSw = s.sw || 0;
   if (G && mpAuth()) {                                                                    // someone riding one of my pigs steers it
     for (const m of G.mobs) if (m.rider === p.id && m.mid !== s.mob) { m.ridden = false; m.rider = null; m.rwx = m.rwz = 0; }
@@ -3009,6 +3010,10 @@ function mpEffect(f) {
   else if (f.k === 'fall' && BL[f.id]) g.falls.push({ x: f.x, y: f.y, z: f.z, vy: f.vy, id: f.id, ghost: true });
   else if (f.k === 'tnt') { g.tnts.push({ x: f.x, y: f.y, z: f.z, vx: f.vx, vy: f.vy, vz: f.vz, fuse: f.fuse, r: 3.6, ghost: true }); sfx('fuse'); }
   else if (f.k === 'boom') { sfx('boom'); blastFx(f.x, f.y, f.z); blastDamage(f.x, f.y, f.z, clamp(+f.r || 3, 1, 6)); }
+  else if (f.k === 'die' && MOBS[f.type] && [f.x, f.y, f.z, f.yaw, f.vx, f.vy, f.vz].every(Number.isFinite)) {        // the player in charge says a creature died
+    const T = MOBS[f.type], i = g.mobs.findIndex(o => o.mid === f.mid); if (i >= 0) { if (g.ride && g.ride.m === g.mobs[i]) dismount(); g.mobs.splice(i, 1); }
+    mobCorpse({ type: f.type, x: f.x, y: f.y, z: f.z, yaw: f.yaw, vx: f.vx, vy: f.vy, vz: f.vz, hw: T.w, h: T.h, age: 0, ph: 0, saddle: !!(f.fl & 1), sheared: !!(f.fl & 2), color: f.col >= 0 ? f.col : undefined }); sfx('die');
+  }
   else if (f.k === 'vgone') { const v = g.vehicles.find(o => o.vid === f.vid); if (v) { if (g.ride && g.ride.v === v) dismount(); v.dead = true; } delete MP.vstore[f.vid]; }
 }
 
@@ -3068,6 +3073,203 @@ async function mpLost() {
   }
   if (!cancelled()) mpEnd('Could not get back into the world.');
 }
+// =====================================================================================  ANIMAL SKINS AND DYING
+// Each animal is a handful of boxes. Every box is unwrapped like a part of a player skin (16 pixels to the block) and painted once, here.
+const ANIMAL_SIZE = 128, sheets = new Map();
+// value noise in three dimensions, so that spots and curls carry on from one face of a box to the next
+function noise3(x, y, z, seed) {
+  const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + seed * 19.19) * 43758.5453; return v - Math.floor(v); };
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), s = t => t * t * (3 - 2 * t), u = s(x - xi), v = s(y - yi), w = s(z - zi), mix = (a, b, t) => a + (b - a) * t;
+  const plane = k => mix(mix(h(xi, yi, k), h(xi + 1, yi, k), u), mix(h(xi, yi + 1, k), h(xi + 1, yi + 1, k), u), v);
+  return mix(plane(zi), plane(zi + 1), w);
+}
+// a sheet: add(name, w, h, d, colour) lays out one box and paints it; dot() then draws details on one face
+function newSheet(seed) {
+  const cv = newCanvas(ANIMAL_SIZE, ANIMAL_SIZE), x = cv.getContext('2d'), rng = mulberry(seed), S = { cv, tex: null, R: {}, size: {} };
+  let sx = 0, sy = 0, row = 0;
+  const px = (X, Y, c, n) => { const k = (rng() - .5) * 2 * n; x.fillStyle = 'rgb(' + (clamp(c[0] + k, 0, 255) | 0) + ',' + (clamp(c[1] + k, 0, 255) | 0) + ',' + (clamp(c[2] + k, 0, 255) | 0) + ')'; x.fillRect(X, Y, 1, 1); };
+  S.add = (name, w, h, d, colour, n = 4) => {
+    const uw = 2 * (w + d), uh = d + h; if (sx + uw > ANIMAL_SIZE) { sx = 0; sy += row; row = 0; }
+    if (sy + uh > ANIMAL_SIZE) throw 'animal sheet is full';
+    const R = S.R[name] = faceRects(sx, sy, w, h, d); S.size[name] = [w, h, d]; sx += uw; row = Math.max(row, uh);
+    for (const [face, tl, tr, bl] of SK_FACES) {
+      const r = R[face];
+      for (let j = 0; j < r[3]; j++) for (let i = 0; i < r[2]; i++) {
+        const u = (i + .5) / r[2], v = (j + .5) / r[3], at = k => tl[k] + (tr[k] - tl[k]) * u + (bl[k] - tl[k]) * v;
+        px(r[0] + i, r[1] + j, typeof colour === 'function' ? colour(at(0) * w / 2, at(1) * h / 2, at(2) * d / 2, face, i, j) : colour, n);
+      }
+    }
+  };
+  S.dot = (name, face, i, j, c, w = 1, h = 1) => { const r = S.R[name][face]; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) px(r[0] + i + a, r[1] + j + b, c, 0); };
+  return S;
+}
+const WHITE_EYE = [244, 244, 246], PUPIL = [28, 22, 24];
+function eyes(S, part, j, inner) {                                                       // two eyes with whites on the outside, on the front of a head
+  const w = S.size[part][0]; S.dot(part, 'front', inner, j, WHITE_EYE); S.dot(part, 'front', inner + 1, j, PUPIL); S.dot(part, 'front', w - inner - 1, j, WHITE_EYE); S.dot(part, 'front', w - inner - 2, j, PUPIL);
+}
+const ANIMAL_PAINT = {
+  pig() {
+    const S = newSheet(11), SKIN = [236, 162, 158], DARK = [220, 138, 140], PALE = [246, 188, 180], HOOF = [112, 74, 68];
+    const hide = seed => (x, y, z) => { const n = noise3(x / 3, y / 3, z / 3, seed); return n > .66 ? DARK : n < .28 ? PALE : SKIN; };
+    S.add('body', 10, 8, 16, (x, y, z, f) => (f === 'bottom' ? PALE : y < -2.5 && noise3(x / 2, y / 2, z / 2, 7) > .62 ? [168, 112, 92] : hide(3)(x, y, z)), 5);
+    S.add('head', 8, 8, 7, hide(5), 4);
+    S.add('snout', 4, 3, 2, [214, 122, 130], 4);
+    S.add('ear', 2, 3, 1, (x, y, z, f) => (f === 'front' && y < .5 ? [204, 104, 116] : SKIN), 3);
+    S.add('leg', 4, 5, 4, (x, y) => (y < -1.5 ? HOOF : SKIN), 5);
+    S.add('tail', 2, 2, 2, DARK, 6);
+    eyes(S, 'head', 2, 0); S.dot('head', 'front', 1, 1, DARK, 2); S.dot('head', 'front', 5, 1, DARK, 2);
+    S.dot('snout', 'front', 0, 1, [120, 54, 62]); S.dot('snout', 'front', 3, 1, [120, 54, 62]); S.dot('snout', 'front', 0, 0, [234, 152, 156], 4);
+    S.dot('head', 'front', 3, 7, [176, 92, 102], 2);
+    S.dot('leg', 'front', 1, 4, [70, 46, 44], 2);
+    return S;
+  },
+  cow() {
+    const S = newSheet(23), COAT = [92, 60, 40], SHADE = [72, 46, 32], WHITE = [230, 224, 212], PINK = [224, 164, 150], HOOF = [50, 40, 34], HORN = [222, 212, 186];
+    const coat = (ox, oy, oz) => (x, y, z) => (noise3((x + ox) / 4.6, (y + oy) / 4.6, (z + oz) / 4.6, 9) > .56 ? WHITE : noise3((x + ox) / 2, (y + oy) / 2, (z + oz) / 2, 4) > .66 ? SHADE : COAT);
+    S.add('body', 12, 10, 20, coat(0, 0, 0), 5);
+    S.add('head', 8, 8, 7, (x, y, z, f) => (f === 'front' && Math.abs(x) < 1.6 - y * .12 && y > -2 ? WHITE : noise3(x / 2, y / 2, z / 2, 31) > .66 ? SHADE : COAT), 5);
+    S.add('muzzle', 6, 4, 2, PINK, 4);
+    S.add('horn', 2, 3, 2, (x, y) => (y > .5 ? [150, 136, 112] : HORN), 3);
+    S.add('ear', 3, 2, 1, (x, y, z, f) => (f === 'front' && Math.abs(x) < 1 ? PINK : COAT), 3);
+    S.add('leg', 4, 10, 4, (x, y, z) => (y < -3 ? HOOF : y < .5 ? (noise3(x / 2, y / 3, z / 2, 17) > .5 ? WHITE : [214, 206, 192]) : COAT), 5);
+    S.add('udder', 6, 2, 6, (x, y) => (y < 0 ? [206, 136, 130] : PINK), 4);
+    S.add('tail', 1, 9, 1, (x, y) => (y < -2.5 ? HOOF : COAT), 5);
+    eyes(S, 'head', 3, 0); S.dot('head', 'front', 0, 2, SHADE, 2); S.dot('head', 'front', 6, 2, SHADE, 2);
+    S.dot('muzzle', 'front', 1, 1, [96, 52, 50]); S.dot('muzzle', 'front', 4, 1, [96, 52, 50]); S.dot('muzzle', 'front', 1, 3, [176, 108, 104], 4);
+    S.dot('leg', 'front', 1, 9, [24, 18, 16], 2);
+    return S;
+  },
+  sheep(colour, sheared) {                                                                // colour: the wool, from the game's palette
+    const S = newSheet(37), W = PALETTE[colour] || PALETTE[2], tone = k => [W[0] * k, W[1] * k, W[2] * k], FACE = [202, 170, 142], FACE_D = [176, 144, 120], BARE = [224, 192, 168];
+    const wool = (x, y, z) => { const a = noise3(x / 1.7, y / 1.7, z / 1.7, 2), b = noise3(x / 4, y / 4, z / 4, 5); return tone((a > .62 ? 1.04 : a < .36 ? .8 : .93) * (b < .34 ? .94 : 1)); };
+    if (sheared) S.add('body', 9, 8, 16, (x, y, z) => (noise3(x, y, z, 8) > .76 ? tone(.92) : noise3(x / 3, y / 3, z / 3, 6) > .6 ? [212, 176, 152] : BARE), 5);
+    else S.add('body', 12, 10, 18, wool, 5);
+    S.add('head', 6, 7, 7, (x, y, z) => (noise3(x / 2, y / 2, z / 2, 13) > .6 ? FACE_D : FACE), 4);
+    S.add('cap', 7, 3, 7, wool, 5);
+    S.add('ear', 3, 2, 1, (x, y, z, f) => (f === 'front' && Math.abs(x) < 1 ? [218, 142, 136] : FACE_D), 3);
+    S.add('leg', 3, 8, 3, (x, y, z) => (y < -3 ? [82, 66, 56] : y > .5 && !sheared ? wool(x, y - 6, z) : FACE), 5);
+    S.add('tail', 4, 4, 2, sheared ? BARE : wool, 5);
+    eyes(S, 'head', 2, 0); S.dot('head', 'front', 2, 4, [214, 132, 132], 2); S.dot('head', 'front', 2, 5, [130, 92, 84], 2); S.dot('head', 'front', 1, 6, FACE_D, 4);
+    return S;
+  },
+  chicken() {
+    const S = newSheet(41), DOWN = [242, 240, 234], SHADE = [214, 210, 200], LEG = [226, 152, 40], RED = [204, 44, 40];
+    const feathers = (x, y, z) => { const a = Math.round(z + 8), b = Math.round(y + 8); return (b % 2 === 0 && (a + (b >> 1)) % 3 === 0) ? SHADE : noise3(x / 2, y / 2, z / 2, 3) > .68 ? [252, 250, 246] : DOWN; };
+    S.add('body', 6, 5, 8, feathers, 3);
+    S.add('head', 4, 6, 3, DOWN, 3);
+    S.add('beak', 4, 2, 2, (x, y) => (y < 0 ? [196, 124, 30] : [240, 184, 60]), 3);
+    S.add('wattle', 2, 2, 1, RED, 6);
+    S.add('comb', 1, 2, 3, (x, y, z) => (y > 0 && Math.round(z + 1.5) % 2 === 0 ? [232, 72, 60] : RED), 5);
+    S.add('wing', 1, 4, 6, (x, y, z) => (z < -1 ? (Math.round(y + 4) % 2 ? [192, 188, 178] : SHADE) : y < -1 ? SHADE : DOWN), 3);
+    S.add('tail', 4, 4, 2, (x, y) => (Math.round(x + 2) % 2 ? SHADE : DOWN), 4);
+    S.add('leg', 1, 4, 1, LEG, 8);
+    S.add('foot', 3, 1, 3, (x, y, z) => (z > 0 && Math.abs(x) < .5 ? [180, 112, 30] : LEG), 6);
+    S.dot('head', 'front', 0, 1, PUPIL); S.dot('head', 'front', 3, 1, PUPIL); S.dot('head', 'left', 1, 1, PUPIL); S.dot('head', 'right', 1, 1, PUPIL); S.dot('beak', 'front', 1, 0, [150, 92, 24]); S.dot('beak', 'front', 2, 0, [150, 92, 24]);
+    return S;
+  },
+  spider() {
+    const S = newSheet(53), BODY = [52, 44, 42], HAIR = [88, 74, 66], DARK = [32, 26, 26], MARK = [150, 36, 32], EYE = [232, 40, 36];
+    const fur = (x, y, z) => { const a = noise3(x * 1.3, y * 1.3, z * 1.3, 4); return a > .7 ? HAIR : noise3(x / 2.5, y / 2.5, z / 2.5, 6) < .38 ? DARK : BODY; };
+    S.add('abdomen', 10, 7, 11, (x, y, z, f) => (f === 'top' && Math.abs(x) < 1 + Math.abs(Math.abs(z) - 3) * .55 && Math.abs(z) < 4.6 ? MARK : fur(x, y, z)), 6);
+    S.add('thorax', 8, 6, 8, fur, 6);
+    S.add('head', 7, 6, 6, fur, 6);
+    S.add('leg', 11, 2, 2, x => (Math.floor((x + 5.5) / 2.5) % 2 ? HAIR : DARK), 6);
+    S.add('shin', 2, 8, 2, (x, y) => (y < -2 ? DARK : y > 2 ? HAIR : BODY), 6);
+    S.add('fang', 1, 2, 1, [214, 204, 190], 6);
+    S.dot('head', 'front', 1, 2, EYE, 2, 2); S.dot('head', 'front', 4, 2, EYE, 2, 2); S.dot('head', 'front', 0, 1, EYE); S.dot('head', 'front', 2, 0, EYE); S.dot('head', 'front', 4, 0, EYE); S.dot('head', 'front', 6, 1, EYE);
+    S.dot('head', 'front', 1, 2, [255, 150, 130]); S.dot('head', 'front', 4, 2, [255, 150, 130]);
+    return S;
+  },
+};
+function sheetFor(type, m) {
+  const colour = type === 'sheep' ? (m.color === undefined ? 2 : 37 + m.color) : 0, key = type === 'sheep' ? type + colour + (m.sheared ? 's' : '') : type;
+  let S = sheets.get(key); if (!S) sheets.set(key, S = ANIMAL_PAINT[type](colour, !!m.sheared)); return S;
+}
+// the animals of this frame, gathered by sheet (and by whether they are flashing red) so that each sheet is bound once
+const herd = new Map();
+function herdVB(S, hurt) {
+  let k = herd.get(S); if (!k) herd.set(S, k = [null, null]);
+  const i = hurt ? 1 : 0; return k[i] || (k[i] = new VB(512));
+}
+function drawHerd() {
+  for (const [S, pair] of herd) pair.forEach((vb, hurt) => { if (vb && vb.n) { drawSkinned(vb, sheetTexture(S), hurt); vb.n = 0; } });
+  gl.bindTexture(gl.TEXTURE_2D, texAtlas);
+}
+function sheetTexture(S) {
+  if (!S.tex) { S.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.cv); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+  return S.tex;
+}
+function drawAnimal(dyn, m, o, l, wk) {
+  const type = m.type, S = sheetFor(type, m), vb = herdVB(S, m.hurt > 0);
+  const part = (name, cx, cy, cz, pv, pit, at = o) => { const s = S.size[name]; pushSkinBox(vb, { c: [cx, cy, cz], h: [s[0] / 32, s[1] / 32, s[2] / 32], pv, pit: pit || 0 }, at, l, S.R[name], ANIMAL_SIZE); };
+  const legs = (x, y, z, top, amount) => { for (const [sx, sz, sw] of [[-1, 1, 1], [1, 1, -1], [-1, -1, -1], [1, -1, 1]]) part('leg', sx * x, y, sz * z, [sx * x, top, sz * z], wk * amount * sw); };
+  const nod = wk * .05;
+  if (type === 'pig') {
+    part('body', 0, .55, 0); part('head', 0, .7, .66, [0, .7, .5], nod); part('snout', 0, .63, .93, [0, .7, .5], nod);
+    for (const s of [-1, 1]) part('ear', s * .2, .97, .62, [0, .7, .5], nod);
+    part('tail', 0, .66, -.55); legs(.17, .156, .33, .3, .8);
+    if (m.saddle) { const box = (hx, hy, hz, c) => pushBox(dyn, c[0], c[1], c[2], hx, hy, hz, TEX.pal34, l, o); box(.33, .04, .22, [0, .83, 0]); box(.34, .12, .03, [0, .74, .06]); }
+  } else if (type === 'cow') {
+    part('body', 0, .93, 0); const n = [0, 1.1, .6];
+    part('head', 0, 1.14, .83, n, nod); part('muzzle', 0, 1.02, 1.1, n, nod);
+    for (const s of [-1, 1]) { part('horn', s * .2, 1.48, .8, n, nod); part('ear', s * .34, 1.27, .76, n, nod); }
+    part('udder', 0, .56, -.22); part('tail', 0, .9, -.66, [0, 1.18, -.62], .12 + wk * .1); legs(.22, .3125, .46, .62, .7);
+  } else if (type === 'sheep') {
+    part('body', 0, .84, 0); const n = [0, .95, .55], out = m.sheared ? .56 : .66;
+    part('head', 0, 1.03, out + .1, n, nod); if (!m.sheared) part('cap', 0, 1.24, out + .06, n, nod);
+    for (const s of [-1, 1]) part('ear', s * .27, 1.1, out + .06, n, nod);
+    part('tail', 0, .9, m.sheared ? -.55 : -.6); legs(.2, .25, .36, .5, .8);
+  } else if (type === 'chicken') {
+    part('body', 0, .41, 0); const n = [0, .56, .2];
+    part('head', 0, .7, .26, n, nod); part('beak', 0, .7, .41, n, nod); part('wattle', 0, .6, .38, n, nod); part('comb', 0, .93, .27, n, nod); part('tail', 0, .54, -.3);
+    for (const s of [-1, 1]) { part('wing', s * .225, .43, -.02, [s * .2, .55, -.02], m.onGround || m.corpse ? 0 : Math.sin(m.age * 14) * .8); part('leg', s * .08, .14, 0, [s * .08, .25, 0], wk * .8 * s); part('foot', s * .08, .03, .05, [s * .08, .25, 0], wk * .8 * s); }
+  } else {                                                                              // spider
+    part('abdomen', 0, .57, -.46); part('thorax', 0, .54, .03); part('head', 0, .55, .44);
+    for (const s of [-1, 1]) part('fang', s * .1, .33, .6);
+    const move = m.corpse ? 0 : Math.min(1, Math.hypot(m.vx, m.vz)) * .3;
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {                             // four pairs of jointed legs, fanned out from the middle
+      const sw = Math.sin(m.age * 10 + i * 1.7 + s) * move, fan = Object.assign({}, o, { yaw: o.yaw - s * ((i - 1.5) * .42 + sw * .5) }), lift = Math.max(0, sw) * .35;
+      part('leg', s * .52, .5 + lift * .5, 0, null, 0, fan); part('shin', s * .9, .25 + lift, 0, null, 0, fan);
+    }
+  }
+}
+
+// ---- dying: a body that topples over, lies for a moment and is gone in a puff of smoke. It is only for show: nothing can touch it.
+const FALL_TIME = .45, LIE_UNTIL = 1.25;
+const BODY_HALF = { pig: .31, cow: .38, sheep: .37, chicken: .16, sploder: .3, ghast: 1 };
+const corpseList = () => G.corpses || (G.corpses = []);
+function mobCorpse(m) {
+  const c = Object.assign({}, m, { corpse: true, dead: false, hurt: 0, fuse: 0, remote: false, ridden: false, stepUp: false, onGround: false, vyaw: m.vyaw === undefined ? m.yaw : m.vyaw });
+  corpseList().push({ t: 0, m: c }); return c;
+}
+function playerCorpse(x, y, z, yaw, v, who, self) { corpseList().push({ t: 0, who, self, m: { x, y, z, yaw, vx: v[0], vy: v[1], vz: v[2], hw: .3, h: .5 } }); }
+// how far over a body has gone t seconds after it died: it speeds up as it falls and bounces once
+const fallen = t => (t < FALL_TIME ? (t / FALL_TIME) ** 2 : t < FALL_TIME + .2 ? 1 - Math.sin((t - FALL_TIME) / .2 * Math.PI) * .09 : 1);
+function tipped(c) {                                                                    // the roll of a corpse, and the point it turns about
+  if (c.m.type === 'spider') return { roll: fallen(c.t) * Math.PI, rx0: 0, ry0: .37 };     // spiders end up on their backs
+  return { roll: fallen(c.t) * Math.PI / 2, rx0: -(c.who ? .25 : BODY_HALF[c.m.type] || .25), ry0: 0 };
+}
+function puff(c) {
+  const t = tipped(c), m = c.m, mid = pxf(Object.assign({ yaw: m.vyaw === undefined ? m.yaw : m.vyaw, ox: m.x, oy: m.y, oz: m.z }, t), null, 0, 0, (c.who ? 1.8 : m.h) * .5, 0);
+  for (let i = 0; i < 18; i++) G.parts.push({ x: mid[0] + rand(-.45, .45), y: mid[1] + rand(-.2, .3), z: mid[2] + rand(-.45, .45), vx: rand(-.7, .7), vy: rand(.2, 1.3), vz: rand(-.7, .7), g: -1.2, tile: i % 3 ? TEX.pal3 : TEX.pal22, u: 0, v: 0, sz: rand(.05, .12), life: rand(.35, .8) });
+}
+function updateCorpses(dt) {
+  const list = G.corpses; if (!list) return;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const c = list[i], m = c.m; c.t += dt;
+    if (c.self && !G.dead) { list.splice(i, 1); continue; }                                 // your own stays until you respawn
+    if (m.y > -10 && G.w.has(Math.floor(m.x) >> 4, Math.floor(m.z) >> 4)) { const k = Math.pow(.02, dt); m.vx *= k; m.vz *= k; m.vy = Math.max(-30, m.vy - GRAV * dt); moveBody(G.w, m, m.vx * dt, m.vy * dt, m.vz * dt); }
+    if (!c.self && c.t > LIE_UNTIL) { puff(c); list.splice(i, 1); }
+  }
+}
+// the camera of your own death: it pulls back from your eyes to watch you fall
+function deathCam(head) {
+  const g = G, p = g.p, c = g.corpses && g.corpses.find(o => o.self); if (!c) return null;
+  const k0 = Math.min(1, c.t / .7), k = k0 * k0 * (3 - 2 * k0), down = -.55, d = dirOf(p.yaw, down), tx = c.m.x, ty = Math.max(c.m.y, 1) + .5, tz = c.m.z; let dist = 3.8;
+  const hit = raycast(g.w, tx, ty, tz, -d[0], -d[1], -d[2], 4.2); if (hit) dist = Math.max(.4, hit.t - .3);
+  const far = [tx - d[0] * dist, ty - d[1] * dist, tz - d[2] * dist];
+  return { eye: head.map((v, i) => v + (far[i] - v) * k), yaw: p.yaw, pitch: p.pitch + (down - p.pitch) * k };
+}
 
 // =====================================================================================  SOUND (tiny synth)
 let ac = null, soundOn = true;
@@ -3085,7 +3287,7 @@ function sfx(n) {
 let stepAlt = 0; function stepSound() { const p = G.p, id = G.w.get(Math.floor(p.x), Math.floor(p.y - .2), Math.floor(p.z)); const b = BL[id]; const k = b ? b.snd : 'stone'; if (k === 'grass' || k === 'sand' || k === 'gravel') noise(.05, .045, 700 + (stepAlt ^= 1) * 400); else noise(.05, .06, 1500); }
 
 // =====================================================================================  UI
-const CLUI = { onDeath: null };
+const CLUI = { onDeath: null, beforeDeath: null }, DEATH_SHOW = 1.6;
 let root = null, active = false, raf = 0, lastT = 0, built = false, paused = false, touchOn = false, touchForced = store.get('cl.touch') || 'auto';
 const OPT = { fov: +(store.get('cl.fov') || 72), sens: +(store.get('cl.sens') || 1), view: +(store.get('cl.view') || (window.matchMedia && matchMedia('(pointer:coarse)').matches ? 4 : 6)), sound: store.get('cl.sound') !== '0', scale: +(store.get('cl.scale') || 1) };
 function css() {
@@ -3096,7 +3298,8 @@ function css() {
   #cl .pn { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.6vmin; padding: calc(3vmin + env(safe-area-inset-top)) 4vmin calc(3vmin + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; z-index: 8; text-align: center;
     background: radial-gradient(ellipse at 50% 0%, rgba(24,44,100,.92), rgba(5,8,22,.96) 70%); }
   #cl .pn::before, #cl .pn::after { content: ""; margin: auto 0; flex: none; } #cl .pn.show { display: flex; }
-  #cl #clPause, #cl #clInvP, #cl #clDead { background: radial-gradient(ellipse at 50% 0%, rgba(24,44,100,.8), rgba(5,8,22,.86) 70%); }
+  #cl #clPause, #cl #clInvP { background: radial-gradient(ellipse at 50% 0%, rgba(24,44,100,.8), rgba(5,8,22,.86) 70%); }
+  #cl #clDead { background: radial-gradient(ellipse at 50% 45%, rgba(40,6,10,.25), rgba(30,4,8,.82) 85%); animation: clDeadIn .5s ease-out; } @keyframes clDeadIn { from { opacity: 0; } }
   #cl .box { display: flex; flex-direction: column; align-items: center; gap: 1.2vmin; max-width: 100%; text-align: center; }
   #cl #clInvBox { background: rgba(8,14,40,.72); border: 2px solid rgba(255,255,255,.2); border-radius: 18px; padding: 14px; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; box-shadow: 0 0 30px rgba(53,167,255,.15); }
   #cl h1 { margin: 0; font-size: clamp(30px, 8vmin, 72px); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; background: linear-gradient(180deg, #fff 20%, #b6f09f 60%, #4fcf3c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -3111,10 +3314,10 @@ function css() {
   #cl select option { background: #0a1030; color: #fff; } #cl select:focus, #cl input[type=text]:focus { border-color: #35a7ff; } #cl input[type=range] { width: 100%; accent-color: #35a7ff; }
   #cl .row { display: flex; gap: 1.6vmin; flex-wrap: wrap; justify-content: center; width: 100%; } #cl .row > * { flex: 1 1 120px; }
   #cl .fm { width: min(92vw, 420px); }
-  #cl input[type=password] { width: min(80vw, 300px); box-sizing: border-box; padding: 1.4vmin 1.8vmin; font: 700 18px -apple-system, system-ui, sans-serif; text-align: center; color: #fff; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); border-radius: 12px; outline: none; user-select: text; -webkit-user-select: text; }
-  #cl .err { color: #ff8f8f; min-height: 1.2em; font-size: 14px; } #cl .dev { font: 800 12px sans-serif; letter-spacing: .2em; color: #d4d4dc; border: 2px dashed #8a8a96; border-radius: 8px; padding: 4px 10px; }
+  #cl .err { color: #ff8f8f; min-height: 1.2em; font-size: 14px; }
   #clMyWorlds { display: flex; flex-direction: column; gap: 6px; width: 100%; max-height: 30vh; overflow-y: auto; touch-action: pan-y; } .wrow { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.15); border-radius: 12px; padding: 4px 8px; text-align: left; } .wrow > span { flex: 1; min-width: 0; } .wrow b { display: block; letter-spacing: .16em; font-size: 16px; } .wrow small { display: block; color: #a9bbe6; font-size: 11px; }
   #cl .join { display: flex; gap: 6px; width: 100%; } #cl .join input { text-transform: uppercase; letter-spacing: .2em; text-align: center; flex: 1; min-width: 0; } #cl h3 { margin: 1vmin 0 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #8fa5d8; }
+  #cl .join.mc input { text-transform: none; letter-spacing: normal; text-align: left; }
   #clProfPv { width: 168px; height: 264px; max-height: 34vh; object-fit: contain; background: rgba(0,0,0,.3); border-radius: 10px; cursor: grab; touch-action: none; }
   #clCode { font: 900 22px monospace; letter-spacing: .24em; user-select: text; -webkit-user-select: text; } #clRoom { margin-bottom: 4px; }
   #clTags { position: absolute; inset: 0; overflow: hidden; } #clTags > div { position: absolute; transform: translate(-50%, -100%); background: rgba(0,0,0,.45); color: #fff; font: 700 13px sans-serif; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
@@ -3163,9 +3366,6 @@ function buildDom() {
   <div class="pn show" id="clTitle"><div class="box"><h1>ClaudeCraft</h1><div class="sub">Build, dig, craft and survive the night</div>
     <button class="bt pri" id="clSoloBtn" type="button">Singleplayer</button><button class="bt pri" id="clMultiBtn" type="button">Multiplayer</button><button class="bt" id="clProfBtn" type="button">Profile &amp; skin</button><button class="bt" id="clHelp" type="button">Controls</button><button class="bt" id="clBack" type="button">Back to Menu</button>
     <div class="sub" id="clWho" style="margin-top:8px"></div></div></div>
-  <div class="pn" id="clLock"><div class="box"><h1>ClaudeCraft</h1><div class="dev">DEV</div><div class="sub">Under development. Enter the developer password to play.</div>
-    <input type="password" id="clPass" placeholder="Password" autocomplete="off"><div class="err" id="clPassErr"></div>
-    <button class="bt pri" id="clPassGo" type="button">Enter</button><button class="bt" id="clPassBack" type="button">Back</button></div></div>
   <div class="pn" id="clSolo"><div class="box"><h2>Singleplayer</h2>
     <button class="bt pri" id="clContinue" type="button">Continue</button><button class="bt" id="clNewBtn" type="button">New World</button><button class="bt" id="clSoloBack" type="button">Back</button>
     <div class="sub" id="clTSave" style="margin-top:8px"></div></div></div>
@@ -3180,7 +3380,8 @@ function buildDom() {
     <canvas id="clProfPv" width="168" height="264" title="Drag to turn"></canvas>
     <div class="row"><button class="bt sm pri" id="clImport" type="button">Import skin</button><button class="bt sm" id="clSlimB" type="button"></button><button class="bt sm" id="clSkinReset" type="button">Default skin</button></div>
     <input type="file" id="clFile" accept="image/png,image/jpeg" style="display:none">
-    <div class="sub" id="clSkinMsg"></div><div class="sub">PNG or JPG in the Minecraft layout: 64x64 (two layers) or the older 64x32.</div>
+    <label>Skin from a Minecraft account</label><div class="join mc"><input type="text" id="clMcName" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Minecraft username"><button class="bt sm pri" id="clMcGo" type="button">Use skin</button></div>
+    <div class="sub" id="clSkinMsg" aria-live="polite"></div><div class="sub">PNG or JPG in the Minecraft layout: 64x64 (two layers) or the older 64x32.</div>
     <button class="bt pri" id="clProfDone" type="button">Done</button></div></div>
   <div class="pn" id="clNew"><div class="box fm"><h2 id="clNewT">New World</h2>
     <label>Seed (blank = random)</label><input type="text" id="clSeed" maxlength="24" autocomplete="off">
@@ -3205,7 +3406,7 @@ function buildDom() {
     <b>Phone / tablet:</b> left thumb moves, right thumb drags to look. Hold still on the screen (or hold <b>Mine</b>) to dig, tap (or <b>Place</b>) to place a block or use a table or furnace. Tap the hotbar to pick a slot, and <b>View</b> to change the camera. <b>Chat</b> opens the message box.<br>
     <b>Chat and commands:</b> type a message and press Enter. Commands work in worlds created with them allowed, and in multiplayer only for the player who created the world. Suggestions appear as you type: Tab or tap picks one. Commands that act on a player name them first (@s yourself, @a everyone): /give, /gamemode, /tp, /clear, /kill, /heal, /spawnpoint, /spawn, /summon, /setblock, /fill, /fly, /pos. For the whole world: /time, /weather, /difficulty, /seed, /say, and in multiplayer /pvp and /kick. Anyone can use /help, /list, /me and /msg.<br>
     <b>Multiplayer:</b> host a world and give friends its 6 letter code. Your browser keeps the world and the server shares it while people play, so open it again from Multiplayer to carry on. Everyone's inventory and position are saved.<br>
-    <b>Name and skin:</b> Profile &amp; skin on the title screen. Skins use the Minecraft layout with its two layers (PNG or JPG, 64x64 or 64x32).<br>
+    <b>Name and skin:</b> Profile &amp; skin on the title screen. Skins use the Minecraft layout with its two layers (PNG or JPG, 64x64 or 64x32), or type a Minecraft username to use that account's skin.<br>
     <b>Worlds:</b> infinite worlds generate as you explore, or pick a finite Indev-style level (Inland, Island, Floating, Flat). Build a portal from obsidian (4 wide, 5 tall) and light it with flint and steel to travel to the Nether and back; one block there is eight in the overworld.<br>
     <b>Farming and animals:</b> craft a hoe, till grass into farmland, plant seeds and harvest wheat for bread. Cows, chickens, spiders, zombie pigmen and ghasts roam about, dungeons hold monster spawners and chests (saddles inside!), and you can ride a saddled pig.<br>
     <b>Machines:</b> doors, signs, stairs, rails (with slopes and powered rails) and minecarts (also with a chest or a furnace), boats, buckets, bows, levers, buttons, pressure plates, redstone dust and torches (they invert), repeaters (click to change the delay) and pistons (plus sticky ones) that power doors, TNT, rails and pushed blocks.<br>
@@ -3266,11 +3467,11 @@ function openUI(kind) { closeChat(false);
   craft = { w: kind === 'craft' ? 3 : 2, cells: new Array(kind === 'craft' ? 9 : 4).fill(null), out: null };
   renderInv(); showPn('clInvP');
 }
-function closeUI() {
+function closeUI(noLock) {
   const g = G; if (!g || !g.ui) return;
   if (craft) for (const c of craft.cells) if (c) { const left = addItem(c.id, c.count, c.dur); if (left) dropItem(g.p.x, g.p.y + 1, g.p.z, c.id, left); }
   if (held) { const left = addItem(held.id, held.count, held.dur); if (left) dropItem(g.p.x, g.p.y + 1, g.p.z, held.id, left); held = null; } q('clHeld').style.display = 'none';
-  craft = null; g.ui = null; showPn(null); g.furnace = null; if (!isTouch()) lockPointer();
+  craft = null; g.ui = null; showPn(null); g.furnace = null; if (!isTouch() && noLock !== true) lockPointer();
 }
 const isTouch = () => touchOn;
 function craftOut() { if (!craft) return; const ids = craft.cells.map(c => c ? c.id : 0), m = matchRecipe(ids, craft.w, craft.w); craft.out = m ? { id: m.out, count: m.n, dur: m.out >= 256 && ITEMS[m.out].dur ? ITEMS[m.out].dur : undefined } : null; }
@@ -3455,27 +3656,22 @@ function syncOpts() {
   q('clVV').textContent = OPT.view; q('clView').value = OPT.view; q('clFV').textContent = OPT.fov; q('clFov').value = OPT.fov; q('clSV').textContent = OPT.sens.toFixed(1); q('clSens').value = OPT.sens; q('clTV').textContent = OPT.scale.toFixed(1); q('clScale').value = OPT.scale;
   q('clSnd').textContent = 'Sound: ' + (OPT.sound ? 'on' : 'off'); q('clTch').textContent = 'Touch controls: ' + touchForced;
 }
-function openPause() { if (!G || MP.down) return; closeChat(false); paused = true; G.input.brk = G.input.use = G.input.useHold = false; stopMine(); if (document.pointerLockElement) document.exitPointerLock(); renderPause(); showPn('clPause'); }
+function openPause() { if (!G || MP.down || G.dead) return; closeChat(false); paused = true; G.input.brk = G.input.use = G.input.useHold = false; stopMine(); if (document.pointerLockElement) document.exitPointerLock(); renderPause(); showPn('clPause'); }
 function closePause() { paused = false; showPn(null); if (!isTouch()) lockPointer(); }
+CLUI.beforeDeath = () => { closeChat(false); if (G.ui) closeUI(true); };
 CLUI.onDeath = () => {
-  closeChat(false); stopMine(); if (document.pointerLockElement) document.exitPointerLock(); const why = G.deathWhy === 'the void' ? 'void' : G.deathWhy, by = G.killer || 'another player';
+  stopMine(); paused = false; showPn(null); if (document.pointerLockElement) document.exitPointerLock(); const why = G.deathWhy === 'the void' ? 'void' : G.deathWhy, by = G.killer || 'another player';
   q('clDeadWhy').textContent = { fall: 'You fell from a high place.', drown: 'You drowned.', lava: 'You tried to swim in lava.', melee: 'You were slain by a monster.', pvp: 'You were slain by ' + by + '.', arrow: 'You were shot.', blast: 'You were blown up.', void: 'You fell out of the world.' }[why] || '';
   if (MP.on) mpSend({ t: 'sys', text: { fall: 'fell from a high place', drown: 'drowned', lava: 'tried to swim in lava', melee: 'was slain by a monster', pvp: 'was slain by ' + by, arrow: 'was shot', blast: 'was blown up', void: 'fell out of the world' }[why] || 'died' });
-  q('clDQuit').textContent = MP.on ? 'Leave world' : 'Title screen'; paused = false; showPn('clDead');
+  q('clDQuit').textContent = MP.on ? 'Leave world' : 'Title screen'; G.deathWait = DEATH_SHOW;   // the screen comes after the fall
 };
 function stopMine() { if (G) G.mine = null; }
 
-// =====================================================================================  MENUS: the developer lock, profile and skin, multiplayer, name tags
-const DEV_PASS = 'banana314';
-let unlocked = false, newMode = 'solo', profYaw = .5;
-function showLock() { q('clPass').value = ''; q('clPassErr').textContent = ''; showPn('clLock'); setTimeout(() => q('clPass').focus(), 50); }
-function tryLock() {
-  if (q('clPass').value === DEV_PASS) { unlocked = true; q('clPass').blur(); refreshTitle(); showPn('clTitle'); }
-  else { q('clPassErr').textContent = 'Wrong password.'; q('clPass').select(); }
-}
+// =====================================================================================  MENUS: profile and skin, multiplayer, name tags
+let newMode = 'solo', profYaw = .5, mcTicket = 0;
 const shown = id => q(id).classList.contains('show');
 function menuEscape() {                                                                  // Esc on a menu screen goes one step back
-  if (shown('clTitle') || shown('clLock')) exit();
+  if (shown('clTitle')) exit();
   else if (shown('clLoad')) { if (q('clLoadCancel').style.display !== 'none') cancelConnect(); }
   else if (shown('clNew') && newMode === 'host') showMulti('');
   else { refreshTitle(); showPn(shown('clNew') ? 'clSolo' : 'clTitle'); }
@@ -3512,7 +3708,23 @@ let profileBack = 'clTitle';
 function drawProfile() { drawPreview(q('clProfPv'), profYaw, 0, null, selfSkin(), profile.slim); }
 function syncSkin() { q('clSlimB').textContent = 'Arms: ' + (profile.slim ? 'slim' : 'classic'); drawProfile(); }
 function showProfile(back) { profileBack = back; q('clName').value = profile.name; q('clSkinMsg').textContent = ''; showPn('clProfile'); syncSkin(); }
-function closeProfile() { q('clName').value = setName(q('clName').value); q('clName').blur(); if (profileBack === 'clMulti') showMulti(''); else { refreshTitle(); showPn('clTitle'); } }
+// the skin of a Minecraft account: our server asks Mojang for it (a browser is not allowed to), then it is read like an imported picture
+async function mcSkin() {
+  const inp = q('clMcName'), name = cleanName(inp.value), btn = q('clMcGo'), tk = ++mcTicket, gone = () => tk !== mcTicket || !shown('clProfile'), note = t => { if (!gone()) q('clSkinMsg').textContent = t; };
+  if (!name) { note('Type a Minecraft username first.'); return; }
+  btn.disabled = true; inp.blur();
+  try {
+    await wakeServer(note, gone); note('Looking up ' + name + '...');
+    const r = await Backend.mcSkin(name); if (gone()) return;
+    if (!r) throw 'Could not reach the server. Try again in a minute.';
+    if (r.status === 404 && r.data.error === 'not found') throw 'The server is out of date. Redeploy it on Render with the new server folder.';
+    if (!r.ok || !r.data.png) throw r.data.error || 'That skin could not be fetched. Try again in a minute.';
+    const s = readSkin(await loadImage(r.data.png)); if (gone()) return;
+    setSkin(s.cv.toDataURL('image/png'), r.data.slim); syncSkin(); note('Using the skin of ' + r.data.name + ' (' + (r.data.slim ? 'slim' : 'classic') + ' arms)');
+  } catch (e) { if (e !== 'cancel') note(typeof e === 'string' ? e : 'That skin could not be used.'); }
+  finally { if (tk === mcTicket) btn.disabled = false; }
+}
+function closeProfile() { mcTicket++; q('clMcGo').disabled = false; q('clName').value = setName(q('clName').value); q('clName').blur(); if (profileBack === 'clMulti') showMulti(''); else { refreshTitle(); showPn('clTitle'); } }
 pvRefresh = () => { if (!root) return; if (shown('clProfile')) drawProfile(); if (G && G.ui) pvDraw(); };
 
 // ---- the pause menu shows the world code and who is playing
@@ -3534,7 +3746,6 @@ function mpTags() {
   });
 }
 function wireMenus() {
-  q('clPassGo').onclick = tryLock; q('clPassBack').onclick = () => exit(); q('clPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryLock(); });
   q('clSoloBtn').onclick = () => { refreshTitle(); showPn('clSolo'); }; q('clSoloBack').onclick = () => { refreshTitle(); showPn('clTitle'); };
   q('clMultiBtn').onclick = () => showMulti(''); q('clMultiBack').onclick = () => { refreshTitle(); showPn('clTitle'); };
   q('clNewBtn').onclick = () => showNew('solo'); q('clHostBtn').onclick = () => showNew('host');
@@ -3549,6 +3760,8 @@ function wireMenus() {
     importSkin(f).then(t => { q('clSkinMsg').textContent = t; syncSkin(); }).catch(err => { q('clSkinMsg').textContent = typeof err === 'string' ? err : 'That picture could not be used.'; });
   };
   q('clSlimB').onclick = () => { setSkin(profile.skin, !profile.slim); syncSkin(); };
+  q('clMcGo').onclick = mcSkin; q('clMcName').addEventListener('keydown', e => { if (e.key === 'Enter') mcSkin(); });
+  q('clMcName').addEventListener('input', e => { const c = cleanName(e.target.value); if (c !== e.target.value) e.target.value = c; });
   q('clSkinReset').onclick = () => { setSkin('', false); q('clSkinMsg').textContent = 'Back to the default skin'; syncSkin(); };
   const pv = q('clProfPv'); let drag = null;
   pv.addEventListener('pointerdown', e => { drag = e.clientX; pv.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -3635,7 +3848,8 @@ function tick(dt) {
   const boss = mpAuth(), others = MP.on && boss ? remotePeople() : [];                  // the player in charge keeps the land around the others alive too
   w.stream(p.x, p.z, OPT.view + 1, 7); for (const o of others) w.stream(o.x, o.z, 2, 2);
   g.unT = (g.unT || 0) - dt; if (g.unT < 0) { g.unT = 2; for (const k of w.unloadFar(p.x, p.z, OPT.view + 4, others)) dropMesh(k); }
-  updateItems(dt); updateFalls(dt); updateMobs(dt); if (boss) updateSpawners(dt); alphaTick(dt); weatherAndMore(dt); updateParts(dt); w.fluidTick(g.time); if (boss) updateFurnaces(dt);
+  if (g.dead && g.deathWait > 0 && (g.deathWait -= dt) <= 0) showPn('clDead');
+  updateCorpses(dt); updateItems(dt); updateFalls(dt); updateMobs(dt); if (boss) updateSpawners(dt); alphaTick(dt); weatherAndMore(dt); updateParts(dt); w.fluidTick(g.time); if (boss) updateFurnaces(dt);
   g.tickT -= dt; if (g.tickT <= 0 && boss) { g.tickT = .1; const spots = [p].concat(others); for (let i = 0; i < 60; i++) { const s = spots[i % spots.length], x = Math.floor(s.x + rand(-24, 24)), z = Math.floor(s.z + rand(-24, 24)), y = Math.floor(clamp(s.y + rand(-16, 16), 1, SY - 2)); if (w.inb(x, y, z)) w.randomTick(x, y, z); } }
   // rebuild the chunks that changed (nearest first, a couple per frame)
   if (w.dirty.size) { const far = (OPT.view + 2) * 16, list = [...w.dirty].filter(k => w.ready(ckx(k), ckz(k))).map(k => [k, Math.hypot(ckx(k) * 16 + 8 - p.x, ckz(k) * 16 + 8 - p.z)]).filter(a => a[1] <= far * 1.4).sort((a, b) => a[1] - b[1]); let n = 0; for (const [k] of list) { w.dirty.delete(k); uploadMesh(k, buildChunk(w, ckx(k), ckz(k)), ckx(k), ckz(k)); if (++n >= 3) break; } }
@@ -3676,8 +3890,7 @@ function open() {
   active = true; document.body.classList.remove('home'); document.body.classList.add('cl'); applySizes(); resizeCv(); soundOn = OPT.sound; syncOpts();
   const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches; setTouch(touchForced === 'on' || (touchForced === 'auto' && (coarse || navigator.maxTouchPoints > 0 && 'ontouchstart' in window && coarse)));
   if (!glOK) { showPn('clTitle'); q('clWho').textContent = 'Your browser could not start WebGL, which this game needs.'; q('clSoloBtn').disabled = q('clMultiBtn').disabled = true; return; }
-  if (!unlocked) { showLock(); }
-  else if (!G) { refreshTitle(); showPn('clTitle'); } else showPn(paused ? 'clPause' : null);
+  if (!G) { refreshTitle(); showPn('clTitle'); } else showPn(paused ? 'clPause' : null);
   cancelAnimationFrame(raf); lastT = performance.now(); raf = requestAnimationFrame(frame);
 }
 let initGLDone = false, glOK = false;

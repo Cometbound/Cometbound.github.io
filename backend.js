@@ -10,6 +10,12 @@ const Backend = (() => {
   return {
     enabled: () => !!cfg(),
     ping: () => call('/health', {}, 30000),                                                // a sleeping free Render service can need ~30 s to wake
+    // the skin of a Minecraft account, through our server: resolves { ok, status, data } so that the reason for a refusal can be shown
+    mcSkin: async name => {
+      const base = cfg(); if (!base || typeof fetch !== 'function') return null;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 30000) : 0;
+      try { const r = await fetch(base + '/api/skin/' + encodeURIComponent(name), { signal: ctl && ctl.signal }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; } catch (e) { return null; } finally { if (tm) clearTimeout(tm); }
+    },
     getScores: game => call('/api/scores/' + encodeURIComponent(game)).then(d => d && d.scores || null),
     postScore: (game, name, score) => call('/api/scores/' + encodeURIComponent(game), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, score }) }),
   };
