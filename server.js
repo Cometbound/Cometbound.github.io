@@ -4,6 +4,7 @@
 //   POST /api/scores/:game      -> body { name, score } adds a score
 //   GET  /api/skin/:username    -> { name, slim, png } the skin of a Minecraft account, fetched from Mojang (a browser cannot)
 //   WS   /mp                    -> ClaudeCraft multiplayer worlds (rooms with a join code; see the handlers below)
+//   WS   /play                  -> public duels for CometGuessr and Frontline 2 (a lobby of open games, then a relay)
 // Environment variables (all optional):
 //   PORT            port to listen on (Render sets this itself)
 //   ALLOWED_ORIGIN  the address of the site that may call this server, e.g. https://your-site.example (default: any)
@@ -65,7 +66,7 @@ const server = http.createServer((req, res) => {
   const parts = url.pathname.split('/').filter(Boolean);
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (limited(ip)) return send(res, 429, { error: 'too many requests' });
-  if (url.pathname === '/' || url.pathname === '/health') return send(res, 200, { ok: true, name: 'cometbound-server', version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000), mp: WebSocketServer ? PROTO : 0 });
+  if (url.pathname === '/' || url.pathname === '/health') return send(res, 200, { ok: true, name: 'cometbound-server', version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000), mp: WebSocketServer ? PROTO : 0, play: WebSocketServer ? PLAY_PROTO : 0 });
   if (parts[0] === 'api' && parts[1] === 'skin' && parts.length === 3 && req.method === 'GET') return MC_NAME.test(parts[2]) ? sendSkin(res, ip, parts[2]) : send(res, 400, { error: 'That is not a Minecraft username.' });
   if (parts[0] === 'api' && parts[1] === 'scores' && GAMES.test(parts[2] || '') && parts.length === 3) {
     const game = parts[2];
@@ -259,8 +260,76 @@ const handlers = {
   vis(c, r, m) { c.hidden = !!m.h; assignAuth(r); },
 };
 
+// ------------------------------------------------------------------------------------------ public duels (CometGuessr, Frontline 2)
+// A lobby of open games anyone can join, then a plain relay between the players. The games themselves run in the browsers.
+const PLAY_PROTO = 1, PLAY_GAMES = ['geo', 'fl2'], MAX_LOBBIES = 200, MAX_PLAY_MSG = 400000;
+const lobbies = new Map(), watchers = new Set();                                            // id -> lobby; sockets looking at the list
+let lobbyId = 1;
+const plain = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').slice(0, n);
+const smallJson = v => { try { const s = JSON.stringify(v === undefined ? null : v); return s.length <= 4000 ? JSON.parse(s) : null; } catch (e) { return null; } };
+const openList = game => [...lobbies.values()].filter(l => !l.started && l.game === game).slice(0, 50).map(l => ({ id: l.id, name: l.members[0].name, info: l.info, seats: l.seats, taken: l.members.length }));
+function tellWatchers(game) { const s = JSON.stringify({ t: 'list', rooms: openList(game) }); for (const c of watchers) if (c.game === game && c.ws.readyState === 1) c.ws.send(s); }
+function seatInfo(l) { for (const c of l.members) post(c, { t: 'wait', id: l.id, seats: l.seats, names: l.members.map(m => m.name) }); }
+function quit(c) {
+  const l = c.lobby; if (!l) return; c.lobby = null;
+  const i = l.members.indexOf(c); if (i < 0) return;
+  if (l.started) {                                                                          // a match cannot go on a player short: tell the others and close it
+    for (const o of l.members) if (o !== c) { o.lobby = null; post(o, { t: 'gone', from: i, name: c.name }); }
+    lobbies.delete(l.id); return;
+  }
+  l.members.splice(i, 1);
+  if (i === 0) { for (const o of l.members) { o.lobby = null; watchers.add(o); post(o, { t: 'error', msg: 'The player who opened that game left.' }); } lobbies.delete(l.id); }
+  else seatInfo(l);
+  tellWatchers(l.game);
+}
+function sit(c, l, extra) {
+  watchers.delete(c); c.lobby = l; c.extra = smallJson(extra); l.members.push(c);
+  if (l.members.length < l.seats) seatInfo(l);
+  else {
+    l.started = true; const used = new Set(), names = l.members.map(m => { let n = m.name; for (let k = 2; used.has(n.toLowerCase()); k++) n = m.name.slice(0, 14) + k; used.add(n.toLowerCase()); return n; });
+    l.members.forEach((m, i) => post(m, { t: 'start', you: i, names, setup: l.setup, extras: l.members.map(o => o.extra) }));
+  }
+  tellWatchers(l.game);
+}
+function playMessage(c, m, size) {
+  if (!c.game) {
+    if (m.t !== 'hello') return;
+    if (m.v !== PLAY_PROTO || !PLAY_GAMES.includes(m.game)) return fail(c, 'The game and the server are different versions. Reload the page, and redeploy the server if it is out of date.');
+    c.game = m.game; c.name = cleanName(m.name); watchers.add(c); return post(c, { t: 'list', rooms: openList(c.game) });
+  }
+  if (m.t === 'm') { const l = c.lobby; if (l && l.started && size <= MAX_PLAY_MSG) { const from = l.members.indexOf(c), s = JSON.stringify({ t: 'm', from, d: m.d }); for (const o of l.members) if (o !== c && o.ws.readyState === 1) o.ws.send(s); } return; }
+  if (size > 10000) return;
+  if (m.t === 'host' && !c.lobby) {
+    if (lobbies.size >= MAX_LOBBIES) return post(c, { t: 'error', msg: 'The server has too many games open. Try again in a minute.' });
+    const l = { id: String(lobbyId++), game: c.game, seats: int(m.seats, 2, 3) ? m.seats : 2, info: plain(m.info, 140), setup: smallJson(m.setup), members: [], started: false };
+    lobbies.set(l.id, l); return sit(c, l, m.extra);
+  }
+  if (m.t === 'join' && !c.lobby) {
+    const l = lobbies.get(String(m.id));
+    if (!l || l.started || l.game !== c.game) { post(c, { t: 'error', msg: 'That game is no longer open.' }); return post(c, { t: 'list', rooms: openList(c.game) }); }
+    return sit(c, l, m.extra);
+  }
+  if (m.t === 'leave') { quit(c); watchers.add(c); post(c, { t: 'list', rooms: openList(c.game) }); }
+}
+
 if (WebSocketServer) {
-  const wss = new WebSocketServer({ server, path: '/mp', maxPayload: 16 * 1024 * 1024, verifyClient: info => ORIGIN === '*' || info.origin === ORIGIN });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 }), duels = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });
+  server.on('upgrade', (req, sock, head) => {                                               // one door, two services
+    const where = String(req.url).split('?')[0], to = where === '/mp' ? wss : where === '/play' ? duels : null;
+    if (!to || (ORIGIN !== '*' && req.headers.origin !== ORIGIN)) { sock.on('error', () => {}); return sock.end('HTTP/1.1 ' + (to ? '401 Unauthorized' : '404 Not Found') + '\r\nConnection: close\r\n\r\n'); }
+    to.handleUpgrade(req, sock, head, ws => to.emit('connection', ws, req));
+  });
+  duels.on('connection', ws => {
+    const c = { ws, game: null, lobby: null, tokens: 600, at: Date.now() }; ws.alive = true;
+    ws.on('pong', () => { ws.alive = true; });
+    ws.on('message', (raw, binary) => {
+      const now = Date.now(); c.tokens = Math.min(600, c.tokens + (now - c.at) * .2) - 1; c.at = now; if (c.tokens < 0) return ws.close(1008, 'too many messages');
+      if (binary) return; let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
+      try { playMessage(c, m, raw.length); } catch (e) { console.error('bad play message', m.t, e.message); }
+    });
+    ws.on('close', () => { watchers.delete(c); quit(c); });
+    ws.on('error', () => {});
+  });
   wss.on('connection', ws => {
     const c = { ws, room: null, tokens: 600, at: Date.now() }; ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
@@ -275,7 +344,7 @@ if (WebSocketServer) {
     ws.on('close', () => leave(c));
     ws.on('error', () => {});
   });
-  setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 30000).unref();
+  setInterval(() => { for (const ws of [...wss.clients, ...duels.clients]) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 30000).unref();
   setInterval(() => { for (const r of rooms.values()) if (r.clients.size) broadcast(r, worldMsg(r)); }, 5000).unref();
 }
 setInterval(() => {                                                                        // save what changed; forget rooms nobody has used for a while

@@ -1753,23 +1753,7 @@ function hasLOS(m, p) { const dx = p.x - m.x, dy = p.y + 1.4 - (m.y + 1.5), dz =
 function drawMob(vb, m, time) {
   const T = m.type, l = lightAt(m.x, m.y + .5, m.z), wk = m.corpse ? 0 : Math.sin(m.ph + m.age * 6) * Math.min(1, Math.hypot(m.vx, m.vz) * .8), hurt = m.hurt > 0, P = i => TEX['pal' + (hurt ? 23 : i)];
   const o = { yaw: m.vyaw === undefined ? m.yaw : m.vyaw, ox: m.x, oy: m.y, oz: m.z, roll: m.roll, rx0: m.rx0, ry0: m.ry0 }, box = (hx, hy, hz, c, col, extra) => pushBox(vb, c[0], c[1], c[2], hx, hy, hz, typeof col === 'number' ? P(col) : col, l, Object.assign({}, o, extra));
-  const swell = m.fuse > 0 ? 1 + Math.sin(m.fuse * 14) * .05 + m.fuse * .1 : 1, flash = m.fuse > 0 && Math.floor(m.fuse * 8) % 2 === 0;
-  if (ANIMAL_PAINT[T]) {
-    drawAnimal(vb, m, o, l, wk);
-  } else if (T === 'sploder') {
-    const k = swell, c = flash ? TEX.white : null;
-    box(.3 * k, .45 * k, .22 * k, [0, 1.0, 0], c || 6); box(.3 * k, .3 * k, .3 * k, [0, 1.62 * k - .05, 0], c || 14); box(.07, .08, .02, [-.13, 1.67, .31], c || 5); box(.07, .08, .02, [.13, 1.67, .31], c || 5); box(.06, .1, .02, [0, 1.52, .31], c || 5);
-    for (const [x, z, s] of [[-.2, .22, 1], [.2, .22, -1], [-.2, -.22, -1], [.2, -.22, 1]]) box(.11, .27, .11, [x, .27, z], c || 7, { pivot: [x, .54, z], pitch: wk * .8 * s });
-  } else if (T === 'ghast') {
-    const bob = Math.sin(m.age * 1.5) * .1, face = m.cool > 2.4 ? 33 : 33;
-    box(1, 1, 1, [0, 1.15 + bob, 0], hurt ? 23 : 32); box(.22, .08, .02, [-.45, 1.3 + bob, 1.01], face); box(.22, .08, .02, [.45, 1.3 + bob, 1.01], face); box(.3, .06, .02, [0, .85 + bob, 1.01], face);
-    for (let i = 0; i < 9; i++) { const x = ((i % 3) - 1) * .62, z = (Math.floor(i / 3) - 1) * .62, sw = Math.sin(m.age * 3 + i) * .12; box(.12, .42, .12, [x + sw, .3 + bob + (i % 2) * .1, z], 32); }
-  } else {                                                                              // zombie, skeleton and pigman: the same body plan
-    const sk = T === 'skeleton', pm = T === 'pigman', bone = sk ? 12 : pm ? 30 : 8, shirt = sk ? 13 : pm ? 31 : 9, pants = sk ? 13 : pm ? 31 : 9, skin = sk ? 12 : pm ? 30 : 6, th = sk ? .085 : .13;
-    box(.25, .25, .25, [0, 1.65, 0], skin, { pivot: [0, 1.4, 0], pitch: 0 }); box(.25, .35, .13, [0, 1.05, 0], shirt);
-    if (!sk) { box(.05, .05, .02, [-.1, 1.7, .26], 5); box(.05, .05, .02, [.1, 1.7, .26], 5); } else { box(.05, .06, .02, [-.1, 1.7, .26], 5); box(.05, .06, .02, [.1, 1.7, .26], 5); box(.1, .02, .02, [0, 1.56, .26], 5); }
-    for (const sd of [-1, 1]) { box(th, .35, th, [sd * (sk ? .33 : .375), 1.05, 0], bone, { pivot: [sd * .375, 1.4, 0], pitch: sk ? -1.2 + wk * .2 * sd : -1.35 + wk * .15 * sd }); box(sk ? .085 : .125, .35, sk ? .085 : .125, [sd * .125, .35, 0], pants, { pivot: [sd * .125, .7, 0], pitch: wk * .9 * sd }); }
-  }
+  drawAnimal(vb, m, o, l, wk);                                                         // every mob has its own painted sheet (cc6h.js)
 }
 // the animals at the start of a game
 function populate() { const g = G, w = g.w, p = g.p, rng = Math.random; for (let i = 0, n = 0; i < 400 && n < (w.theme.hell ? 0 : 14); i++) { const x = Math.floor(p.x + (rng() - .5) * 90), z = Math.floor(p.z + (rng() - .5) * 90); if (!w.has(x >> 4, z >> 4)) continue; const y = w.groundY(x, z); if (w.get(x, y, z) === GRASS && w.get(x, y + 1, z) === AIR) { spawnMob(rng() < .5 ? 'pig' : 'sheep', x + .5, y + 1, z + .5); n++; } } }
@@ -3073,8 +3057,8 @@ async function mpLost() {
   }
   if (!cancelled()) mpEnd('Could not get back into the world.');
 }
-// =====================================================================================  ANIMAL SKINS AND DYING
-// Each animal is a handful of boxes. Every box is unwrapped like a part of a player skin (16 pixels to the block) and painted once, here.
+// =====================================================================================  MOB SKINS AND DYING
+// Each animal and monster is a handful of boxes. Every box is unwrapped like a part of a player skin (16 pixels to the block) and painted once, here.
 const ANIMAL_SIZE = 128, sheets = new Map();
 // value noise in three dimensions, so that spots and curls carry on from one face of a box to the next
 function noise3(x, y, z, seed) {
@@ -3087,7 +3071,7 @@ function noise3(x, y, z, seed) {
 function newSheet(seed) {
   const cv = newCanvas(ANIMAL_SIZE, ANIMAL_SIZE), x = cv.getContext('2d'), rng = mulberry(seed), S = { cv, tex: null, R: {}, size: {} };
   let sx = 0, sy = 0, row = 0;
-  const px = (X, Y, c, n) => { const k = (rng() - .5) * 2 * n; x.fillStyle = 'rgb(' + (clamp(c[0] + k, 0, 255) | 0) + ',' + (clamp(c[1] + k, 0, 255) | 0) + ',' + (clamp(c[2] + k, 0, 255) | 0) + ')'; x.fillRect(X, Y, 1, 1); };
+  const px = (X, Y, c, n) => { if (!c) return; const k = (rng() - .5) * 2 * n; x.fillStyle = 'rgb(' + (clamp(c[0] + k, 0, 255) | 0) + ',' + (clamp(c[1] + k, 0, 255) | 0) + ',' + (clamp(c[2] + k, 0, 255) | 0) + ')'; x.fillRect(X, Y, 1, 1); };
   S.add = (name, w, h, d, colour, n = 4) => {
     const uw = 2 * (w + d), uh = d + h; if (sx + uw > ANIMAL_SIZE) { sx = 0; sy += row; row = 0; }
     if (sy + uh > ANIMAL_SIZE) throw 'animal sheet is full';
@@ -3180,10 +3164,86 @@ const ANIMAL_PAINT = {
     S.dot('head', 'front', 1, 2, [255, 150, 130]); S.dot('head', 'front', 4, 2, [255, 150, 130]);
     return S;
   },
+  // ---- the monsters, drawn like the cartoon they are: flat colours, a few big shapes, large friendly-to-read faces
+  zombie() {                                                                              // apple-green, odd eyes, one tooth, a striped jumper with holes
+    const S = newSheet(61), SKIN = [128, 190, 92], DARK = [94, 150, 68], HAIR = [70, 52, 40], A = [232, 122, 52], B = [190, 82, 40], PANTS = [106, 88, 150], PATCH = [222, 184, 86], INK = [34, 30, 30], WHITE = [248, 248, 232];
+    const jumper = y => (Math.floor((y + 24) / 2) % 2 ? B : A);
+    S.add('head', 8, 8, 8, (x, y, z, f, i, j) => (f === 'top' || (f !== 'bottom' && j < (f === 'back' ? 4 : [2, 1, 1, 2, 1, 1, 2, 1][i % 8])) ? HAIR : SKIN), 2);
+    S.dot('head', 'front', 1, 2, INK, 3, 3); S.dot('head', 'front', 1, 2, WHITE, 2, 2); S.dot('head', 'front', 2, 3, INK);                 // the big eye
+    S.dot('head', 'front', 5, 3, WHITE, 2, 1); S.dot('head', 'front', 5, 4, INK, 2); S.dot('head', 'front', 5, 3, INK);                    // the sleepy one
+    S.dot('head', 'front', 2, 6, INK, 5); S.dot('head', 'front', 6, 5, INK); S.dot('head', 'front', 3, 6, WHITE);                           // a lopsided grin
+    S.dot('head', 'front', 6, 1, DARK, 2); S.dot('head', 'left', 2, 4, DARK, 2, 2); S.dot('head', 'right', 4, 3, DARK, 2);
+    S.add('body', 8, 11, 4, (x, y, z, f, i, j) => (j === 10 && i % 3 === 1 ? SKIN : j === 0 && f === 'front' && Math.abs(x) < 1.5 ? SKIN : jumper(y)), 2);
+    S.dot('body', 'front', 5, 5, DARK, 2, 2); S.dot('body', 'front', 4, 6, DARK); S.dot('body', 'front', 1, 8, DARK, 2);
+    for (const [name, long] of [['armR', 5], ['armL', 3]]) S.add(name, 4, 11, 4, (x, y, z, f, i, j) => (f === 'bottom' || j >= 10 ? DARK : f === 'top' || j < long + (i % 2) ? jumper(y) : SKIN), 2);
+    for (const name of ['legR', 'legL']) S.add(name, 4, 11, 4, (x, y, z, f, i, j) => (f === 'bottom' || j >= 10 ? DARK : j === 9 ? (i % 2 ? PANTS : SKIN) : j === 8 && i % 2 === 0 ? SKIN : PANTS), 2);
+    S.dot('legR', 'front', 1, 4, PATCH, 2, 2);
+    return S;
+  },
+  skeleton() {                                                                            // clean ivory, round sockets with a bright dot each, a ribcage you can see through
+    const S = newSheet(67), BONE = [240, 234, 212], SHADE = [200, 192, 168], INK = [44, 34, 48], SPARK = [255, 96, 72], WHITE = [255, 250, 240];
+    S.add('head', 8, 8, 8, (x, y, z, f, i, j) => (j === 7 && f !== 'top' && f !== 'bottom' ? SHADE : BONE), 1);
+    for (const i of [1, 5]) { S.dot('head', 'front', i, 2, INK, 2, 3); S.dot('head', 'front', i - (i === 1 ? 1 : -2), 3, INK); S.dot('head', 'front', i + (i === 1 ? 1 : 0), 3, SPARK); }
+    S.dot('head', 'front', 3, 5, INK, 2); S.dot('head', 'front', 1, 6, INK, 6); for (const i of [2, 4, 6]) S.dot('head', 'front', i, 6, WHITE);
+    S.dot('head', 'front', 5, 0, SHADE); S.dot('head', 'front', 4, 1, SHADE);
+    S.add('body', 8, 11, 4, (x, y, z, f, i, j) => {
+      const flat = f === 'top' || f === 'bottom', side = f === 'left' || f === 'right';
+      if (flat) return Math.abs(x) < 1 || j % 2 === 0 ? SHADE : null;
+      const spine = !side && Math.abs(x) < 1;
+      if (j === 0) return BONE;                                                             // collarbones
+      if (j < 8) return spine ? (j % 2 ? BONE : SHADE) : j % 2 === 0 && (side || Math.abs(x) < 3.6 - (j === 2 ? 0 : (j - 2) * .12)) ? BONE : null;
+      if (j === 8) return spine ? SHADE : null;
+      return side || Math.abs(x) > (j === 10 ? 1.5 : 0) ? BONE : null;                       // pelvis
+    }, 1);
+    for (const name of ['armR', 'armL', 'legR', 'legL']) S.add(name, 3, 11, 3, (x, y, z, f, i, j) => (f === 'top' || f === 'bottom' || j < 1 || j >= 10 || j === 5 ? SHADE : BONE), 1);
+    return S;
+  },
+  sploder(flash) {                                                                        // a round-eyed powder gourd with a zig-zag grin and a lit fuse
+    const S = newSheet(71), RIND = [112, 190, 70], GROOVE = [84, 154, 56], SPOT = [160, 218, 90], FOOT = [112, 82, 52], HOT = [255, 152, 40], GLOW = [255, 226, 96], INK = [30, 40, 22];
+    const spots = [[1.5, 2, 1], [-3, -3, 2], [3.5, -5, -1], [-2, 5, -3], [4, 4, -4]];
+    const rind = (x, y, z, f, i) => (spots.some(([a, b, c]) => Math.hypot(x - a, y - b, z - c) < 2.6) ? SPOT : i % 4 === 0 && f !== 'top' && f !== 'bottom' ? GROOVE : RIND);
+    S.add('body', 10, 14, 7, rind, 2);
+    S.add('head', 10, 10, 10, (x, y, z, f, i, j) => (f === 'front' ? RIND : rind(x, y, z, f, i)), 2);
+    for (const i of [1, 6]) { S.dot('head', 'front', i, 2, INK, 3, 4); S.dot('head', 'front', i, 3, GLOW, 3, 2); S.dot('head', 'front', i + 1, 3, INK, 1, 2); }
+    S.dot('head', 'front', 1, 1, INK, 2); S.dot('head', 'front', 7, 1, INK, 2);                                                           // brows
+    for (let i = 1; i < 9; i++) { S.dot('head', 'front', i, i % 2 ? 7 : 8, INK); S.dot('head', 'front', i, i % 2 ? 8 : 7, i % 2 ? INK : HOT); }
+    S.add('leg', 4, 9, 4, (x, y, z, f, i, j) => (j >= 7 ? FOOT : GROOVE), 2);
+    S.add('fuse', 1, 4, 1, (x, y) => (Math.floor(y + 2) % 2 ? [190, 150, 90] : [130, 98, 60]), 2);
+    S.add('spark', 2, 2, 2, (x, y, z) => (noise3(x * 3, y * 3, z * 3, 2) > .5 ? GLOW : HOT), 10);
+    if (flash) { const x = S.cv.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,.72)'; x.fillRect(0, 0, ANIMAL_SIZE, ANIMAL_SIZE); }      // about to blow
+    return S;
+  },
+  pigman() {                                                                              // a pink hog gone partly green: snout, ears, gold belt, one bare rib patch
+    const S = newSheet(73), PINK = [240, 150, 148], DEEP = [206, 108, 112], ROT = [134, 180, 96], ROTD = [100, 146, 74], BONE = [240, 232, 206], CLOTH = [138, 90, 54], FOLD = [110, 70, 44], GOLD = [252, 206, 62], GOLDD = [202, 150, 40], INK = [40, 28, 32], WHITE = [250, 246, 236];
+    const half = (x, y, z) => x + noise3(x / 2, y / 2, z / 2, 5) * 2.4 > 2.6;                  // where the green has crept in (the creature's left)
+    const skin = (x, y, z) => (half(x, y, z) ? ROT : PINK);
+    S.add('head', 8, 8, 8, (x, y, z) => skin(x, y, z), 2);
+    S.dot('head', 'front', 1, 2, WHITE, 2, 2); S.dot('head', 'front', 2, 3, INK); S.dot('head', 'front', 1, 1, DEEP, 2);
+    S.dot('head', 'front', 5, 2, INK, 2, 2); S.dot('head', 'front', 5, 3, GOLD); S.dot('head', 'front', 5, 1, ROTD, 2);                  // an empty socket with a gold glint
+    S.dot('head', 'front', 1, 7, INK, 6); S.dot('head', 'front', 1, 6, WHITE); S.dot('head', 'front', 6, 6, WHITE);                        // tusks
+    S.add('snout', 4, 3, 1, () => PINK, 2); S.dot('snout', 'front', 0, 0, [255, 184, 180], 4); S.dot('snout', 'front', 0, 1, INK); S.dot('snout', 'front', 3, 1, INK);
+    S.add('earR', 2, 3, 1, (x, y, z, f, i, j) => (f === 'front' && j > 0 ? DEEP : PINK), 2);
+    S.add('earL', 2, 3, 1, (x, y, z, f, i, j) => (f === 'front' && j > 0 ? ROTD : ROT), 2);
+    S.add('body', 8, 11, 4, (x, y, z, f, i, j) => (j >= 8 ? (j === 8 ? (Math.abs(x) < 1.5 && f === 'front' ? GOLD : GOLDD) : i % 3 === 0 ? FOLD : CLOTH) : skin(x, y, z)), 2);
+    for (const [i, j] of [[5, 3], [5, 5]]) S.dot('body', 'front', i, j, BONE, 3); S.dot('body', 'front', 5, 4, INK, 3); S.dot('body', 'front', 5, 6, INK, 3); S.dot('body', 'front', 2, 2, DEEP); S.dot('body', 'front', 1, 3, DEEP);
+    for (const [name, x0] of [['armR', -5], ['armL', 5]]) S.add(name, 4, 11, 4, (x, y, z, f, i, j) => (f === 'bottom' || j >= 9 ? INK : j === 7 && x0 < 0 ? GOLD : skin(x + x0, y, z)), 2);
+    for (const [name, x0] of [['legR', -3], ['legL', 3]]) S.add(name, 4, 11, 4, (x, y, z, f, i, j) => (f === 'top' || j < 3 + (i % 2) ? (i % 3 === 0 ? FOLD : CLOTH) : f === 'bottom' || j >= 9 ? INK : skin(x + x0, y, z)), 2);
+    return S;
+  },
+  ghast(open) {                                                                           // a big soft sky ghost: round eyes, rosy cheeks, its mouth round when it spits fire
+    const S = newSheet(79), WHITE = [242, 244, 250], SHADE = [212, 218, 236], LILAC = [184, 180, 222], INK = [52, 44, 72], SHINE = [255, 255, 255], CHEEK = [255, 164, 176], FIRE = [255, 150, 50];
+    S.add('body', 32, 32, 32, (x, y, z, f, i, j) => (f === 'bottom' || j > 27 + (Math.floor(i / 4) % 2) ? SHADE : WHITE), 2);
+    const F = (i, j, c, w, h) => S.dot('body', 'front', i, j, c, w, h);
+    for (const i of [6, 20]) { F(i + 1, 9, INK, 4, 8); F(i, 10, INK, 6, 6); F(i + 1, 10, SHINE, 2, 3); F(i - 2, 18, CHEEK, 5, 2); }
+    if (open) { F(13, 19, INK, 6, 9); F(12, 20, INK, 8, 7); F(14, 24, FIRE, 4, 3); }
+    else { F(12, 21, INK, 2, 2); F(14, 22, INK, 4, 2); F(18, 21, INK, 2, 2); }
+    S.add('tail', 4, 13, 4, (x, y, z, f, i, j) => (j >= 10 ? LILAC : j >= 6 ? SHADE : WHITE), 2);
+    return S;
+  },
 };
-function sheetFor(type, m) {
-  const colour = type === 'sheep' ? (m.color === undefined ? 2 : 37 + m.color) : 0, key = type === 'sheep' ? type + colour + (m.sheared ? 's' : '') : type;
-  let S = sheets.get(key); if (!S) sheets.set(key, S = ANIMAL_PAINT[type](colour, !!m.sheared)); return S;
+function sheetFor(type, m, flash) {
+  const colour = type === 'sheep' ? (m.color === undefined ? 2 : 37 + m.color) : 0, key = type === 'sheep' ? type + colour + (m.sheared ? 's' : '') : type + (flash ? '!' : '');
+  let S = sheets.get(key); if (!S) sheets.set(key, S = ANIMAL_PAINT[type](type === 'sploder' || type === 'ghast' ? !!flash : colour, !!m.sheared)); return S;
 }
 // the animals of this frame, gathered by sheet (and by whether they are flashing red) so that each sheet is bound once
 const herd = new Map();
@@ -3200,8 +3260,9 @@ function sheetTexture(S) {
   return S.tex;
 }
 function drawAnimal(dyn, m, o, l, wk) {
-  const type = m.type, S = sheetFor(type, m), vb = herdVB(S, m.hurt > 0);
-  const part = (name, cx, cy, cz, pv, pit, at = o) => { const s = S.size[name]; pushSkinBox(vb, { c: [cx, cy, cz], h: [s[0] / 32, s[1] / 32, s[2] / 32], pv, pit: pit || 0 }, at, l, S.R[name], ANIMAL_SIZE); };
+  const type = m.type, k = m.fuse > 0 ? 1 + Math.sin(m.fuse * 14) * .05 + m.fuse * .1 : 1;           // a sploder swells and flashes as its fuse burns
+  const S = sheetFor(type, m, type === 'ghast' ? m.cool > 2.4 : type === 'sploder' && m.fuse > 0 && Math.floor(m.fuse * 8) % 2 === 0), vb = herdVB(S, m.hurt > 0);
+  const part = (name, cx, cy, cz, pv, pit, at = o, half) => { const s = S.size[name]; pushSkinBox(vb, { c: [cx, cy, cz], h: half || [s[0] / 32, s[1] / 32, s[2] / 32], pv, pit: pit || 0 }, at, l, S.R[name], ANIMAL_SIZE); };
   const legs = (x, y, z, top, amount) => { for (const [sx, sz, sw] of [[-1, 1, 1], [1, 1, -1], [-1, -1, -1], [1, -1, 1]]) part('leg', sx * x, y, sz * z, [sx * x, top, sz * z], wk * amount * sw); };
   const nod = wk * .05;
   if (type === 'pig') {
@@ -3223,6 +3284,29 @@ function drawAnimal(dyn, m, o, l, wk) {
     part('body', 0, .41, 0); const n = [0, .56, .2];
     part('head', 0, .7, .26, n, nod); part('beak', 0, .7, .41, n, nod); part('wattle', 0, .6, .38, n, nod); part('comb', 0, .93, .27, n, nod); part('tail', 0, .54, -.3);
     for (const s of [-1, 1]) { part('wing', s * .225, .43, -.02, [s * .2, .55, -.02], m.onGround || m.corpse ? 0 : Math.sin(m.age * 14) * .8); part('leg', s * .08, .14, 0, [s * .08, .25, 0], wk * .8 * s); part('foot', s * .08, .03, .05, [s * .08, .25, 0], wk * .8 * s); }
+  } else if (type === 'zombie' || type === 'skeleton') {                               // arms held out in front
+    const sk = type === 'skeleton', arm = sk ? [.085, .35, .085] : [.13, .35, .13], leg = sk ? [.085, .35, .085] : [.125, .35, .125];
+    part('head', 0, 1.65, 0, null, 0, o, [.25, .25, .25]); part('body', 0, 1.05, 0, null, 0, o, [.25, .35, .13]);
+    for (const s of [-1, 1]) {
+      const side = s < 0 ? 'R' : 'L';
+      part('arm' + side, s * (sk ? .33 : .375), 1.05, 0, [s * .375, 1.4, 0], sk ? -1.2 + wk * .2 * s : -1.35 + wk * .15 * s, o, arm);
+      part('leg' + side, s * .125, .35, 0, [s * .125, .7, 0], wk * .9 * s, o, leg);
+    }
+  } else if (type === 'sploder') {
+    part('body', 0, 1.0, 0, null, 0, o, [.3 * k, .45 * k, .22 * k]); part('head', 0, 1.62 * k - .05, 0, null, 0, o, [.3 * k, .3 * k, .3 * k]);
+    part('fuse', 0, 1.92 * k - .05 + .12, 0); part('spark', Math.sin(m.age * 23) * .02, 1.92 * k - .05 + .28, Math.cos(m.age * 19) * .02);
+    for (const [x, z, s] of [[-.2, .22, 1], [.2, .22, -1], [-.2, -.22, -1], [.2, -.22, 1]]) part('leg', x, .27, z, [x, .54, z], wk * .8 * s, o, [.11, .27, .11]);
+  } else if (type === 'pigman') {                                                       // the zombie's stance, with a snout and ears
+    part('head', 0, 1.65, 0, null, 0, o, [.25, .25, .25]); part('snout', 0, 1.56, .28); for (const s of [-1, 1]) part(s < 0 ? 'earR' : 'earL', s * .19, 1.93, 0);
+    part('body', 0, 1.05, 0, null, 0, o, [.25, .35, .13]);
+    for (const s of [-1, 1]) {
+      const side = s < 0 ? 'R' : 'L';
+      part('arm' + side, s * .375, 1.05, 0, [s * .375, 1.4, 0], -1.35 + wk * .15 * s, o, [.13, .35, .13]);
+      part('leg' + side, s * .125, .35, 0, [s * .125, .7, 0], wk * .9 * s, o, [.125, .35, .125]);
+    }
+  } else if (type === 'ghast') {
+    const bob = Math.sin(m.age * 1.5) * .1; part('body', 0, 1.38 + bob, 0);                  // the tails hang out below
+    for (let i = 0; i < 9; i++) { const x = ((i % 3) - 1) * .62, z = (Math.floor(i / 3) - 1) * .62, sw = Math.sin(m.age * 3 + i) * .12; part('tail', x + sw, .3 + bob + (i % 2) * .1, z, null, 0, o, [.125, .42, .125]); }
   } else {                                                                              // spider
     part('abdomen', 0, .57, -.46); part('thorax', 0, .54, .03); part('head', 0, .55, .44);
     for (const s of [-1, 1]) part('fang', s * .1, .33, .6);
@@ -3335,6 +3419,7 @@ function css() {
   #clPortalFx { position: absolute; inset: -6%; opacity: 0; pointer-events: none; background-size: 100% 100%, 120px 120px; image-rendering: pixelated; }
   #clPv { width: 84px; height: 132px; background: rgba(0,0,0,.28); border-radius: 6px; flex: none; cursor: grab; }
   #clDbg { position: absolute; left: 6px; top: 6px; font: 12px/1.3 monospace; color: #fff; text-shadow: 1px 1px 0 #000; white-space: pre; display: none; } #clUnder, #clHurt, #clFlash { position: absolute; inset: 0; } #clFlash { background: #fff; opacity: 0; pointer-events: none; } #clArmor { display: flex; margin-bottom: 2px; } .sh { flex: none; width: clamp(15px, calc(var(--ss) * .44), 22px); height: clamp(15px, calc(var(--ss) * .44), 22px); margin-right: 1px; background: var(--s0) center / 100% 100% no-repeat; } .sh.h { background-image: var(--s1); } .sh.f { background-image: var(--s2); } #clBars { } #clHurt { background: radial-gradient(ellipse at center, transparent 40%, rgba(220,0,0,.55)); opacity: 0; transition: opacity .35s; }
+  @media (max-width: 600px) { #cl .srvChip.compact { bottom: calc(var(--ss, 44px) + 48px + env(safe-area-inset-bottom)) !important; } }          /* the hotbar fills the bottom */
   #clChat { position: absolute; left: calc(8px + env(safe-area-inset-left)); bottom: calc(var(--ss, 44px) + 70px + env(safe-area-inset-bottom)); width: min(520px, calc(100% - 16px)); z-index: 7; pointer-events: none; display: flex; flex-direction: column; gap: 4px; font: 600 14px/1.35 sans-serif; } #cl:not(.playing) #clChat { display: none; }
   #clChatLog { display: flex; flex-direction: column; max-height: min(34vh, 230px); overflow: hidden; } #clChatLog > div { background: rgba(0,0,0,.45); color: #fff; padding: 1px 6px; text-shadow: 1px 1px 0 #000; white-space: pre-wrap; overflow-wrap: anywhere; flex: none; transition: opacity .6s; } #clChatLog > div:first-child { margin-top: auto; } #clChatLog > div.old { opacity: 0; } #clChatLog > div.sys { color: #c9d4ff; } #clChatLog > div.err { color: #ff8f8f; }
   #clChatRow { display: flex; visibility: hidden; gap: 4px; align-items: stretch; } #cl #clChatIn { flex: 1; min-width: 0; background: rgba(0,0,0,.78); color: #fff; border: 2px solid rgba(255,255,255,.45); font: 600 16px monospace; padding: 6px 8px; border-radius: 4px; outline: none; user-select: text; -webkit-user-select: text; }
@@ -3417,6 +3502,7 @@ function buildDom() {
     <button class="bt pri" id="clHelpBack" type="button">Back</button></div></div>
   <div id="clHeld"><div class="ic" style="position:absolute;inset:14%;background-size:100% 100%;image-rendering:pixelated"></div><div class="ct" style="position:absolute;right:2px;bottom:0;font:800 13px monospace;text-shadow:1px 1px 0 #000"></div></div>`;
   root.style.setProperty('--s0', shieldURL(0)); root.style.setProperty('--s1', shieldURL(1)); root.style.setProperty('--s2', shieldURL(2)); root.style.setProperty('--h0', heartURL(0)); root.style.setProperty('--h1', heartURL(1)); root.style.setProperty('--h2', heartURL(2)); document.body.appendChild(root); wire();
+  Backend.chip(root, () => shown('clMulti') || MP.on, () => !shown('clMulti'));                                      // server status in multiplayer
 }
 const q = id => document.getElementById(id);
 // pixel hearts: a 9x9 bitmap with a dark outline, drawn as three crisp SVGs (empty, half, full) that the CSS uses as backgrounds

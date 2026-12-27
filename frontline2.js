@@ -165,7 +165,7 @@ class Game {
   sn(s) { return this.duo || this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'You' : 'Enemy'); }                 // "You" / "Enemy"  or  "Blue" / "Red" / "Gold"
   pn(s) { return this.duo ? SIDE_NAME[s] : this.ns === 3 && s > 0 ? SIDE_NAME[s] : (s === P ? 'Your' : 'Enemy'); }   // possessive form: "Your" / "Enemy"
   say(s) { this.logs.push(s); }
-  hush(side, x, y) { return this.fog && !this.duo && side !== P && !this.visible(P)[x][y]; }       // Fog of War: what the enemy does to a structure outside your sight is not announced (no text, no log line; the UI mutes the sound)
+  hush(side, x, y) { const v = this.view !== undefined ? this.view : this.duo ? -1 : P; return this.fog && v >= 0 && side !== v && !this.visible(v)[x][y]; }       // Fog of War: what the enemy does to a structure outside your sight is not announced (no text, no log line; the UI mutes the sound)
   fire(name, a, b, c, d) { if (this.sfx) this.sfx(name, a, b, c, d); }                         // sound-effect hook (set by the UI)
   isBot(s) { return !this.duo && s !== P; }
   // ---- buffs: every number that a buff changes goes through one of these, so the models (and the bots) read the same values the rules use
@@ -197,7 +197,7 @@ class Game {
     return {
       v: 2, gm: this.gm, fog: this.fog, rt: this.rt, conv: this.conv, bt: this.bt, world: this.worldI, ns: this.ns, diff: this.diff, bd: this.bd.slice(), buff: this.buff.slice(), alive: this.alive.slice(), duo: this.duo, rng: this.rng.s, round: this.round, turn: this.turn, winner: this.winner, endReason: this.endReason, wx: WX_KEYS.find(k => WX[k] === this.wx),
       ter: this.ter.map(col => col.map(t => t.id)), ind: this.ind.slice(), man: this.man.slice(), airCd: this.airCd.slice(), paraCd: this.paraCd.slice(), exch: this.exch.slice(), tech: this.tech.map(a => a.slice()), incMul: this.incMul.slice(), airUsed: this.airUsed.slice(), paraUsed: this.paraUsed.slice(),
-      time: this.time, beatAcc: this.beatAcc, units: this.units.map(u => Object.assign({ t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh }, this.rt ? { rt: [u.act, u.train], go: u.ord && u.ord.tgt ? [u.ord.tgt.x, u.ord.tgt.y, 1] : u.ord ? [u.ord.x, u.ord.y, 0] : null } : null)),
+      time: this.time, beatAcc: this.beatAcc, units: this.units.map(u => Object.assign({ uid: u.uid, t: u.t.o, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, entr: u.entr, cd: u.cd, moved: u.moved, attacked: u.attacked, fresh: u.fresh }, this.rt ? { rt: [u.act, u.train], go: u.ord && u.ord.tgt ? [u.ord.tgt.x, u.ord.tgt.y, 1] : u.ord ? [u.ord.x, u.ord.y, 0] : null } : null)),
       nodes: this.nodes.map(n => ({ t: NT_KEYS.find(k => NT[k] === n.t), x: n.x, y: n.y, owner: n.owner, fort: n.fort, contest: n.contest, cBy: n.cBy, b: n.built ? 1 : 0, auto: n.auto || undefined, aw: n.aw || undefined })), logs: this.logs.slice(-40),
     };
   }
@@ -208,7 +208,7 @@ class Game {
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) this.ter[x][y] = TERR_BY_ID[sv.ter[x][y]] || TERR.PLAIN;
     this.ind = fill(sv.ind, 0); this.man = fill(sv.man, 0); this.airCd = fill(sv.airCd, 0); this.paraCd = fill(sv.paraCd, 0); this.exch = fill(sv.exch, 0); this.incMul = fill(sv.incMul, 1);
     this.tech = Array.from({ length: ns }, (_, s) => (sv.tech[s] || [0, 0, 0]).slice());
-    for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = +o.cd || 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; if (o.rt) { u.act = +o.rt[0] || 0; u.train = +o.rt[1] || 0; } this.addUnit(u, 1); }
+    for (const o of sv.units) { const u = new Unit(UT_ALL[o.t], o.side, o.x, o.y); if (o.uid) { u.uid = o.uid; this.nextUid = Math.max(this.nextUid || 0, o.uid); } u.hp = u.vhp = o.hp; u.mp = o.mp; u.entr = o.entr; u.cd = +o.cd || 0; u.moved = o.moved; u.attacked = o.attacked; u.fresh = o.fresh; if (o.rt) { u.act = +o.rt[0] || 0; u.train = +o.rt[1] || 0; } this.addUnit(u, 1); }
     for (const o of sv.nodes) { const nd = new Node(NT[o.t], o.x, o.y, o.owner); nd.fort = o.fort | 0; nd.contest = o.contest | 0; nd.cBy = o.cBy === undefined ? -1 : o.cBy; nd.built = !!o.b; if (o.auto) nd.auto = { t: o.auto.t | 0, left: o.auto.left | 0, every: +o.auto.every || AUTO_EVERY[1] }; nd.aw = +o.aw || 0; this.nodes.push(nd); }
     this.conv = sv.conv || null; this.bt = sv.bt || null; this.logs = (sv.logs || []).slice(); this.say('--- Game restored ---');
     this.recompute();
@@ -448,7 +448,9 @@ class Game {
     }
     for (let s = 0; s < 3; s++) { this.ind[s] = 45; this.man[s] = 35; }
   }
-  addUnit(u, vis) { u.vis = vis; this.units.push(u); this.grid[u.x][u.y] = u; }
+  clearOrd(u) { u.ord = null; }
+  stopAuto(n) { n.auto = null; }
+  addUnit(u, vis) { if (!u.uid) u.uid = this.nextUid = (this.nextUid || 0) + 1; u.vis = vis; this.units.push(u); this.grid[u.x][u.y] = u; }
   nodeAt(x, y) { for (const n of this.nodes) if (n.x === x && n.y === y) return n; return null; }
   count(side) { let c = 0; for (const u of this.units) if (u.side === side) c++; return c; }
   nodeCount(s, t) { let c = 0; for (const n of this.nodes) if (n.owner === s && n.t === t) c++; return c; }
@@ -1230,8 +1232,8 @@ Object.assign(Game.prototype, {
       else if (!u.path.length && u.act <= 0 && u.train <= 0) { u.still += dt; if (u.still >= BEAT) { u.still = 0; u.entr = Math.min(this.entrMax(s), u.entr + 1); } }
       if (u.ord && u.ord.tgt) {
         const t = u.ord.tgt;
-        if (this.fog && !this.duo && s === P && !t.dead) {                              // Fog of War: a hunt that loses sight of its prey marches to where it was last seen
-          seen = seen || this.visible(P);
+        if (this.fog && (this.online || (!this.duo && s === P)) && !t.dead) {                              // Fog of War: a hunt that loses sight of its prey marches to where it was last seen
+          seen = this.online ? this.visible(s) : seen || this.visible(P);
           if (seen[t.x][t.y]) { u.ord.lx = t.x; u.ord.ly = t.y; } else { this.orderMove(u, u.ord.lx, u.ord.ly); }
         }
         if (!u.ord || !u.ord.tgt) { /* now a march */ }
@@ -1910,6 +1912,7 @@ function loadSetup() {
   try { const s = JSON.parse(store.get('fl2.setup', 'null')); if (s && (s.ns === 2 || s.ns === 3) && Array.isArray(s.diff) && Array.isArray(s.buff)) return { ...modsOf(s), role: s.role ? 1 : 0, world: clamp(s.world | 0, 0, WORLDS.length - 1), ns: s.ns, duo: !!s.duo, diff: [clamp(s.diff[0] | 0, 0, 3), clamp(s.diff[1] | 0, 0, 3)], buff: [0, 1, 2].map(i => clamp(s.buff[i] === undefined ? -1 : s.buff[i] | 0, -1, BUFFS.length - 1)) }; } catch (e) { /* ignore */ }
   return defSetup();
 }
+let net = null, lobbyUi = null;                                                     // an online match, and the lobby that leads to one
 let g = null, bots = [null, null, null], duo = false, setup = loadSetup(), pick = loadSetup(), pendingNew = null;
 let grp = [], boxMode = false, box = null, lastTap = null, addKey = false;          // Rapid: several units selected at once
 let rtPaused = true, rtSpeed = 1, rtSaveT = 0, fieldAt = 0, fieldGap = 0, mistAt = 0, mistFor = null;                     // Rapid: paused at the start of every game
@@ -1978,17 +1981,18 @@ function drawFog() { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality
 
 const showPanel = n => { for (const k in panels) panels[k].classList.toggle('show', k === n); root.classList.toggle('nogame', n === 'start' && !g); };
 const anyPanel = () => Object.values(panels).some(p => p.classList.contains('show'));
-const me = () => duo ? g.turn : P;                                                  // the side whose orders the screen currently takes
-const humanTurn = () => !!g && g.winner < 0 && (duo ? g.alive[g.turn] : g.turn === P);
+const me = () => (net ? net.side : duo ? g.turn : P);                                                  // the side whose orders the screen currently takes
+const humanTurn = () => !!g && g.winner < 0 && (net ? g.alive[net.side] && (g.rt || g.turn === net.side) : duo ? g.alive[g.turn] : g.turn === P);
+const viewSide = () => (net ? net.side : humanTurn() ? me() : P);
 const playerTurn = humanTurn;
 const sideName = s => duo ? SIDE_NAME[s] : (s === P ? 'You' : g && g.ns === 3 ? SIDE_NAME[s] : 'Enemy');
 const sideCol = s => SIDE_COL[s];
-const oppText = () => !g ? '' : g.duo ? (g.ns === 3 ? '3 players (same device)' : '2 players (same device)') : g.ns === 3 ? 'vs ' + DIFF[g.bd[1]] + ' + ' + DIFF[g.bd[2]] + ' bots' : 'vs ' + DIFF[g.bd[1]] + ' bot';
+const oppText = () => !g ? '' : net ? 'online vs ' + netNames() : g.duo ? (g.ns === 3 ? '3 players (same device)' : '2 players (same device)') : g.ns === 3 ? 'vs ' + DIFF[g.bd[1]] + ' + ' + DIFF[g.bd[2]] + ' bots' : 'vs ' + DIFF[g.bd[1]] + ' bot';
 
 // ---- save / continue. The game is stored at the START of every human turn, so leaving mid-turn returns to that turn's start
 // (and, because the random-number state is saved too, repeating the same orders gives the same results: no save-scumming).
 function snapshot() {
-  if (!g || g.winner >= 0) return;
+  if (!g || g.winner >= 0 || g.online) return;                                  // an online match never replaces the saved game
   try { store.set('fl2.save', JSON.stringify({ v: 2, at: Date.now(), g: g.serialize() })); } catch (e) { /* storage unavailable */ }
 }
 function loadSave() {
@@ -2062,14 +2066,14 @@ function playSfx(name, a, b, c, d) {
   } catch (e) { /* audio unavailable */ }
 }
 function onSfx(name, a, b, c, d) {                                                    // hook from the game model
-  if (name === 'cutoff' && !(duo || a === P)) return;                                 // only alarm the human side
-  if (g && g.fog && !duo) {                                                            // Fog of War: the enemy's moves are only heard where you can see them (captures are muted by the model)
+  if (name === 'cutoff' && !(duo && !net) && a !== me()) return;                                 // only alarm the human side
+  if (g && g.fog && (!duo || net)) {                                                            // Fog of War: the enemy's moves are only heard where you can see them (captures are muted by the model)
     fogUpdate();
     if (name === 'move' && a && a.side !== me() && !seenU(a)) return;
   }
   if (name === 'contest' || name === 'capture' || name === 'fortify') { playSfx(name); return; }
   if (g && g.rt) {                                                                    // real time: keep the bots' shopping quiet and do not stack a dozen rifle shots at once
-    if ((name === 'recruit' || name === 'trade' || name === 'research') && a !== P) return;
+    if ((name === 'recruit' || name === 'trade' || name === 'research') && a !== me()) return;
     if (name === 'attack' && !sGate('rtatk', 140)) return;
     const late = name === 'attack' ? 12 : name === 'kill' && a ? a.hold || a.hpHold || 0 : 0;      // the bang when the shot leaves, the wreck when it lands
     if (late) { setTimeout(() => { if (active) playSfx(name, a, b, c, d); }, late * 25); return; }
@@ -2154,7 +2158,7 @@ function groupMove(list, tx, ty) {                                              
   }
   // who goes where: the matching with the least total squared distance, so that nobody has to cross or back through another's way
   const pick = assign(who.map(u => slots.map(t => { const e = g.hopEnd(u); return (e[0] - t[0]) ** 2 + (e[1] - t[1]) ** 2; })));
-  who.forEach(u => { u.ord = null; });
+  who.forEach(u => g.clearOrd(u));
   who.map((u, i) => [u, slots[pick[i]]]).sort((a, b) => cheb(a[0].x, a[0].y, a[1][0], a[1][1]) - cheb(b[0].x, b[0].y, b[1][0], b[1][1])).forEach(([u, t]) => g.orderMove(u, t[0], t[1]));
 }
 function assign(c) {                                                                 // the Hungarian method on a square cost table: returns the column given to each row
@@ -2203,9 +2207,9 @@ function groupBar() {
   const tip = boxMode ? 'Drag a box around your units' : n ? n + ' selected: tap where to go' : 'Tap a unit, or select several';
   if ($('f2GTip').textContent !== tip) $('f2GTip').textContent = tip;
 }
-function toggleRt() { if (!g || !g.rt || g.winner >= 0) return; rtPaused = !rtPaused; if (rtPaused) snapshot(); playSfx('endturn'); refresh(); }
+function toggleRt() { if (!g || !g.rt || g.winner >= 0) return; if (net) { if (net.host) netOrder(['pause', [!rtPaused]], 0); else net.s.send({ k: 'cmd', c: ['pause', [!rtPaused]] }); return; } rtPaused = !rtPaused; if (rtPaused) snapshot(); playSfx('endturn'); refresh(); }
 const RT_SPEEDS = [0.5, 1, 2];
-function cycleSpeed() { if (!g || !g.rt) return; rtSpeed = RT_SPEEDS[(RT_SPEEDS.indexOf(rtSpeed) + 1) % RT_SPEEDS.length]; playSfx('click'); refresh(); }
+function cycleSpeed() { if (!g || !g.rt) return; const next = RT_SPEEDS[(RT_SPEEDS.indexOf(rtSpeed) + 1) % RT_SPEEDS.length]; if (net) { if (net.host) netOrder(['speed', [next]], 0); else { g.say('Only the player who opened the game sets the speed.'); refresh(); } return; } rtSpeed = next; playSfx('click'); refresh(); }
 function startBuild(t) {
   if (!humanTurn() || !t) return; const s = me();
   if (g.ind[s] < t.ind || g.man[s] < t.man) { playSfx('deny'); return; }
@@ -2232,7 +2236,7 @@ function autoUi(s) {                                                            
   for (const row of [...list.children]) if (!live.includes(row.node)) row.remove();
   for (const n of live) {
     let row = [...list.children].find(r => r.node === n);
-    if (!row) { row = document.createElement('div'); row.className = 'f2AutoRow'; row.node = n; const txt = document.createElement('span'), x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;'; x.title = x.ariaLabel = 'Stop auto-spawning here'; x.addEventListener('click', () => { n.auto = null; playSfx('click'); refresh(); }); row.append(txt, x); list.appendChild(row); }
+    if (!row) { row = document.createElement('div'); row.className = 'f2AutoRow'; row.node = n; const txt = document.createElement('span'), x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;'; x.title = x.ariaLabel = 'Stop auto-spawning here'; x.addEventListener('click', () => { g.stopAuto(n); playSfx('click'); refresh(); }); row.append(txt, x); list.appendChild(row); }
     const a = n.auto, why = n.aw > 0 ? '' : g.autoWhy(s, n), when = n.aw > 0 ? 'next in ' + Math.ceil(n.aw) + ' s' : why || 'next now';
     setHTMLEl(row.firstChild, '<b>' + cityName(n, s) + ' · ' + UT_ALL[a.t].label + '</b><br>' + (a.left > 0 ? a.left + ' left' : 'no limit') + ' · every ' + a.every + ' s · ' + when);
   }
@@ -2268,10 +2272,10 @@ function research(k) { if (humanTurn()) g.research(me(), k); }
 function afterTurnChange() {                                                           // a new side is up: who moves, what to play, whether to save
   botStarted = false; botQ = null; botWait = 20;
   if (g.winner >= 0) return;
-  if (duo) { snapshot(); playSfx('pass'); showPass(); } else if (g.isBot(g.turn)) playSfx('enemyturn'); else { snapshot(); playSfx('yourturn'); }
+  if (net) playSfx(g.turn === net.side ? 'yourturn' : 'enemyturn'); else if (duo) { snapshot(); playSfx('pass'); showPass(); } else if (g.isBot(g.turn)) playSfx('enemyturn'); else { snapshot(); playSfx('yourturn'); }
 }
 function endPlayerTurn() {
-  if (editing) return;
+  if (editing || (net && net.gone)) return;
   if (!humanTurn()) return;
   if (g.rt) { toggleRt(); return; }
   cancel(); playSfx('endturn'); g.endTurn(); afterTurnChange();
@@ -2302,14 +2306,15 @@ function tick() {
     for (let s = 0; s < 3; s++) { const tp = n.owner === s ? sp : (n.contest > 0 && n.cBy === s ? 0.5 : 0); if (Math.abs(n.v[s] - tp) > 0.002) { n.v[s] += (tp - n.v[s]) * 0.07 + Math.sign(tp - n.v[s]) * 0.004; ch = true; } else n.v[s] = tp; }
   }
   { const sig = g.nodes.length + ':' + g.nodes.map(n => n.owner + n.t.label[0] + n.fort).join(''); if (sig !== nodeSig) { nodeSig = sig; dirty = true; } }      // a structure built, captured or destroyed moves the frontline at once
-  if (g.rt && g.winner < 0 && !rtPaused && !editing && !anyPanel()) {               // Rapid: the clock runs
+  if (g.rt && net && g.online) { if (netClock()) ch = true; if (sel && sel.dead) cancel(); }      // online Rapid: the clock is shared and does not stop for menus
+  else if (g.rt && g.winner < 0 && !rtPaused && !editing && !anyPanel()) {       // Rapid: the clock runs
     const dt = 0.025 * rtSpeed; g.rtTick(dt); for (let s = 1; s < g.ns; s++) if (bots[s]) rtThink(g, bots[s], bots[s].diff, dt);
     if (sel && sel.dead) cancel(); ch = true; if ((rtSaveT += 0.025) > 4) { rtSaveT = 0; snapshot(); }
   }
   if (ch) dirty = true;
   for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; if (++f.age > f.life) g.fx.splice(i, 1); }
   if (!duo && !g.rt) botStep(!ch || !movingAny());
-  if (g.winner >= 0 && overT >= 0) { if (overT === 0) { clearSave(); playSfx(duo || g.winner === P ? 'win' : 'lose'); } if (++overT > 55 && !panels.help.classList.contains('show')) { overT = -1; showOver(); } }
+  if (g.winner >= 0 && overT >= 0) { if (overT === 0) { if (!g.online) clearSave(); playSfx(net ? (g.winner === net.side ? 'win' : 'lose') : duo || g.winner === P ? 'win' : 'lose'); } if (++overT > 55 && !panels.help.classList.contains('show')) { overT = -1; showOver(); } }
 }
 function botStep(idle) {
   if (g.winner >= 0 || !g.isBot(g.turn)) return;
@@ -2966,9 +2971,9 @@ const cdChip = (icon, name, txt, frac, cls) => '<span class="f2cd ' + (cls || ''
 const speedText = (u, side) => g.pace(u).toFixed(2) + '/s';
 const mpText = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 function btHud(s) {                                                                  // Breakthrough: how much of the Line the attacker holds, the streak and the round counter
-  const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), mine = !duo && b.att === s, rd = Math.min(g.round, BT_ROUNDS), need = g.rt ? RT_BT_HOLD + ' seconds' : BT_TURNS + ' turns';
-  const who = duo ? SIDE_NAME[b.att] + ' holds ' : mine ? 'You hold ' : 'The enemy holds ';
-  return '<div class="mdI" title="' + (g.rt ? RT_BREAK_DESC : GAMEMODES[3].desc) + '">' + GM_ICON[3] + '<span><b>' + (duo ? 'Breakthrough' : mine ? 'Break the Line' : 'Hold the Line') + '</b> ' + who + '<em class="btN">' + pc + '%</em> of the Line (' + Math.round(100 * g.btNeed()) + '% for ' + need + ' wins)' + (g.rt ? (b.hold ? ' · <em class="btN">' + Math.ceil(RT_BT_HOLD - b.hold) + ' s to go</em>' : '') + ' · ' + g.clock(Math.ceil(RT_BT_ROUNDS * BEAT - g.time)) + ' left' : (b.streak ? ' · <em class="btN">' + b.streak + '/' + BT_TURNS + '</em>' : '') + ' · Round ' + rd + '/' + BT_ROUNDS) + '</span></div>';
+  const b = g.bt, L = g.lineHold(), pc = Math.round(100 * L.f), pair = duo && !net, mine = !pair && b.att === s, rd = Math.min(g.round, BT_ROUNDS), need = g.rt ? RT_BT_HOLD + ' seconds' : BT_TURNS + ' turns';
+  const who = pair ? SIDE_NAME[b.att] + ' holds ' : mine ? 'You hold ' : 'The enemy holds ';      // (pair: one screen shared by both sides)
+  return '<div class="mdI" title="' + (g.rt ? RT_BREAK_DESC : GAMEMODES[3].desc) + '">' + GM_ICON[3] + '<span><b>' + (pair ? 'Breakthrough' : mine ? 'Break the Line' : 'Hold the Line') + '</b> ' + who + '<em class="btN">' + pc + '%</em> of the Line (' + Math.round(100 * g.btNeed()) + '% for ' + need + ' wins)' + (g.rt ? (b.hold ? ' · <em class="btN">' + Math.ceil(RT_BT_HOLD - b.hold) + ' s to go</em>' : '') + ' · ' + g.clock(Math.ceil(RT_BT_ROUNDS * BEAT - g.time)) + ' left' : (b.streak ? ' · <em class="btN">' + b.streak + '/' + BT_TURNS + '</em>' : '') + ' · Round ' + rd + '/' + BT_ROUNDS) + '</span></div>';
 }
 const colW = s => '<b style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s].toLowerCase() + '</b>';
 function nextWx() { return g.round + (3 - (g.round - 1) % 3); }
@@ -2996,14 +3001,14 @@ function territory() {                                                          
 function refresh() {
   if (!g) return;
   groupBar();
-  autoUi(humanTurn() ? me() : P);
+  autoUi(viewSide());
   sugUpdate();
   const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
   $('f2Speed').style.display = rt ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
   $('f2End').innerHTML = rt ? (rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
-  const pt = humanTurn(), s = pt ? me() : P, inc = g.income(s), ns = g.ns;
+  const pt = humanTurn(), s = viewSide(), inc = g.income(s), ns = g.ns;
   $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
-  const turnTxt = g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
+  const turnTxt = g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : net && pt ? 'YOUR TURN' : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
   const turnCls = g.winner >= 0 ? '' : ['blue', 'red', 'gold'][pt ? s : g.turn];
   setHTML('f2Turn', '<span class="pill ' + turnCls + '">' + turnTxt + '</span><span class="rd">' + (rt ? 'Time <b>' + g.clock() + '</b>' : 'Round <b>' + g.round + '</b>') + ' · ' + oppText() + '</span>');
   const wk = WX_KEYS.find(k => WX[k] === g.wx);
@@ -3018,16 +3023,16 @@ function refresh() {
   if (cdo.length) { const re = cdo.filter(u => u.cd > 0), mx = Math.max(0, ...re.map(u => u.cd)); cds += cdChip(ICONS.sabo, 'Sabotage', re.length ? re.length + ' of ' + cdo.length + ' recovering' : 'ready', re.length ? 1 - mx / (UT.COMMANDO.sab * g.beat) : 1, re.length ? 'wait' : 'ok'); }
   setHTML('f2CD', cds);
   setHTML('f2Mini', 'Units ' + g.units.filter(u => u.side === s).length + ' (' + ['Blue', 'Red', 'Gold'].slice(0, ns).map((n, k) => k === s ? '' : '<span style="color:' + SIDE_COL[k] + '">' + g.count(k) + '</span>').filter(Boolean).join(' · ') + ')');
-  setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
+  setHTML('f2Buffs', [...Array(ns).keys()].map(k => '<span class="bchip" style="--c:' + SIDE_COL[k] + '" title="' + BUFFS[g.buff[k]].name + ': ' + BUFFS[g.buff[k]].pro + '. Drawback: ' + BUFFS[g.buff[k]].con + '"><i>' + BUFF_ICON[g.buff[k]] + '</i>' + (net && k === s ? 'You (' + SIDE_NAME[k] + ')' : duo || ns === 3 && k > 0 ? SIDE_NAME[k] : k === s ? 'You' : 'Enemy') + ': <b>' + BUFFS[g.buff[k]].name + '</b></span>').join(''));
   const wxHud = '<span class="hp wx" title="' + g.wx.label + ': ' + g.wx.fx + '">' + ICONS[wk] + ' ' + g.wx.label + '</span>', cdHud = '<span class="hp f2cdh ' + (g.airCd[s] > 0 || g.ind[s] < ac ? '' : 'ok') + '" title="Airstrike: ' + airTxt + '">' + ICONS.air + ' ' + (g.airCd[s] > 0 ? Math.ceil(g.airCd[s]) : '&#10003;') + '</span><span class="hp f2cdh ' + (g.round < g.paraRound(s) || g.paraCd[s] > 0 ? '' : 'ok') + '" title="Paratroopers: ' + paraTxt + '">' + ICONS.para + ' ' + (g.round < g.paraRound(s) ? (rt ? g.clock((g.paraRound(s) - 1) * BEAT) : 'R' + g.paraRound(s)) : g.paraCd[s] > 0 ? Math.ceil(g.paraCd[s]) : '&#10003;') + '</span>';
-  setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">' + (rt ? g.clock() : 'Round ' + g.round) + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + Math.floor(g.ind[s]) + ' <i>(' + (inc[0] >= 0 ? '+' : '') + (rt ? (inc[0] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[0]) + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + Math.floor(g.man[s]) + ' <i>(+' + (rt ? (inc[1] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[1]) + ')</i></span>' + wxHud + cdHud);
+  setHTML('f2Hud', '<span class="hp ' + turnCls + '">' + (g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : net && pt ? 'YOUR TURN' : duo ? SIDE_NAME[g.turn] : pt ? 'YOUR TURN' : ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY TURN') + '</span><span class="hp">' + (rt ? g.clock() : 'Round ' + g.round) + '</span><span class="hp ind" title="Industry: buys units, research, structures and airstrikes">' + ICON_IND + ' ' + Math.floor(g.ind[s]) + ' <i>(' + (inc[0] >= 0 ? '+' : '') + (rt ? (inc[0] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[0]) + ')</i></span><span class="hp man" title="Manpower: needed to recruit units">' + ICON_MAN + ' ' + Math.floor(g.man[s]) + ' <i>(+' + (rt ? (inc[1] * RT_ECO / BEAT).toFixed(1) + '/s' : inc[1]) + ')</i></span>' + wxHud + cdHud);
   { const cu = g.convoyUnit && g.convoyUnit(), box = (k, title, body) => '<div class="mdI" title="' + title + '">' + GM_ICON[k] + '<span>' + body + '</span></div>';      // one banner per active mode
-    setHTML('f2Mode', (g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? box(2, GAMEMODES[2].desc, '<b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '')) : '')
+    setHTML('f2Mode', (g.gm === 3 && g.bt ? btHud(s) : g.gm === 2 && g.conv ? box(2, GAMEMODES[2].desc, '<b>' + (g.conv.side === s ? 'Escort the convoy to the flag' : 'Destroy the ' + (duo && !net ? SIDE_NAME[g.conv.side] : 'enemy') + ' convoy') + '</b> ' + (cu ? 'Convoy HP ' + Math.round(cu.hp) + ' · ' + Math.round(100 * g.convProgress()) + '% of the way' : '')) : '')
       + (g.fog ? box(1, GAMEMODES[1].desc, '<b>Fog of War</b> Mist hides enemy units and who owns what outside the reach of your units.') : '')
       + (rt ? box(RAPID, GAMEMODES[RAPID].desc, '<b>Rapid</b> No rounds: income flows, units march and fire in real time. Recharge times are in seconds.') : '')); }
   setHTML('f2Hint', hintText(s, pt));
   const tr = territory(), seg = [], lab = [];
-  if (g.fog && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
+  if (g.fog && g.winner < 0) { const pc1 = 100 * tr.c[s] / tr.tot; seg.push('<i style="width:' + pc1 + '%;background:' + SIDE_COL[s] + '"></i>'); lab.push((duo && !net ? SIDE_NAME[s] : 'Your territory') + ' ' + Math.round(pc1) + '%'); } else
   for (let k = 0; k < ns; k++) { const pc2 = Math.round(100 * tr.c[k] / tr.tot); seg.push('<i style="width:' + (100 * tr.c[k] / tr.tot) + '%;background:' + SIDE_COL[k] + '"></i>'); lab.push(SIDE_NAME[k] + ' ' + pc2 + '%'); if (k === 0 && ns === 2 || k === 1 && ns === 3) { seg.push('<i class="neu" style="width:' + (100 * tr.neu / tr.tot) + '%"></i>'); lab.push('Neutral ' + Math.round(100 * tr.neu / tr.tot) + '%'); } }
   setHTML('f2BarSeg', seg.join('')); $('f2BarTxt').textContent = lab.join(' · ');
   UTYPES.forEach((t, i) => {
@@ -3045,8 +3050,8 @@ function refresh() {
   { const hb = $('f2Heal'), hs = sel && !sel.dead && sel.side === s ? sel : null, hr = hs ? g.healReason(hs) : 'Select a wounded unit', amt = hs && !hr ? Math.floor(Math.min(g.healAmount(hs), g.man[s] * 4)) : 0, hc = Math.ceil(amt / 4);
     setHTMLEl(hb, '<div class="r1"><span><small>H</small> <b>Heal unit</b></span><span>' + chip(ICON_MAN, hs && !hr ? hc : '1 per 4 HP', hs && !hr && g.man[s] < hc ? 'lack' : 'man') + '</span></div><div class="r2">' + (hs && !hr ? '+' + amt + ' HP, the unit rests ' + (rt ? 'for ' + BEAT + ' seconds' : 'this turn') : hr) + '</div>'); hb.disabled = !(pt && hs && !hr); }
   { const pr = g.paraReason(s), pb = $('f2Para'); setHTMLEl(pb, '<div class="r1"><span><small>P</small> <b class="ico">' + ICONS.para + ' Paratroopers</b></span><span>' + chip(ICON_IND, pc[0], g.ind[s] < pc[0] ? 'lack' : 'ind') + chip(ICON_MAN, pc[1], g.man[s] < pc[1] ? 'lack' : 'man') + '</span></div><div class="r2">' + (g.round < g.paraRound(s) ? 'Unlocks ' + (rt ? 'at ' + g.clock((g.paraRound(s) - 1) * BEAT) : 'in round ' + g.paraRound(s)) : g.paraCd[s] > 0 ? 'Rearming: ready in ' + g.cdTxt(g.paraCd[s]) : 'Drop a squad behind enemy lines') + '</div>'); pb.disabled = !(pt && !pr); pb.classList.toggle('on', mode === 4); }
-  { const eb = $('f2EvalBox'); eb.style.display = showEval ? '' : 'none'; $('f2Eval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
-    if (showEval && g) {
+  { const eb = $('f2EvalBox'); eb.style.display = showEval && !net ? '' : 'none'; $('f2Eval').textContent = 'Eval bar: ' + (showEval ? 'on' : 'off') + ' [E]';
+    if (showEval && g && !net) {
       const e = evalNow(), pct = Math.round(e.p * 100), v = e.v, adv = e.raw >= 9 || e.raw <= -9 ? 'decisive' : Math.abs(e.raw) < 0.25 ? 'even' : Math.abs(e.raw) < 0.8 ? 'slight edge' : Math.abs(e.raw) < 1.8 ? 'clear edge' : 'winning';
       setHTML('f2EvalBox', '<div class="evh"><b>' + (adv === 'even' ? 'Position: even' : (e.raw >= 0 ? sideName(v) : g.ns === 3 ? 'The field' : sideName(1 - v)) + ': ' + adv) + ' (' + (e.raw >= 0 ? '+' : '-') + Math.min(99, Math.abs(e.raw)).toFixed(1) + ')</b><span>' + (g.ns === 3 ? sideName(v) + ' vs the other two (average)' : sideName(v) + ' ' + pct + '% / ' + sideName(1 - v) + ' ' + (100 - pct) + '%') + '</span></div><div class="evc">' + e.parts.map((x, i) => '<i class="' + (x > 0.05 ? 'pos' : x < -0.05 ? 'neg' : '') + '" title="' + EV_NAMES[i] + ': ' + (x >= 0 ? sideName(v) : 'the others') + ' ahead">' + EV_NAMES[i] + ' ' + (x >= 0 ? '+' : '') + x.toFixed(1) + '</i>').join('') + '</div>');
     } }
@@ -3072,14 +3077,15 @@ function refresh() {
   else setHTML('f2Info', '<i>No unit selected.</i>');
   if (inb(hx, hy)) {
     const t = g.ter[hx][hy], n0 = g.nodeAt(hx, hy), n = n0 && nodeShown(n0) ? n0 : null, nSeen = !n || nodeSeen(n), h0 = g.grid[hx][hy], h = h0 && seenU(h0) ? h0 : null, fogged = fogV && !fogV[hx][hy]; let who = fogged ? 'Hidden by fog' : 'Neutral ground'; if (!fogged) for (let k = 0; k < ns; k++) if (g.own(k, hx, hy) > NEUT) who = SIDE_NAME[k] + ' territory';
-    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + g.rds(n.contest) : '') + (n.t.cap && n.owner !== (humanTurn() ? me() : P) ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
+    setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + g.rds(n.contest) : '') + (n.t.cap && n.owner !== viewSide() ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
   } else setHTML('f2Terr', 'Hover or tap a tile for details.');
   const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); while (logEl.childNodes.length > 250) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight; }
 }
 function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; const r2 = el.querySelector('.r2'); if (r2 && el.classList.contains('flBtn')) el.title = r2.textContent; } }
 function showOver() {
-  const win = g.winner === P, t = $('f2OverTitle');
-  t.textContent = duo ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = duo ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
+  const win = g.winner === (net ? net.side : P), t = $('f2OverTitle');
+  t.textContent = g.winner >= g.ns ? 'Match ended' : duo && !net ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = g.winner >= g.ns ? '' : duo && !net ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
+  $('f2OverNew').textContent = net ? 'Back to lobby' : 'New game';
   $('f2OverMsg').textContent = g.endReason + '  ' + (g.rt ? 'Time ' + g.clock() : 'Round ' + g.round) + ' (' + oppText() + ').';
   showPanel('over');
 }
@@ -3091,7 +3097,7 @@ function showOver() {
 let sugOn = store.get('fl2.sug', '0') === '1', sug = { key: '', items: [], busy: false, done: false, tok: 0, t0: 0 }, sugHover = -1;
 const sugCoord = (x, y) => (x + 1) + ',' + (y + 1);
 function sugKey() {
-  if (!g || g.rt || !humanTurn() || editing) return '';
+  if (!g || g.rt || !humanTurn() || editing || net) return '';
   const s = me(); let k = g.round + ':' + g.turn + ':' + g.ind[s] + ':' + g.man[s] + ':' + g.airCd[s] + ':' + g.paraCd[s] + ':' + g.nodes.length + ':' + g.tech[s].join('');
   for (const u of g.units) k += ';' + u.x + ',' + u.y + ',' + Math.round(u.hp) + (u.attacked ? 'a' : '') + (u.fresh ? 'f' : '') + u.side;
   for (const n of g.nodes) k += '|' + n.owner + n.fort;
@@ -3420,7 +3426,6 @@ function edPlay() {
   if (hqs.length < ns) { edMsg('Every side needs a headquarters.'); return; }
   for (let s = 0; s < ns; s++) if (!eg.units.some(u => u.side === s)) { edMsg('Each side needs at least one unit.'); return; }
   const d = edDraft(), gm = d.gm, rtOn = d.rt, role = d.role ? 1 : 0, opp = $('c2Opp').value, isDuo = opp === 'd', lv = isDuo ? setup.diff[0] : +opp, lv2 = isDuo ? lv : +$('c2Opp2').value;
-  if (rtOn && isDuo) { edMsg('Rapid is played against bots: pick a bot opponent.'); return; }
   if (gm === 2 || gm === 3) {
     const a = eg.hqOf(0), b = eg.hqOf(1), need = gm === 3 ? 12 : 10;
     if (!a || !b || Math.abs(a.x - b.x) < need) { edMsg(GAMEMODES[gm].name + ' needs the two headquarters at least ' + need + ' columns apart.'); return; }
@@ -3442,6 +3447,10 @@ function edPlay() {
   }
   if (gm === 3) game.setupBreak(role, true);
   game.recompute(); if (game.rt) game.rtInit();
+  if (isDuo) {                                                                       // online: take this position to the lobby
+    const custom = game.serialize(); custom.rng = game.rng.s; custom.logs = ['--- Custom ' + modeName(d) + ' start ---'];
+    setup.duo = true; setup.ns = ns; store.set('fl2.setup', JSON.stringify(setup)); edBack(); openLobby({ custom }); return;
+  }
   editing = false; edPainting = false; document.body.classList.remove('f2e'); edPrev = null; eg = null;
   setup.duo = isDuo; setup.ns = ns; if (!isDuo) { setup.diff[0] = lv; setup.diff[1] = lv2; } store.set('fl2.setup', JSON.stringify(setup));
   game.logs = []; game.say('--- Custom ' + modeName(d) + ' start' + (game.rt ? '. Press Resume when your orders are ready.' : ': round ' + game.round + '. Good luck!') + ' ---');
@@ -3511,22 +3520,21 @@ function renderStart() {
   for (const b of document.querySelectorAll('#f2Start [data-n]')) b.classList.toggle('on', +b.dataset.n === ns);
   for (const b of document.querySelectorAll('#f2Start [data-m]')) b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo);
   if (ns === 3 && (p.gm === 2 || p.gm === 3)) p.gm = 0;
-  if (p.rt) p.duo = false;
-  for (const b of document.querySelectorAll('#f2Start [data-m]')) { b.disabled = p.rt && b.dataset.m === 'duo'; b.classList.toggle('on', (b.dataset.m === 'duo') === p.duo); }
   setHTML('f2WorldRow', '<span class="stLbl">World</span><span class="stIco">' + WORLD_ICON[p.world] + '</span><select class="stSel stSm" data-w="1" title="' + WORLDS[p.world].desc + '">' + WORLDS.map((w, i) => '<option value="' + i + '"' + (p.world === i ? ' selected' : '') + '>' + w.name + '</option>').join('') + '</select><span class="stGap"></span><span class="stLbl">Mode</span><span class="stIco">' + GM_ICON[modeVal(p) === 'c' ? 0 : +modeVal(p)] + '</span><select class="stSel stSm" data-g="1" title="' + modeName(p) + '">' + modeOptions(p, ns) + '</select>');
   setHTML('f2ModRow', modeVal(p) === 'c' ? '<span class="stCombo">' + modeName(p) + '</span><button class="flMode" data-combo="1" type="button">Change</button>' : '');
-  setHTML('f2RoleRow', p.gm === 2 || p.gm === 3 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.gm === 3 ? (p.duo ? SIDE_NAME[r] + ' attacks' : r === 0 ? 'Attacker' : 'Defender') : p.duo ? SIDE_NAME[r] + ' carries' : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
+  setHTML('f2RoleRow', p.gm === 2 || p.gm === 3 ? '<span class="stLbl">Role</span>' + [0, 1].map(r => '<button class="flMode' + (p.role === r ? ' on' : '') + '" data-r="' + r + '" type="button">' + (p.gm === 3 ? (r === 0 ? 'Attacker' : 'Defender') : r === 0 ? 'Carry the convoy' : 'Ambush the convoy') + '</button>').join('') : '');
   let bots_ = '';
   if (!p.duo) for (let s = 1; s < ns; s++) bots_ += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + SIDE_NAME[s] + ' bot</span>' + DIFF.map((n, d) => '<button class="flDiff' + (d === 2 ? ' ev' : d === 3 ? ' ev3' : '') + (p.diff[s - 1] === d ? ' on' : '') + '" data-s="' + s + '" data-d="' + d + '" title="' + (p.rt ? RT_DIFF_DESC : DIFF_DESC)[d] + '" type="button">' + n + '</button>').join('') + '</div>';
   setHTML('f2BotRows', bots_);
   let bu = '';
-  for (let s = 0; s < ns; s++) {
-    const label = p.duo ? SIDE_NAME[s] : s === 0 ? 'You' : SIDE_NAME[s] + ' bot', auto = s === 0 || p.duo ? 'Random buff' : 'Bot picks';
+  for (let s = 0; s < (p.duo ? 1 : ns); s++) {                                       // online, everyone picks their own buff in the lobby
+    const label = s === 0 ? (p.duo ? 'Your buff' : 'You') : SIDE_NAME[s] + ' bot', auto = s === 0 ? 'Random buff' : 'Bot picks';
     bu += '<div class="stRow"><span class="stLbl" style="color:' + SIDE_COL[s] + '">' + label + '</span><span class="stIco">' + (p.buff[s] < 0 ? RAND_ICON : BUFF_ICON[p.buff[s]]) + '</span><select class="stSel" data-b="' + s + '"><option value="-1"' + (p.buff[s] < 0 ? ' selected' : '') + '>' + auto + '</option>' + BUFFS.map((b, i) => '<option value="' + i + '"' + (p.buff[s] === i ? ' selected' : '') + '>' + b.name + '</option>').join('') + '</select></div>';
   }
   setHTML('f2BuffRows', bu);
   const bi = BUFFS[p.buff[Math.min(pickInfo, ns - 1)]];
-  $('f2StartInfo').innerHTML = '<div class="stDesc">' + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + (p.gm === 3 && p.rt ? RT_BREAK_DESC : GAMEMODES[p.gm].desc) : '') + (p.fog ? '<br><b>' + GAMEMODES[1].name + ':</b> ' + GAMEMODES[1].desc : '') + (p.rt ? '<br><b>' + GAMEMODES[RAPID].name + ':</b> ' + GAMEMODES[RAPID].desc : '') + (p.rt ? '<br>' + [...new Set(p.diff.slice(0, ns - 1))].map(d => '<b>' + DIFF[d] + ' bot:</b> ' + RT_DIFF_DESC[d]).join('<br>') : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
+  $('f2StartGo').textContent = p.duo ? 'Go to lobby' : 'New game'; $('f2StartGo').classList.toggle('lit', !!p.duo);
+  $('f2StartInfo').innerHTML = '<div class="stDesc">' + (p.duo ? '<b>Multiplayer:</b> play other people online. The lobby lists public games that anyone can join' + (p.rt ? '; everyone gives orders at once.' : '; you take turns.') + '<br>' : '') + WORLDS[p.world].desc + (p.gm ? ' <b>' + GAMEMODES[p.gm].name + ':</b> ' + (p.gm === 3 && p.rt ? RT_BREAK_DESC : GAMEMODES[p.gm].desc) : '') + (p.fog ? '<br><b>' + GAMEMODES[1].name + ':</b> ' + GAMEMODES[1].desc : '') + (p.rt ? '<br><b>' + GAMEMODES[RAPID].name + ':</b> ' + GAMEMODES[RAPID].desc : '') + (p.rt ? '<br>' + [...new Set(p.diff.slice(0, ns - 1))].map(d => '<b>' + DIFF[d] + ' bot:</b> ' + RT_DIFF_DESC[d]).join('<br>') : '') + '</div>' + (bi ? '<div class="stBuffD"><b>' + bi.name + '</b> <span class="pro">+ ' + bi.pro + '</span><span class="con">- ' + bi.con + '</span></div>' : '<div class="stBuffD">Buffs: each one has a strength and a drawback. Bots pick after you; Hard and Impossible bots counter-pick.</div>');
   const sv = loadSave(); $('f2Continue').style.display = sv ? '' : 'none'; if (sv) $('f2Continue').textContent = 'Continue · ' + saveLabel(sv);
 }
 $('f2Start').addEventListener('click', e => {
@@ -3534,13 +3542,14 @@ $('f2Start').addEventListener('click', e => {
   if (b.dataset.n) { pick.ns = +b.dataset.n; renderStart(); } else if (b.dataset.m) { pick.duo = b.dataset.m === 'duo'; renderStart(); } else if (b.dataset.combo) { openCombo(pick, pick.ns, pickMode); } else if (b.dataset.r) { pick.role = +b.dataset.r; renderStart(); } else if (b.dataset.s) { pick.diff[+b.dataset.s - 1] = +b.dataset.d; renderStart(); }
 });
 $('f2Start').addEventListener('change', e => { const w = e.target.closest('select[data-w]'); if (w) { pick.world = +w.value; renderStart(); return; } const gmS = e.target.closest('select[data-g]'); if (gmS) { if (gmS.value === 'c') { gmS.value = modeVal(pick); openCombo(pick, pick.ns, pickMode); } else pickMode(modeFrom(gmS.value)); return; } const s = e.target.closest('select[data-b]'); if (s) { pick.buff[+s.dataset.b] = +s.value; pickInfo = +s.dataset.b; renderStart(); } });
-$('f2StartGo').addEventListener('click', () => requestNew(pick));
+$('f2StartGo').addEventListener('click', () => { if (!pick.duo) { requestNew(pick); return; } setup = JSON.parse(JSON.stringify(pick)); store.set('fl2.setup', JSON.stringify(setup)); openLobby({ st: setup }); });
 $('f2Continue').addEventListener('click', continueGame);
 $('f2WarnGo').addEventListener('click', () => { clearSave(); beginNew(pendingNew || pick); });
 $('f2WarnNo').addEventListener('click', () => openStart(!!g));
 $('f2PassGo').addEventListener('click', () => showPanel(null));
 $('f2StartCancel').addEventListener('click', () => showPanel(g && g.winner >= 0 ? 'over' : null));
 $('f2StartMenu').addEventListener('click', () => exit());
+function toStart() { if (net) leaveOnline(); openStart(!!(g && g.winner < 0)); }
 $('f2Menu').addEventListener('click', () => { edLeave(); exit(); });
 $('f2HelpBtn').addEventListener('click', () => { resumeAfterHelp = anyPanel() ? null : 'game'; showPanel('help'); });
 $('f2HelpClose').addEventListener('click', () => showPanel(g && g.winner >= 0 && overT < 0 ? 'over' : (duo && g && g.winner < 0 && resumeAfterHelp === 'pass' ? 'pass' : null)));
@@ -3549,18 +3558,21 @@ for (const b of document.querySelectorAll('#f2Help .flTab')) b.addEventListener(
   for (const p of document.querySelectorAll('#f2Help .flHelpPane')) p.style.display = p.id === 'f2Help_' + b.dataset.tab ? '' : 'none';
   $('f2HelpBody').scrollTop = 0;
 });
-$('f2New').addEventListener('click', () => openStart(true));
+$('f2New').addEventListener('click', () => {
+  if (net && g && g.winner < 0 && performance.now() - net.armed > 3000) { net.armed = performance.now(); g.say('Press New game again to leave the match.'); refresh(); return; }
+  if (net) toStart(); else openStart(true);
+});
 $('f2Supply').addEventListener('click', () => { showSupply = !showSupply; });
 $('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Mine').addEventListener('click', () => buildSel('MINE')); $('f2Farm').addEventListener('click', () => buildSel('FARM')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
 $('f2Eval').addEventListener('click', () => { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
 $('f2Sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('f2AutoPick').addEventListener('click', startAuto); $('f2GBox').addEventListener('click', toggleBox); $('f2GAll').addEventListener('click', selectAll); $('f2GHalt').addEventListener('click', haltSelected); $('f2GNone').addEventListener('click', () => { boxMode = false; cancel(); playSfx('click'); refresh(); });
 $('f2Speed').addEventListener('click', cycleSpeed); $('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
-$('f2OverNew').addEventListener('click', () => openStart(true)); $('f2OverView').addEventListener('click', () => showPanel(null)); $('f2OverMenu').addEventListener('click', () => exit());
+$('f2OverNew').addEventListener('click', () => { if (net) { toStart(); openLobby({ st: setup }); } else openStart(true); }); $('f2OverView').addEventListener('click', () => showPanel(null)); $('f2OverMenu').addEventListener('click', () => exit());
 window.addEventListener('keydown', e => {
   if (!active) return;
   if (combo) { if (e.code === 'Escape') { e.preventDefault(); closeCombo(false); } return; }      // the combine menu is on top: only Esc (and its own buttons) act
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') || lobbyUi) return;
   if (editing) {
     if (e.code === 'Escape') edBack(); else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25);
     else if (e.code.startsWith('Arrow')) { e.preventDefault(); if (e.code === 'ArrowLeft') camX -= 3; if (e.code === 'ArrowRight') camX += 3; if (e.code === 'ArrowUp') camY -= 3; if (e.code === 'ArrowDown') camY += 3; applyView(); }
@@ -3586,6 +3598,171 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyG') $('f2Sug').click(); else if (e.code === 'KeyR') repairSel(); else if (e.code === 'KeyX') sabotageSel();
 });
 
+// ---- online play (it replaces the old "same device" mode): every player runs the same game and tells the others only what they did.
+// Turn-based: the player whose turn it is acts and sends each action on. Rapid: the player who opened the game runs the clock; the others send
+// orders, which come back stamped with the clock tick at which everyone carries them out. A checksum catches any drift and re-sends the position.
+const NET_ACTS = ['move', 'attack', 'build', 'airStrike', 'paradrop', 'research', 'fortify', 'heal', 'buildStruct', 'repair', 'sabotage', 'exchange', 'endTurn', 'orderMove', 'orderAttack', 'orderStop', 'setAuto', 'stopAuto', 'clearOrd'];
+const NET_ASK = ['airStrike', 'build', 'paradrop', 'setAuto', 'fortify', 'heal', 'buildStruct', 'repair', 'sabotage', 'exchange'];     // the screen reacts to what these answer
+const NET_BY_SIDE = ['build', 'airStrike', 'paradrop', 'research', 'fortify', 'exchange', 'setAuto'];                                  // first argument: the side ordering
+function netEnc(name, args) {                                                        // an action as plain data: units by number, places by tile
+  const a = args.slice(); if (name === 'airStrike') a[3] = a[3] ? { vis: 1 } : null;
+  return [name, a.map(v => v instanceof Unit ? { u: v.uid } : v instanceof Node ? { n: [v.x, v.y] } : v && v.o !== undefined && UT_ALL[v.o] === v ? { t: v.o } : v && v.k && v.n instanceof Node ? { k: v.k, at: [v.n.x, v.n.y] } : v === undefined ? null : v)];
+}
+function netDec(game, c) {                                                           // ... and back again (null if something it names is gone)
+  let gone = false;
+  const need = v => { if (!v) gone = true; return v; };
+  const a = c[1].map(v => (!v || typeof v !== 'object' ? v : v.u !== undefined ? need(game.units.find(u => u.uid === v.u && !u.dead)) : v.n ? need(game.nodeAt(v.n[0], v.n[1])) : v.t !== undefined ? need(UT_ALL[v.t]) : v.vis ? game.visible(c[1][0]) : v.at ? { k: v.k, n: need(game.nodeAt(v.at[0], v.at[1])) } : v));
+  return gone ? null : a;
+}
+function netMay(game, c, from) {                                                     // a player may only order their own side
+  if (!Array.isArray(c) || !NET_ACTS.includes(c[0]) || !Array.isArray(c[1])) return false;
+  const [name, a] = c; if (!game.rt && game.turn !== from) return false;
+  if (name === 'endTurn') return !game.rt;
+  if (NET_BY_SIDE.includes(name)) return a[0] === from;
+  if (name === 'stopAuto') { const n = a[0] && a[0].n && game.nodeAt(a[0].n[0], a[0].n[1]); return !!n && n.owner === from; }
+  const u = a[0] && game.units.find(x => x.uid === a[0].u); return !!u && u.side === from;
+}
+function netHash() {
+  let s = g.round + '|' + g.turn + '|' + g.winner + '|' + (g.rng.s >>> 0) + '|' + g.ind.map(Math.floor) + '|' + g.man.map(Math.floor);
+  for (const u of g.units) s += ';' + u.uid + ',' + u.x + ',' + u.y + ',' + Math.round(u.hp) + ',' + u.side;
+  for (const n of g.nodes) s += '/' + n.owner + (n.fort | 0);
+  let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0;
+}
+function netGame(sv, rng) {
+  const game = new Game(0, sv.diff, true, sv); game.rng.s = rng >>> 0; game.online = true; game.view = net.side; game.logs = (sv.logs || []).slice();
+  return game;
+}
+function netWrap(game) {                                                             // from here on, what this player does is passed to the others
+  for (const name of NET_ACTS) {
+    const real = game[name];
+    game[name] = function (...args) {
+      if (!net || net.depth > 0) return real.apply(this, args);                      // a step inside another action, or one received
+      const c = netEnc(name, args);
+      if (game.rt && !net.host) {                                                    // Rapid, not the host: ask; nothing changes here until the order comes back
+        let r = true;
+        if (NET_ASK.includes(name)) { const dry = netGame(game.serialize(), game.rng.s), a = netDec(dry, c); r = a ? dry[name](...a) : false; }
+        if (r !== false && typeof r !== 'string') net.s.send({ k: 'cmd', c });
+        return r;
+      }
+      net.depth++; let r; try { r = real.apply(this, args); } finally { net.depth--; }
+      if (r !== false && typeof r !== 'string') net.s.send(game.rt ? { k: 'c', n: net.tick, c } : { k: 'a', c, h: netHash() });
+      return r;
+    };
+  }
+  const run = game.rtTick; game.rtTick = function (dt) { if (!net) return run.call(this, dt); net.depth++; try { return run.call(this, dt); } finally { net.depth--; } };
+}
+function netInstall(sv, rng) {                                                       // (re)load the shared position
+  const again = !!(g && g.online), view = { zoom, camX, camY, paused: rtPaused, speed: rtSpeed };
+  const game = netGame(sv, rng); netWrap(game); bots = [null, null, null]; startGame(game);
+  if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; rtSpeed = view.speed; applyView(); refresh(); } else rtSpeed = 1;
+}
+function netApply(c) {
+  const a = netDec(g, c); if (!a) return;
+  net.depth++; try { g[c[0]](...a); } finally { net.depth--; }
+}
+function netRun(c) {                                                                 // carry out a stamped order (Rapid)
+  if (c[0] === 'pause') { rtPaused = !!c[1][0]; playSfx('endturn'); } else if (c[0] === 'speed') rtSpeed = RT_SPEEDS.includes(c[1][0]) ? c[1][0] : 1; else netApply(c);
+  refresh();
+}
+function netOrder(c, from) {                                                         // the Rapid host: do it now and tell everyone at which tick
+  if (!Array.isArray(c) || !Array.isArray(c[1])) return;
+  if (c[0] === 'speed' ? from !== 0 : c[0] !== 'pause' && !netMay(g, c, from)) return;
+  netRun(c); net.s.send({ k: 'c', n: net.tick, c });
+}
+function netClock() {                                                                // 40 times a second in an online Rapid game
+  if (net.host) {
+    if (rtPaused || g.winner >= 0) return false;
+    g.rtTick(0.025 * rtSpeed); net.tick++;
+    if (net.tick % 4 === 0 || g.winner >= 0) net.s.send({ k: 't', n: net.tick, h: net.tick % 40 === 0 ? netHash() : undefined });
+    return true;
+  }
+  const last = net.inbox.length ? net.inbox[net.inbox.length - 1].n : net.tick, lag = last - net.tick;
+  let budget = lag > 80 ? 40 : lag > 10 ? 2 : 1, ran = false;                        // catch up if the messages have run ahead
+  while (net.inbox.length) {
+    const m = net.inbox[0];
+    if (net.tick < m.n && g.winner < 0) { if (budget <= 0) break; g.rtTick(0.025 * rtSpeed); net.tick++; budget--; ran = true; continue; }
+    net.inbox.shift();
+    if (m.k === 'c') netRun(m.c); else if (m.h !== undefined && net.tick === m.n && m.h !== netHash()) netAsk(0);
+  }
+  return ran;
+}
+function netAsk(of) { const now = performance.now(); if (now - net.asked < 2000) return; net.asked = now; net.s.send({ k: 'need', of }); }
+function netRecv(d, from) {
+  if (!net || !d) return;
+  if (d.k === 'init') { if (from === 0 && !net.host && !(g && g.online)) { netInstall(d.sv, d.rng); playSfx(net.side === 0 ? 'yourturn' : 'enemyturn'); } return; }
+  if (!g || !g.online) return;
+  if (d.k === 'a') {
+    if (g.rt || !netMay(g, d.c, from)) return;
+    netApply(d.c); if (d.c[0] === 'endTurn') afterTurnChange();
+    if (g.winner < 0 && d.h !== netHash()) netAsk(from);
+    dirty = true; refresh();
+  } else if (d.k === 'need') {                                                        // someone drifted: send the whole position
+    if (g.rt ? net.host : d.of === net.side) { const sv = g.serialize(), rng = g.rng.s; net.s.send({ k: 'state', sv, rng, tick: net.tick }); if (g.rt) netInstall(sv, rng); }
+  } else if (d.k === 'state') { if (!g.rt || (from === 0 && !net.host)) { netInstall(d.sv, d.rng); net.tick = d.tick; net.inbox = []; } }
+  else if (d.k === 'cmd') { if (net.host && g.rt) netOrder(d.c, from); }
+  else if ((d.k === 'c' || d.k === 't') && !net.host && from === 0) net.inbox.push(d);
+}
+const netNames = () => net.s.names.filter((_, i) => i !== net.side).join(' and ');
+function netGone(name) {
+  if (!net) return;
+  net.gone = true;
+  if (!g || !g.online) { leaveOnline(); openStart(false); return; }
+  if (g.winner >= 0) return;
+  const lost = name === null;
+  g.winner = !lost && g.ns === 2 ? net.side : g.ns; rtPaused = true; overT = -1;    // a number past the last side: over, with no winner
+  g.endReason = lost ? 'The connection to the server was lost.' : (name || 'Your opponent') + ' left the game.';
+  refresh(); showOver();
+}
+function leaveOnline() {
+  if (lobbyUi) { lobbyUi.close(); lobbyUi = null; }
+  if (!net) return;
+  clearInterval(net.bg); net.s.leave(); net = null;
+  if (g && g.online) { g = null; duo = false; resetUi(); dirty = true; }
+  netChrome(false);
+}
+function netChrome(on) {                                                             // what an online match hides or renames
+  $('f2Menu').textContent = on ? 'LEAVE MATCH' : 'SAVE & EXIT'; $('f2Sug').style.visibility = $('f2Eval').style.visibility = on ? 'hidden' : '';
+}
+function netStart(session, host) {                                                   // the lobby has paired the players
+  lobbyUi = null;
+  if (g && !g.online) { if (g.rt) snapshot(); g = null; resetUi(); dirty = true; }      // the solo game stays saved; clear it from the screen
+  net = { s: session, side: session.you, host: session.you === 0, depth: 0, tick: 0, inbox: [], asked: 0, bg: 0, armed: 0 };
+  net.bg = setInterval(() => {                                                       // a hidden tab gets no frames: the Rapid host must keep the clock going
+    if (!net || !net.host || !document.hidden || !active || !g || !g.online || !g.rt) return;
+    const now = performance.now(); let k = Math.min(120, Math.floor((now - lastTs) / 25)); lastTs = now; while (k-- > 0 && net && g) tick();
+  }, 250);
+  netChrome(true); showPanel(null);
+  session.onGone(netGone);
+  if (net.host) {
+    let sv = host.custom;
+    if (!sv) {
+      const st = host.st, buff = session.extras.map(x => (x && x.buff >= -1 && x.buff < BUFFS.length ? x.buff | 0 : -1)); while (buff.length < st.ns) buff.push(-1);
+      const fresh = new Game((Math.random() * 4294967295) >>> 0, 1, true, null, { ns: st.ns, gm: st.gm | 0, fog: st.fog, rt: st.rt, convSide: st.role ? 1 : 0, world: st.world | 0, buff: buff.slice(0, st.ns), bd: [1, 1, 1] });
+      sv = fresh.serialize(); sv.rng = fresh.rng.s;
+    }
+    session.on(netRecv);
+    session.send({ k: 'init', sv, rng: sv.rng >>> 0 });
+    netInstall(sv, sv.rng); playSfx('yourturn');
+  } else session.on(netRecv);
+}
+function openLobby(host) {                                                           // host: { st } from the start panel, or { custom } from the editor
+  if (lobbyUi || net) return;
+  const st = host.st, m = modsOf(host.custom || st), ns = host.custom ? host.custom.ns : st.ns;
+  const box = document.createElement('div'), lab = document.createElement('label'), sel = document.createElement('select'); lab.textContent = 'Your buff ';
+  for (let i = -1; i < BUFFS.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i < 0 ? 'Random buff' : BUFFS[i].name; sel.appendChild(o); }
+  sel.value = host.custom ? -1 : st.buff[0]; lab.appendChild(sel); box.appendChild(lab); if (host.custom) box.style.display = 'none';
+  const role = !host.custom && (m.gm === 2 || m.gm === 3) ? (m.gm === 3 ? ['you would defend', 'you would attack'][st.role] : ['you would ambush', 'you would carry the convoy'][st.role]) : '';
+  const info = [host.custom ? 'Custom map' : '', modeName(host.custom || st), host.custom || !st.world ? '' : WORLDS[st.world].name + ' map', role, ns === 3 ? '3 players' : ''].filter(Boolean).join(' · ');
+  lobbyUi = Play.open({
+    mount: root, game: 'fl2', title: 'Frontline 2', accent: '#d4287f', options: box,
+    create: () => ({ seats: ns, info, setup: {} }),
+    extra: () => ({ buff: +sel.value }),
+    onGesture: () => { if (typeof initAudio === 'function') initAudio(); },
+    onStart: s => netStart(s, host),
+    onBack: () => { lobbyUi = null; openStart(!!(g && g.winner < 0)); },
+  });
+}
+
 // ---- loop / lifecycle
 // the game advances 40 times a second; each frame is drawn between the last two of those steps, so movement is smooth at any refresh rate
 function drawSmooth() {
@@ -3604,7 +3781,7 @@ function loop(now) {
   if (++frameN % 5 === 0) refresh();
   drawSmooth(); raf = requestAnimationFrame(loop);
 }
-let unlocked = true;
+let unlocked = false;                                                                  // under development: the developer password opens it until the page is reloaded
 function tryPass() { if ($('f2LockPass').value === 'banana314') { unlocked = true; if (g && g.winner < 0) showPanel(null); else openStart(false); } else { $('f2LockErr').textContent = 'Wrong password.'; $('f2LockPass').select(); } }
 $('f2LockGo').addEventListener('click', tryPass); $('f2LockBack').addEventListener('click', e => { e.stopPropagation(); exit(); }); $('f2LockPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryPass(); e.stopPropagation(); });
 function open() {
@@ -3613,6 +3790,7 @@ function open() {
   if (g && g.winner < 0) showPanel(null); else { showPanel(null); playIntro(() => { if (active) openStart(false); }); }
 }
 function exit() {
+  if (net || lobbyUi) leaveOnline();
   if (g && g.rt && !editing) { rtPaused = true; snapshot(); }                      // Rapid saves where it is
   active = false;                                                                  // turn-based games are not saved here: the checkpoint is the start of the turn
  cancelAnimationFrame(raf); showPanel(null);

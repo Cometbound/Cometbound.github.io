@@ -77,7 +77,7 @@ const GEO = (() => {
     return { loc: [+lat.toFixed(5), +lng.toFixed(5), c[1]], gen: true };
   }
   // Reverse-geocode the answer for the result screen (OpenStreetMap Nominatim); silently skipped if unavailable.
-  function refineLabel(r) {
+  function refineLabel(r, done) {
     if (!r.gen || r.label || r.labelTried) return; r.labelTried = true;
     let ctl = null, t = 0; try { ctl = new AbortController(); t = setTimeout(() => ctl.abort(), 5000); } catch (e) { /* ignore */ }
     fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=' + r.loc[0] + '&lon=' + r.loc[1], { signal: ctl ? ctl.signal : undefined })
@@ -86,6 +86,7 @@ const GEO = (() => {
         const place = a.city || a.town || a.village || a.municipality || a.county || a.state_district || a.state;
         if (!place) return;
         r.label = place + (a.country && a.country !== place ? ', ' + a.country : '');
+        if (done) done();
         if (state === 'result' && rounds[ri] === r) { const sm = $('geoResSm'); sm.textContent = sm.textContent.replace(/(somewhere in .*?|near .*?)(?=\s·|\.$|$)/, 'near ' + r.label); }
       }).catch(() => { clearTimeout(t); });
   }
@@ -96,7 +97,8 @@ const GEO = (() => {
   ];
 
   let frameEl = $('geoFrame'); const root = $('geo'), wrap = $('geoMapWrap'), guessBtn = $('geoGuess');
-  let active = false, state = 'title';                 // title | guess | result | over
+  let active = false, state = 'title';                 // title | guess | result | over | locked | duel
+  let hook = null;                                     // a multiplayer duel (geoduel.js) takes over the map, the buttons and the keys
   let map = null, layer = null, loadP = null, rounds = [], ri = 0, total = 0, guess = null, used = new Set(), curURL = '';
 
   // ------------------------------------------------------------------ map library
@@ -121,7 +123,7 @@ const GEO = (() => {
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(CARTO_KEY), { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
     layer = L.layerGroup().addTo(map);
-    map.on('click', e => { if (state === 'guess') setGuess(e.latlng.wrap()); });
+    map.on('click', e => { if (hook) hook.click(e.latlng.wrap()); else if (state === 'guess') setGuess(e.latlng.wrap()); });
     if (window.ResizeObserver) new ResizeObserver(() => { if (map) map.invalidateSize({ animate: false }); }).observe($('geoMap'));
   }
   const pin = cls => window.L.divIcon({ className: '', html: '<div class="geoPin ' + cls + '"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -154,7 +156,7 @@ const GEO = (() => {
     used.add(i); seen.push(i); store.set('geo.seen', JSON.stringify(seen.slice(-Math.floor(LOCS.length * .6))));
     return { loc: LOCS[i], heading: Math.floor(Math.random() * 360) };
   }
-  function showPanel(which) { for (const p of ['Start', 'Over']) $('geo' + p).classList.toggle('show', which === p); }
+  function showPanel(which) { for (const p of ['Start', 'Over', 'Lock']) $('geo' + p).classList.toggle('show', which === p); }
   let timerEnd = 0, timerId = 0, skipsLeft = MAX_SKIPS;
   function skipLabel() { const b = $('geoSkip'); b.textContent = 'NO IMAGE? SKIP (' + skipsLeft + ')'; b.disabled = skipsLeft <= 0; b.style.opacity = skipsLeft <= 0 ? '.45' : ''; b.style.cursor = skipsLeft <= 0 ? 'default' : ''; }
   function timeLeft() { return Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)); }
@@ -251,33 +253,54 @@ const GEO = (() => {
     showPanel('Over');
   }
   function refreshBest() { $('geoStartBest').textContent = bestText(); $('geoStartErr').textContent = ''; }
+  let unlocked = false;                                              // under development: the developer password opens it until the page is reloaded
+  function tryPass() {
+    if ($('geoLockPass').value === 'banana314') { unlocked = true; showPanel('Start'); try { $('geoPlay').focus(); } catch (e) { /* ignore */ } } else { $('geoLockErr').textContent = 'Wrong password.'; $('geoLockPass').select(); }
+  }
   function open() {
-    active = true; state = 'title'; root.classList.remove('playing', 'result');
-    refreshBest(); showPanel('Start');
+    active = true; state = unlocked ? 'title' : 'locked'; root.classList.remove('playing', 'result');
+    refreshBest(); showPanel(unlocked ? 'Start' : 'Lock');
+    if (!unlocked) { $('geoLockPass').value = ''; $('geoLockErr').textContent = ''; setTimeout(() => { try { $('geoLockPass').focus(); } catch (e) { /* ignore */ } }, 50); }
     loadLeaflet().catch(() => { /* reported when Play is pressed */ });
   }
   function exit() {
+    if (hook) hook.quit();
     stopTimer(); loadTok++; active = false; state = 'title'; root.classList.remove('playing', 'result'); showPanel(null); frameEl.src = 'about:blank';
     document.body.classList.remove('geo'); document.body.classList.add('home');
     try { $('cardGeo').focus(); } catch (e) { /* ignore */ }
   }
 
-  guessBtn.addEventListener('click', () => { if (state === 'guess') makeGuess(); else next(); });
+  guessBtn.addEventListener('click', () => { if (hook) hook.button(); else if (state === 'guess') makeGuess(); else next(); });
   $('geoGrow').addEventListener('click', () => wrap.classList.toggle('open'));
-  $('geoSkip').addEventListener('click', skip);
-  $('geoReset').addEventListener('click', () => { if (state === 'guess') { frameEl.src = 'about:blank'; setTimeout(() => { if (state === 'guess') frameEl.src = curURL; }, 60); } });
+  $('geoSkip').addEventListener('click', () => { if (hook) hook.skip(); else skip(); });
+  $('geoReset').addEventListener('click', () => { if (hook) hook.reset(); else if (state === 'guess') { frameEl.src = 'about:blank'; setTimeout(() => { if (state === 'guess') frameEl.src = curURL; }, 60); } });
+  $('geoLockGo').addEventListener('click', () => { tryPass(); if (unlocked) state = 'title'; });
+  $('geoLockPass').addEventListener('keydown', e => { if (e.key === 'Enter') { tryPass(); if (unlocked) state = 'title'; e.preventDefault(); } if (e.key !== 'Escape') e.stopPropagation(); });
+  $('geoLockBack').addEventListener('click', exit);
   $('geoPlay').addEventListener('click', start); $('geoAgain').addEventListener('click', start);
-  for (const id of ['geoMenuBtn', 'geoStartMenu', 'geoOverMenu']) $(id).addEventListener('click', exit);
+  $('geoMenuBtn').addEventListener('click', () => { if (!hook || hook.menu()) exit(); });
+  for (const id of ['geoStartMenu', 'geoOverMenu']) $(id).addEventListener('click', exit);
+  $('geoMulti').addEventListener('click', () => GeoDuel.lobby());
   window.addEventListener('keydown', e => {
     if (!active) return;
+    if (hook) { hook.key(e); return; }
     if (e.code === 'Escape') { exit(); return; }
     if (e.code === 'Enter' || e.code === 'Space') {
       if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
       e.preventDefault();
-      if (state === 'title' || state === 'over') start(); else if (state === 'guess') makeGuess(); else next();
+      if (state === 'locked') return; if (state === 'title' || state === 'over') start(); else if (state === 'guess') makeGuess(); else next();
     }
   });
-  return { open, exit, api: { state: () => state, rounds: () => rounds, total: () => total, setGuess: (lat, lng) => setGuess({ lat, lng }), locs: LOCS, map: () => map, url: () => curURL, newGame() { used = new Set(); usedCC = new Set(); usedCont = new Set(); rounds = []; for (let i = 0; i < ROUNDS; i++) rounds.push(pickLoc()); return rounds; } } };
+  // what a multiplayer duel borrows from the single-player game
+  const kit = {
+    root, wrap, guessBtn, fmt, fmtDist, distKm, pointsFor, svURL, placeText, refineLabel, pin, loadLeaflet, initMap, exit,
+    map: () => map, layer: () => layer, active: () => active,
+    take(h) { stopTimer(); loadTok++; hook = h; state = 'duel'; showPanel(null); frameEl.src = 'about:blank'; frameEl.style.display = 'none'; },
+    release() { hook = null; frameEl.style.display = ''; root.classList.remove('playing', 'result'); wrap.classList.remove('open'); if (layer) layer.clearLayers(); skipsLeft = MAX_SKIPS; skipLabel(); guessBtn.disabled = true; state = 'title'; if (active) { refreshBest(); showPanel('Start'); } },
+    newLocations() { used = new Set(); usedCC = new Set(); usedCont = new Set(); },
+    location: () => pickLoc(),
+  };
+  return { open, exit, kit, api: { state: () => state, rounds: () => rounds, total: () => total, setGuess: (lat, lng) => setGuess({ lat, lng }), locs: LOCS, map: () => map, url: () => curURL, newGame() { used = new Set(); usedCC = new Set(); usedCont = new Set(); rounds = []; for (let i = 0; i < ROUNDS; i++) rounds.push(pickLoc()); return rounds; } } };
 })();
 
 document.getElementById('cardGeo').addEventListener('click', () => {

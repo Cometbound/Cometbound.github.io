@@ -1,7 +1,7 @@
 {
   "name": "cometbound-server",
-  "version": "1.4.0-pre1",
-  "description": "Small backend for Cometbound Games (health check, shared high scores and ClaudeCraft multiplayer). Runs on Render or any Node host.",
+  "version": "1.5.0-pre1",
+  "description": "Small backend for Cometbound Games (health check, shared high scores, ClaudeCraft multiplayer and public duels). Runs on Render or any Node host.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
