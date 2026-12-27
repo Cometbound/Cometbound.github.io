@@ -299,6 +299,7 @@ function playMessage(c, m, size) {
   }
   if (m.t === 'm') { const l = c.lobby; if (l && l.started && size <= MAX_PLAY_MSG) { const from = l.members.indexOf(c), s = JSON.stringify({ t: 'm', from, d: m.d }); for (const o of l.members) if (o !== c && o.ws.readyState === 1) o.ws.send(s); } return; }
   if (size > 10000) return;
+  if (m.t === 'hb') return post(c, { t: 'hb' });                                              // lets a player tell their own dropped link from a silent opponent
   if (m.t === 'host' && !c.lobby) {
     if (lobbies.size >= MAX_LOBBIES) return post(c, { t: 'error', msg: 'The server has too many games open. Try again in a minute.' });
     const l = { id: String(lobbyId++), game: c.game, seats: int(m.seats, 2, 3) ? m.seats : 2, info: plain(m.info, 140), setup: smallJson(m.setup), members: [], started: false };

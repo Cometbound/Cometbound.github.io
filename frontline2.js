@@ -1904,7 +1904,7 @@ const store = {
 
 const root = $('f2'), cv = $('f2Canvas'), mainEl = $('f2Main');
 let ctx = cv.getContext('2d');                                                        // (reassigned for a moment while the fog-masked layer is drawn)
-const panels = { lock: $('f2Lock'), start: $('f2Start'), help: $('f2Help'), over: $('f2Over'), warn: $('f2Warn'), pass: $('f2Pass') };
+const panels = { start: $('f2Start'), help: $('f2Help'), over: $('f2Over'), warn: $('f2Warn'), pass: $('f2Pass') };
 let active = false, raf = 0, lastTs = 0, acc = 0, frameN = 0;
 // setup = what the start screen offers: number of sides, hot-seat or bots, each bot's difficulty and every side's buff (-1 = the bot picks / random)
 const defSetup = () => ({ ns: 2, duo: false, diff: [1, 1], buff: [-1, -1, -1], world: 0, gm: 0, fog: false, rt: false, role: 0 });
@@ -3084,7 +3084,7 @@ function refresh() {
 function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; const r2 = el.querySelector('.r2'); if (r2 && el.classList.contains('flBtn')) el.title = r2.textContent; } }
 function showOver() {
   const win = g.winner === (net ? net.side : P), t = $('f2OverTitle');
-  t.textContent = g.winner >= g.ns ? 'Match ended' : duo && !net ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = g.winner >= g.ns ? '' : duo && !net ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
+  t.textContent = g.aborted ? 'Match aborted' : g.winner >= g.ns ? 'Match ended' : duo && !net ? SIDE_NAME[g.winner] + ' wins' : win ? 'Victory' : 'Defeat'; t.className = g.winner >= g.ns ? '' : duo && !net ? ['blue', 'red', 'gold'][g.winner] : win ? 'win' : 'lose';
   $('f2OverNew').textContent = net ? 'Back to lobby' : 'New game';
   $('f2OverMsg').textContent = g.endReason + '  ' + (g.rt ? 'Time ' + g.clock() : 'Round ' + g.round) + ' (' + oppText() + ').';
   showPanel('over');
@@ -3656,10 +3656,28 @@ function netInstall(sv, rng) {                                                  
   const game = netGame(sv, rng); netWrap(game); bots = [null, null, null]; startGame(game);
   if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; rtSpeed = view.speed; applyView(); refresh(); } else rtSpeed = 1;
 }
-function netApply(c) {
+const NET_PRIVATE = ['move', 'build', 'research', 'exchange', 'fortify', 'heal', 'buildStruct', 'repair', 'paradrop', 'setAuto', 'stopAuto'];
+function netApply(c, from) {
   const a = netDec(g, c); if (!a) return;
-  net.depth++; try { g[c[0]](...a); } finally { net.depth--; }
+  const unseen = g.fog && from !== undefined && from !== net.side && NET_PRIVATE.includes(c[0]), lines = g.logs.length, marks = g.fx.length, sfx = g.sfx; let noticed = false;
+  if (unseen) g.sfx = (name, ...args) => {                                            // in the fog only what happens in plain sight is heard
+    if (name === 'capture' || name === 'contest') noticed = true;
+    if (sfx && !['research', 'trade', 'recruit', 'heal', 'depot', 'para'].includes(name)) sfx(name, ...args);
+  };
+  net.depth++; try { g[c[0]](...a); } finally { net.depth--; g.sfx = sfx; }
+  if (unseen && !noticed) {                                                          // nor does the battle log name it, or a label float up out of the mist
+    g.logs.length = lines; const vis = g.visible(net.side);
+    for (let i = g.fx.length - 1; i >= marks; i--) { const f = g.fx[i], x = Math.floor(f.x), y = Math.floor(f.y + .4); if (!(vis[x] && vis[x][y])) g.fx.splice(i, 1); }
+  }
 }
+function netStir(from) {                                                             // Fog of War, taking turns: a sign that the other side is at work
+  let el = $('f2Stir');
+  if (!el) { el = document.createElement('div'); el.id = 'f2Stir'; el.setAttribute('role', 'status'); el.innerHTML = '<span></span><i></i><i></i><i></i>'; $('f2Main').appendChild(el); }
+  el.firstChild.textContent = net.s.names[from] + ' is making a move';
+  el.style.setProperty('--side', SIDE_COL[from]); el.classList.add('on');
+  clearTimeout(netStir.t); netStir.t = setTimeout(netCalm, 2600);
+}
+function netCalm() { clearTimeout(netStir.t); const el = $('f2Stir'); if (el) el.classList.remove('on'); }
 function netRun(c) {                                                                 // carry out a stamped order (Rapid)
   if (c[0] === 'pause') { rtPaused = !!c[1][0]; playSfx('endturn'); } else if (c[0] === 'speed') rtSpeed = RT_SPEEDS.includes(c[1][0]) ? c[1][0] : 1; else netApply(c);
   refresh();
@@ -3688,12 +3706,12 @@ function netClock() {                                                           
 }
 function netAsk(of) { const now = performance.now(); if (now - net.asked < 2000) return; net.asked = now; net.s.send({ k: 'need', of }); }
 function netRecv(d, from) {
-  if (!net || !d) return;
+  if (!net || !d || (g && g.online && g.aborted)) return;
   if (d.k === 'init') { if (from === 0 && !net.host && !(g && g.online)) { netInstall(d.sv, d.rng); playSfx(net.side === 0 ? 'yourturn' : 'enemyturn'); } return; }
   if (!g || !g.online) return;
   if (d.k === 'a') {
     if (g.rt || !netMay(g, d.c, from)) return;
-    netApply(d.c); if (d.c[0] === 'endTurn') afterTurnChange();
+    netApply(d.c, from); if (d.c[0] === 'endTurn') { netCalm(); afterTurnChange(); } else if (g.fog) netStir(from);
     if (g.winner < 0 && d.h !== netHash()) netAsk(from);
     dirty = true; refresh();
   } else if (d.k === 'need') {                                                        // someone drifted: send the whole position
@@ -3703,6 +3721,18 @@ function netRecv(d, from) {
   else if ((d.k === 'c' || d.k === 't') && !net.host && from === 0) net.inbox.push(d);
 }
 const netNames = () => net.s.names.filter((_, i) => i !== net.side).join(' and ');
+const NET_IDLE = { turn: 180, rt: 120, warn: 30 };                                    // seconds without a tap or key before an online match is called off
+function netWaiting() {                                                              // who is expected to be doing something
+  if (!net || !g || !g.online || g.winner >= 0) return null;
+  const who = g.rt ? net.s.names.map((_, i) => i).filter(i => !g.alive || g.alive[i]) : [g.turn];
+  return { key: g.rt ? 'rt' : g.turn + ':' + g.round, who, limit: g.rt ? NET_IDLE.rt : NET_IDLE.turn, warn: NET_IDLE.warn };
+}
+function netIdle(name, spell) {
+  if (!net || !g || !g.online || g.winner >= 0) return;
+  net.gone = true; g.winner = g.ns; g.aborted = true; rtPaused = true; overT = -1;
+  g.endReason = 'Match aborted: ' + (name ? name + ' was' : 'you were') + ' inactive for ' + spell + '.';
+  refresh(); showOver();
+}
 function netGone(name) {
   if (!net) return;
   net.gone = true;
@@ -3716,7 +3746,7 @@ function netGone(name) {
 function leaveOnline() {
   if (lobbyUi) { lobbyUi.close(); lobbyUi = null; }
   if (!net) return;
-  clearInterval(net.bg); net.s.leave(); net = null;
+  clearInterval(net.bg); net.s.leave(); net = null; netCalm();
   if (g && g.online) { g = null; duo = false; resetUi(); dirty = true; }
   netChrome(false);
 }
@@ -3754,7 +3784,9 @@ function openLobby(host) {                                                      
   const role = !host.custom && (m.gm === 2 || m.gm === 3) ? (m.gm === 3 ? ['you would defend', 'you would attack'][st.role] : ['you would ambush', 'you would carry the convoy'][st.role]) : '';
   const info = [host.custom ? 'Custom map' : '', modeName(host.custom || st), host.custom || !st.world ? '' : WORLDS[st.world].name + ' map', role, ns === 3 ? '3 players' : ''].filter(Boolean).join(' · ');
   lobbyUi = Play.open({
-    mount: root, game: 'fl2', title: 'Frontline 2', accent: '#d4287f', options: box,
+    mount: root, game: 'fl2', title: 'Duels', options: box,
+    live: () => !g || !g.online || g.winner < 0,
+    idle: netWaiting, onIdle: netIdle,
     create: () => ({ seats: ns, info, setup: {} }),
     extra: () => ({ buff: +sel.value }),
     onGesture: () => { if (typeof initAudio === 'function') initAudio(); },
@@ -3781,12 +3813,8 @@ function loop(now) {
   if (++frameN % 5 === 0) refresh();
   drawSmooth(); raf = requestAnimationFrame(loop);
 }
-let unlocked = false;                                                                  // under development: the developer password opens it until the page is reloaded
-function tryPass() { if ($('f2LockPass').value === 'banana314') { unlocked = true; if (g && g.winner < 0) showPanel(null); else openStart(false); } else { $('f2LockErr').textContent = 'Wrong password.'; $('f2LockPass').select(); } }
-$('f2LockGo').addEventListener('click', tryPass); $('f2LockBack').addEventListener('click', e => { e.stopPropagation(); exit(); }); $('f2LockPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryPass(); e.stopPropagation(); });
 function open() {
   active = true; document.body.classList.add('fl2'); resize(); if (typeof initAudio === 'function') initAudio(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
-  if (!unlocked) { $('f2LockPass').value = ''; $('f2LockErr').textContent = ''; showPanel('lock'); setTimeout(() => { try { $('f2LockPass').focus(); } catch (e) { /* ignore */ } }, 50); return; }
   if (g && g.winner < 0) showPanel(null); else { showPanel(null); playIntro(() => { if (active) openStart(false); }); }
 }
 function exit() {
@@ -3798,7 +3826,7 @@ function exit() {
   try { $('cardMore').focus(); } catch (e) { /* ignore */ }
 }
 buildSide();
-return { open, exit, api: { WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, rtThink, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), rt: (p, sp) => { if (p !== undefined) rtPaused = p; if (sp) rtSpeed = sp; return rtPaused; }, edPlay, edOpen, state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, fogDebug: T => { fogUpdate(); drawFogCanvas(T); return fogCx.getImageData(0, 0, fogCv.width, fogCv.height); }, fogW: () => W * FOGS, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
+return { open, exit, api: { idle: NET_IDLE, WX, focusOn, setZoom: z => { zoom = z; applyView(); }, Game, Bot, Elite, makeBot, rtThink, TERR, UT, NT, BUFFS, UTYPES, FORT_COST, playSfx, startFort, startPara, PARA_COST, PARA_ROUND, PARA_CD, newGame: st => beginNew(st), rt: (p, sp) => { if (p !== undefined) rtPaused = p; if (sp) rtSpeed = sp; return rtPaused; }, edPlay, edOpen, state: () => g, bots: () => bots, click, endTurn: endPlayerTurn, select, startBuild, startAir, research, showSupply: v => { showSupply = v; }, ts: () => ts, loadSave, continueGame, snapshot, me, isDuo: () => duo, setHover: (x, y) => { hx = x; hy = y; }, fogDebug: T => { fogUpdate(); drawFogCanvas(T); return fogCx.getImageData(0, 0, fogCv.width, fogCv.height); }, fogW: () => W * FOGS, buildSel, repairSel, sabotageSel, redraw: () => { terrainK = -1; dirty = true; }, setup: () => setup, dims: () => [W, H], territory, contour, NEUT } };
 })();
 
 document.getElementById('cardFl2').addEventListener('click', () => {

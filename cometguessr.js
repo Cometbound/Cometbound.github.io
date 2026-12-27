@@ -156,7 +156,7 @@ const GEO = (() => {
     used.add(i); seen.push(i); store.set('geo.seen', JSON.stringify(seen.slice(-Math.floor(LOCS.length * .6))));
     return { loc: LOCS[i], heading: Math.floor(Math.random() * 360) };
   }
-  function showPanel(which) { for (const p of ['Start', 'Over', 'Lock']) $('geo' + p).classList.toggle('show', which === p); }
+  function showPanel(which) { for (const p of ['Start', 'Over']) $('geo' + p).classList.toggle('show', which === p); }
   let timerEnd = 0, timerId = 0, skipsLeft = MAX_SKIPS;
   function skipLabel() { const b = $('geoSkip'); b.textContent = 'NO IMAGE? SKIP (' + skipsLeft + ')'; b.disabled = skipsLeft <= 0; b.style.opacity = skipsLeft <= 0 ? '.45' : ''; b.style.cursor = skipsLeft <= 0 ? 'default' : ''; }
   function timeLeft() { return Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)); }
@@ -253,14 +253,9 @@ const GEO = (() => {
     showPanel('Over');
   }
   function refreshBest() { $('geoStartBest').textContent = bestText(); $('geoStartErr').textContent = ''; }
-  let unlocked = false;                                              // under development: the developer password opens it until the page is reloaded
-  function tryPass() {
-    if ($('geoLockPass').value === 'banana314') { unlocked = true; showPanel('Start'); try { $('geoPlay').focus(); } catch (e) { /* ignore */ } } else { $('geoLockErr').textContent = 'Wrong password.'; $('geoLockPass').select(); }
-  }
   function open() {
-    active = true; state = unlocked ? 'title' : 'locked'; root.classList.remove('playing', 'result');
-    refreshBest(); showPanel(unlocked ? 'Start' : 'Lock');
-    if (!unlocked) { $('geoLockPass').value = ''; $('geoLockErr').textContent = ''; setTimeout(() => { try { $('geoLockPass').focus(); } catch (e) { /* ignore */ } }, 50); }
+    active = true; state = 'title'; root.classList.remove('playing', 'result');
+    refreshBest(); showPanel('Start');
     loadLeaflet().catch(() => { /* reported when Play is pressed */ });
   }
   function exit() {
@@ -274,9 +269,6 @@ const GEO = (() => {
   $('geoGrow').addEventListener('click', () => wrap.classList.toggle('open'));
   $('geoSkip').addEventListener('click', () => { if (hook) hook.skip(); else skip(); });
   $('geoReset').addEventListener('click', () => { if (hook) hook.reset(); else if (state === 'guess') { frameEl.src = 'about:blank'; setTimeout(() => { if (state === 'guess') frameEl.src = curURL; }, 60); } });
-  $('geoLockGo').addEventListener('click', () => { tryPass(); if (unlocked) state = 'title'; });
-  $('geoLockPass').addEventListener('keydown', e => { if (e.key === 'Enter') { tryPass(); if (unlocked) state = 'title'; e.preventDefault(); } if (e.key !== 'Escape') e.stopPropagation(); });
-  $('geoLockBack').addEventListener('click', exit);
   $('geoPlay').addEventListener('click', start); $('geoAgain').addEventListener('click', start);
   $('geoMenuBtn').addEventListener('click', () => { if (!hook || hook.menu()) exit(); });
   for (const id of ['geoStartMenu', 'geoOverMenu']) $(id).addEventListener('click', exit);
@@ -288,7 +280,7 @@ const GEO = (() => {
     if (e.code === 'Enter' || e.code === 'Space') {
       if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
       e.preventDefault();
-      if (state === 'locked') return; if (state === 'title' || state === 'over') start(); else if (state === 'guess') makeGuess(); else next();
+      if (state === 'title' || state === 'over') start(); else if (state === 'guess') makeGuess(); else next();
     }
   });
   // what a multiplayer duel borrows from the single-player game
