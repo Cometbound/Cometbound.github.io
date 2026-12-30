@@ -2846,7 +2846,7 @@ function draw() {
   drawSug(T);
   drawParts(); drawFx(dtp);
   drawWeather(T); drawFrame();
-  if (showEval && !editing) {
+  if (showEval && !editing && !net) {
     const e = evalNow(), v = e.v, bx = 10, by = 50, bw = 14, bh = Math.max(60, cssH - 66);
     ctx.save(); ctx.fillStyle = 'rgba(6,10,24,.7)'; rr(ctx, bx - 4, by - 4, bw + 8, bh + 8, 11); ctx.fill(); ctx.strokeStyle = 'rgba(190,215,255,.3)'; ctx.lineWidth = 1; ctx.stroke();
     rr(ctx, bx, by, bw, bh, 7); ctx.clip();
@@ -3004,7 +3004,7 @@ function refresh() {
   autoUi(viewSide());
   sugUpdate();
   const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
-  $('f2Speed').style.display = rt && !net ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
+  $('f2Speed').style.display = rt && !net ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt || net ? 'none' : '';
   $('f2End').innerHTML = rt ? (net ? ballotLabel() : rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
   const pt = humanTurn(), s = viewSide(), inc = g.income(s), ns = g.ns;
   $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
@@ -3145,7 +3145,7 @@ function sugCompute() {
 }
 function sugUpdate() {
   const box = $('f2SugBox'); $('f2Sug').textContent = 'Move suggestions: ' + (sugOn ? 'on' : 'off') + ' [G]';
-  if (!sugOn || !g || g.rt || !humanTurn() || editing) { if (box.style.display !== 'none') box.style.display = 'none'; sugCancel(); sug.key = ''; sug.items = []; return; }
+  if (!sugOn || !g || g.rt || net || !humanTurn() || editing) { if (box.style.display !== 'none') box.style.display = 'none'; sugCancel(); sug.key = ''; sug.items = []; return; }
   box.style.display = '';
   const k = sugKey();
   if (k !== sug.cur) { sug.cur = k; sugCancel(); sug.items = []; sug.done = false; clearTimeout(sug.deb); sug.deb = setTimeout(() => { if (sugOn && humanTurn() && sugKey() === sug.cur) sugCompute(); }, 350); }
@@ -3169,7 +3169,7 @@ function sugUpdate() {
   setHTML('f2SugBox', head + '<ol>' + rows.join('') + '</ol>' + (sug.done ? '<div class="sgF">' + (it.length ? 'Then press <b>End turn</b>. ' : 'Press <b>End turn</b>. ') + 'The list updates after every move you make.</div>' : ''));
 }
 function drawSug(T) {
-  if (!sugOn || g.rt || !humanTurn() || !sug.items.length) return;
+  if (!sugOn || g.rt || net || !humanTurn() || !sug.items.length) return;
   ctx.save(); ctx.lineCap = 'round'; ctx.font = 'bold ' + Math.max(9, ts * .36) + 'px ' + SANS_; ctx.textAlign = 'center';
   const P_ = (x, y) => [ox + (x + .5) * ts, oy + (y + .5) * ts], badge = (x, y, n, col) => { const r = Math.max(7, ts * .26); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#2a0518'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#2a0518'; ctx.fillText(String(n), x, y + r * .36); };
   const pulse = .6 + .4 * Math.sin(T * 5);
@@ -3195,7 +3195,7 @@ function drawSug(T) {
 $('f2SugBox').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const i = sug.items[+li.dataset.i]; if (i && i.x !== undefined) { focusOn(i.tx !== undefined ? i.tx : i.x, i.ty !== undefined ? i.ty : i.y, Math.max(zoom, 1.8)); } });
 $('f2SugBox').addEventListener('pointerover', e => { const li = e.target.closest('li[data-i]'); sugHover = li ? +li.dataset.i : -1; });
 $('f2SugBox').addEventListener('pointerleave', () => { sugHover = -1; });
-$('f2Sug').addEventListener('click', () => { sugOn = !sugOn; store.set('fl2.sug', sugOn ? '1' : '0'); sug.cur = ''; });
+$('f2Sug').addEventListener('click', () => { if (net) return; sugOn = !sugOn; store.set('fl2.sug', sugOn ? '1' : '0'); sug.cur = ''; });
 
 // collapsible sidebar sections (click a heading); Research starts collapsed
 for (const h of document.querySelectorAll('#f2Side > .flH')) {
@@ -3564,7 +3564,7 @@ $('f2New').addEventListener('click', () => {
 });
 $('f2Supply').addEventListener('click', () => { showSupply = !showSupply; });
 $('f2Air').addEventListener('click', startAir); $('f2Depot').addEventListener('click', depot); $('f2Rep').addEventListener('click', repairSel); $('f2Sab').addEventListener('click', sabotageSel); $('f2Bunk').addEventListener('click', () => buildSel('BUNKER')); $('f2Hosp').addEventListener('click', () => buildSel('HOSPITAL')); $('f2Rad').addEventListener('click', () => buildSel('RADAR')); $('f2Mine').addEventListener('click', () => buildSel('MINE')); $('f2Farm').addEventListener('click', () => buildSel('FARM')); $('f2Fort').addEventListener('click', startFort); $('f2Para').addEventListener('click', startPara); $('f2Heal').addEventListener('click', healSel); $('f2Trade').addEventListener('click', tradeMan);
-$('f2Eval').addEventListener('click', () => { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
+$('f2Eval').addEventListener('click', () => { if (net) return; showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); });
 $('f2Sound').addEventListener('click', () => { soundOn = !soundOn; if (soundOn) playSfx('click'); });
 $('f2AutoPick').addEventListener('click', startAuto); $('f2GBox').addEventListener('click', toggleBox); $('f2GAll').addEventListener('click', selectAll); $('f2GHalt').addEventListener('click', haltSelected); $('f2GNone').addEventListener('click', () => { boxMode = false; cancel(); playSfx('click'); refresh(); });
 $('f2Speed').addEventListener('click', cycleSpeed); $('f2End').addEventListener('click', endPlayerTurn); $('f2Cancel').addEventListener('click', cancel);
@@ -3593,7 +3593,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomAt(1.25); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomAt(1 / 1.25); else if (e.code === 'Digit0') { zoom = 1; applyView(); }
   else if (e.code.startsWith('Arrow')) { e.preventDefault(); const st = 3; if (e.code === 'ArrowLeft') camX -= st; if (e.code === 'ArrowRight') camX += st; if (e.code === 'ArrowUp') camY -= st; if (e.code === 'ArrowDown') camY += st; applyView(); }
   else if (e.code === 'KeyC') startAuto(); else if (e.code === 'KeyT') tradeMan(); else if (e.code === 'KeyV') cycleSpeed(); else if (e.code === 'KeyQ') selectAll(); else if (e.code === 'KeyB') toggleBox();
-  else if (e.code === 'KeyE') { showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); }
+  else if (e.code === 'KeyE') { if (net) return; showEval = !showEval; store.set('fl2.eval', showEval ? '1' : '0'); }
   else if (/^Digit[1-9]$/.test(e.code)) startBuild(UTYPES[+e.code.slice(5) - 1]);
   else if (e.code === 'KeyG') $('f2Sug').click(); else if (e.code === 'KeyR') repairSel(); else if (e.code === 'KeyX') sabotageSel();
 });
@@ -3798,7 +3798,8 @@ function leaveOnline() {
   netChrome(false);
 }
 function netChrome(on) {                                                             // what an online match hides or renames
-  $('f2Menu').textContent = on ? 'LEAVE MATCH' : 'SAVE & EXIT'; $('f2Group').style.marginBottom = on ? '16px' : '';      // clear of the server chip $('f2Sug').style.visibility = $('f2Eval').style.visibility = on ? 'hidden' : '';
+  $('f2Menu').textContent = on ? 'LEAVE MATCH' : 'SAVE & EXIT'; $('f2Group').style.marginBottom = on ? '16px' : '';      // clear of the server chip
+  $('f2Sug').style.display = $('f2Eval').style.display = on ? 'none' : '';              // no move suggestions or eval bar against a person
 }
 function netStart(session, host) {                                                   // the lobby has paired the players
   lobbyUi = null; GeoDuel.ambient.stop();                                              // the music is for the wait, not the match
