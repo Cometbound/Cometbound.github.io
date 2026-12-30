@@ -11,6 +11,8 @@
 const Play = (() => {
   'use strict';
   const PROTO = 1, NAME_KEY = 'cb.name';
+  // phones and tablets: the browser reloads a page that uses too much memory, so the games hold less at once there (iPads report themselves as Macs)
+  const lite = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 1 && /Mac|iPhone|iPad/.test(navigator.platform)));
   const BEAT = 1000, WARN = 3500, LOST = 30000;                             // ping every second; say so after WARN of silence; give up after LOST
   const INPUTS = ['pointerdown', 'keydown', 'wheel'];
   const css = document.createElement('style');
@@ -209,5 +211,5 @@ const Play = (() => {
     connect();
     return { close };
   }
-  return { open, name: playerName };
+  return { open, name: playerName, lite };
 })();

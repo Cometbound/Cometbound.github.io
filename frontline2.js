@@ -1913,6 +1913,12 @@ function loadSetup() {
   return defSetup();
 }
 let net = null, lobbyUi = null;                                                     // an online match, and the lobby that leads to one
+const grads = new Map();                                                             // gradients in use, by what they look like: making thousands a second fills a phone's memory
+function gradOf(key, make, ...stops) {
+  let q = grads.get(key); if (q) return q;
+  if (grads.size > 400) grads.clear();
+  q = make(); for (let i = 0; i < stops.length; i += 2) q.addColorStop(stops[i], stops[i + 1]); grads.set(key, q); return q;
+}
 let g = null, bots = [null, null, null], duo = false, setup = loadSetup(), pick = loadSetup(), pendingNew = null;
 let grp = [], boxMode = false, box = null, lastTap = null, addKey = false;          // Rapid: several units selected at once
 let rtPaused = true, rtSpeed = 1, rtSaveT = 0, fieldAt = 0, fieldGap = 0, mistAt = 0, mistFor = null;                     // Rapid: paused at the start of every game
@@ -1921,7 +1927,7 @@ let showEval = store.get('fl2.eval', '0') === '1', evShown = 0, evCache = null, 
 const EV_NAMES = ['Army + reserves', 'Income', 'Land', 'Structures', 'HQ pressure', 'Supply', 'Front depth', 'Research', 'Stockpile'];
 function evalNow() { const n = performance.now(); if (!g) return null; if (!evCache || n - evAt > 160 || evCache.g !== g) { const v = me(); evCache = Object.assign({ g, v }, g.evaluate(v)); if (g.ns === 3) { evCache.all = [0, 1, 2].map(s => g.evaluate(s).raw); } evAt = n; } return evCache; }
 let ts = 24, ox = 0, oy = 0, dpr = 1, hx = -1, hy = -1, mode = 0, buildType = null, spawn = null, sel = null, selReach = null, showSupply = false;
-let terrainCv = null, terrainK = -1, dirty = true, logShown = 0, overT = 0;
+let terrainCv = null, terrainK = -1, terrainTo = -1, terrainAt = 0, stirAt = 0, drawnAt = 0, drawCost = 0, dirty = true, logShown = 0, overT = 0;
 let botQ = null, botStarted = false, botWait = 0, pendA = null, pendD = null, resumeAfterHelp = null;
 let NX = 0, NY = 0, field = [], tintData = null;
 const tintCv = document.createElement('canvas'), tintCtx = tintCv.getContext('2d');
@@ -1970,13 +1976,18 @@ function drawFogCanvas(T) {                                                     
   }
   c.globalCompositeOperation = 'destination-out';
   for (const [x, y, r, sd] of fogSources()) {
-    const blob = (bx, by, br, fade) => { const X = bx * FOGS, Y = by * FOGS, R = (br + fade) * FOGS, gr = c.createRadialGradient(X, Y, 0, X, Y, R), k = br * FOGS / R; gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(Math.min(.98, k), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(X - R, Y - R, 2 * R, 2 * R); };
+    const blob = (bx, by, br, fade) => { const X = bx * FOGS, Y = by * FOGS, R = (br + fade) * FOGS, k = Math.round(Math.min(.98, br * FOGS / R) * 50) / 50; c.setTransform(R, 0, 0, R, X, Y); c.fillStyle = gradOf('fog' + k, () => c.createRadialGradient(0, 0, 0, 0, 0, 1), 0, 'rgba(0,0,0,1)', k, 'rgba(0,0,0,1)', 1, 'rgba(0,0,0,0)'); c.fillRect(-1, -1, 2, 2); };
     blob(x, y, r * .8, 1.5);                                                            // a clear core (sight is r + .4 tile-wise: nothing is crisp beyond that) ...
     for (let k = 0; k < 6; k++) { const a = k * 1.047 + sd * 2.1, d = r * (.5 + .05 * Math.sin(T * .3 + k * 2 + sd)); blob(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.46 + .05 * Math.sin(T * .25 + k * 3 + sd)), 1.2); }   // ... plus fixed lumps (they only breathe a little), so the edge is uneven and never a circle
   }
-  c.globalCompositeOperation = 'source-over';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; fogSeen.clear();
 }
-const fogAt = (x, y) => { try { return fogCx.getImageData(clamp(Math.floor(x * FOGS), 0, W * FOGS - 1), clamp(Math.floor(y * FOGS), 0, H * FOGS - 1), 1, 1).data[3] / 255; } catch (e) { return 0; } };      // how thick the mist is at a point
+const fogSeen = new Map();                                                            // points already read since the mist was last painted
+function fogAt(x, y) {
+  const X = clamp(Math.floor(x * FOGS), 0, W * FOGS - 1), Y = clamp(Math.floor(y * FOGS), 0, H * FOGS - 1), key = X * 4096 + Y; let v = fogSeen.get(key);
+  if (v === undefined) { try { v = fogCx.getImageData(X, Y, 1, 1).data[3] / 255; } catch (e) { v = 0; } fogSeen.set(key, v); }
+  return v;
+}      // how thick the mist is at a point
 function drawFog() { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fogCv, ox, oy, W * ts, H * ts); }
 
 const showPanel = n => { for (const k in panels) panels[k].classList.toggle('show', k === n); root.classList.toggle('nogame', n === 'start' && !g); };
@@ -2311,6 +2322,7 @@ function tick() {
     const dt = 0.025 * rtSpeed; g.rtTick(dt); for (let s = 1; s < g.ns; s++) if (bots[s]) rtThink(g, bots[s], bots[s].diff, dt);
     if (sel && sel.dead) cancel(); ch = true; if ((rtSaveT += 0.025) > 4) { rtSaveT = 0; snapshot(); }
   }
+  if (ch || g.fx.length) stirAt = performance.now();
   if (ch) dirty = true;
   for (let i = g.fx.length - 1; i >= 0; i--) { const f = g.fx[i]; if (++f.age > f.life) g.fx.splice(i, 1); }
   if (!duo && !g.rt) botStep(!ch || !movingAny());
@@ -2400,7 +2412,8 @@ const terrK = () => Math.max(8, Math.min(48, Math.round(ts * dpr / 4) * 4));
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function buildTerrain() {                                                            // the cartoon grid: one flat-coloured cell per tile with its own little symbols
   const k = terrK(); terrainK = k;
-  terrainCv = document.createElement('canvas'); terrainCv.width = W * k; terrainCv.height = H * k; const t = terrainCv.getContext('2d'), u = k / 24;
+  if (!terrainCv) terrainCv = document.createElement('canvas');                      // the same canvas every time: phones are slow to give back the memory of old ones
+  terrainCv.width = W * k; terrainCv.height = H * k; const t = terrainCv.getContext('2d'), u = k / 24;
   if (!t) { terrainK = -1; terrainCv = null; return; }
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
     const h = ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & 0xffff), v = h % 13 - 6, r = mulberry(h), tt = g.ter[x][y], px = x * k, py = y * k;
@@ -2541,8 +2554,8 @@ function drawUnit(u, ghost) {
   const k = kicks.get(u), cx = ox + (u.rx + (k ? k.x : 0)) * ts, cy = oy + (u.ry + (k ? k.y : 0)) * ts, w = ts * 0.8, h = ts * 0.58, spent = !ghost && humanTurn() && u.side === me() && (g.rt ? u.train > 0 : u.mp <= 0 && u.attacked);
   ctx.save(); ctx.globalAlpha = clamp(u.vis, 0, 1) * (spent ? 0.72 : 1) * (fogV && u.side !== me() ? 1 - .7 * fogAt(u.rx, u.ry) : 1);      // an enemy at the edge of your sight is seen through the mist
   rr(ctx, cx - w / 2 + 1.5, cy - h / 2 + 2, w, h, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
-  const c = SIDE_COL[u.side], gr = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); gr.addColorStop(0, shade(c, 1.43)); gr.addColorStop(1, shade(c, 0.7));
-  rr(ctx, cx - w / 2, cy - h / 2, w, h, 5); ctx.fillStyle = gr; ctx.fill();
+  const c = SIDE_COL[u.side], gr = gradOf('u' + u.side + '|' + h, () => ctx.createLinearGradient(0, -h / 2, 0, h / 2), 0, shade(c, 1.43), 1, shade(c, 0.7));
+  ctx.translate(0, cy); rr(ctx, cx - w / 2, -h / 2, w, h, 5); ctx.fillStyle = gr; ctx.fill(); ctx.translate(0, -cy);
   const picked = u === sel || (!ghost && grp.includes(u)); ctx.strokeStyle = picked ? '#ffe65a' : 'rgb(15,18,24)'; ctx.lineWidth = picked ? 2.6 : 1.5; ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
   const sw = w * 0.3, sh = h * 0.32, T = u.t; ctx.beginPath();
@@ -2667,12 +2680,12 @@ function drawWeather(T) {
     ctx.fillStyle = 'rgba(215,230,255,.1)'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,.9)';
     for (const d of dropsX) { const x = ((d[0] * w + Math.sin(T * .8 + d[1] * 9) * 24) % w + w) % w, y = ((d[1] + T * .09 * d[2]) % 1) * h; ctx.beginPath(); ctx.arc(x, y, 1 + d[2] * 1.4, 0, 6.283); ctx.fill(); }
   } else {
-    const sg = ctx.createRadialGradient(w * .08, -h * .05, 0, w * .08, -h * .05, Math.max(w, h) * .8); sg.addColorStop(0, 'rgba(255,240,200,.16)'); sg.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+    const sg = gradOf('sun' + w + 'x' + h, () => ctx.createRadialGradient(w * .08, -h * .05, 0, w * .08, -h * .05, Math.max(w, h) * .8), 0, 'rgba(255,240,200,.16)', 1, 'rgba(255,240,200,0)'); ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
   }
-  const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .45, w / 2, h / 2, Math.max(w, h) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,4,14,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+  const vg = gradOf('edge' + w + 'x' + h, () => ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .45, w / 2, h / 2, Math.max(w, h) * .78), 0, 'rgba(0,0,0,0)', 1, 'rgba(2,4,14,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
 }
 function drawBackdrop() {
-  const w = cssW, h = cssH, bg = ctx.createRadialGradient(w / 2, h * .3, 0, w / 2, h * .3, Math.max(w, h)); bg.addColorStop(0, '#16243f'); bg.addColorStop(1, '#05080f'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  const w = cssW, h = cssH, bg = gradOf('back' + w + 'x' + h, () => ctx.createRadialGradient(w / 2, h * .3, 0, w / 2, h * .3, Math.max(w, h)), 0, '#16243f', 1, '#05080f'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(120,160,255,.06)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x < w; x += 28) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); } for (let y = 0; y < h; y += 28) { ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); } ctx.stroke();
 }
 function drawLine(T) {                                                               // Breakthrough: the Line is a barbed-wire band with marker posts
@@ -2702,15 +2715,15 @@ function drawFrame() {
 
 
 // ---- neutral ground, contested ground: striped clear (white) zone around besieged cities and around units that are only "friendly" because they stand on ground the enemy holds
-let stripePat = null, stripeS = -1;
+let stripePat = null; const stripeM = new DOMMatrix();
 function stripes() {
-  const S = Math.max(8, Math.round(ts * 0.9)); if (!stripePat || stripeS !== S) {
+  const S = 48, size = Math.max(8, ts * .9); if (!stripePat) {
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(0, 0, S, S); x.fillStyle = 'rgba(255,255,255,.15)';
     for (const k of [0, S]) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + S / 2, 0); x.lineTo(0, k + S / 2); x.lineTo(0, k); x.closePath(); x.fill(); }
-    stripePat = ctx.createPattern(c, 'repeat'); stripeS = S;
+    stripePat = ctx.createPattern(c, 'repeat');
   }
-  try { stripePat.setTransform(new DOMMatrix().translate((performance.now() / 90) % stripeS, 0)); } catch (e) { /* ignore */ }
+  try { stripeM.a = stripeM.d = size / S; stripeM.e = (performance.now() / 90) % size; stripePat.setTransform(stripeM); } catch (e) { /* ignore */ }
   return stripePat;
 }
 const ZH = 0.5;
@@ -2757,13 +2770,17 @@ function draw() {
   const now = performance.now(), T = now / 1000, dtp = clamp((now - lastDrawT) / 1000, 0, .05); lastDrawT = now;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); drawBackdrop();
   if (!g) return;
-  if (terrainK !== terrK()) buildTerrain();
-  fogUpdate(); if (fogV && (!g.rt || now - mistAt >= 66 || mistFor !== g)) { drawFogCanvas(T); mistAt = now; mistFor = g; }      // Rapid repaints the slow-drifting mist 15 times a second, not every frame
+  if (terrainK < 0 || !terrainCv) buildTerrain();
+  else if (terrainK !== terrK()) {                                                  // zooming: stretch the picture we have, and redraw it once the zoom rests
+    if (terrainTo !== terrK()) { terrainTo = terrK(); terrainAt = now; } else if (now - terrainAt > 180) buildTerrain();
+  }
+  fogUpdate(); if (fogV && (now - mistAt >= (g.rt ? 66 : 32) || mistFor !== g)) { drawFogCanvas(T); mistAt = now; mistFor = g; }      // Rapid repaints the slow-drifting mist 15 times a second, not every frame
   if (g.rt && !rtPaused && !editing && g.winner < 0 && !anyPanel()) dirty = true;      // Rapid never stops moving: follow the units on every drawn frame (a slow device skips a few)
   if (dirty && (!g.rt || now - fieldAt >= fieldGap)) { computeField(); dirty = false; fieldAt = now; const took = performance.now() - now; fieldGap = took > 9 ? Math.min(60, took * 2) : 0; }
   if (scarsFor !== g) { scars = []; scarsFor = g; parts.length = 0; }
   updateParts(dtp);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, W * ts, H * ts); ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.11)'; for (let i = 1; i <= 6; i++) { ctx.lineWidth = i * 4 / dpr * 1.5; ctx.strokeRect(ox, oy, W * ts, H * ts); }      // soft edge round the map (a blur this size, every frame, is costly)
+  ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, W * ts, H * ts);
   ctx.imageSmoothingEnabled = true; if (terrainCv) ctx.drawImage(terrainCv, ox, oy, W * ts, H * ts);
   ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W * ts, H * ts); ctx.clip();         // territory tint (bilinear = soft blending), clipped to the map
   for (const s of scars) { const sx = ox + s.x * ts, sy = oy + s.y * ts, r = ts * s.r; ctx.fillStyle = 'rgba(20,16,12,.38)'; ctx.beginPath(); ctx.ellipse(sx, sy, r * 1.25, r, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(8,6,4,.45)'; ctx.beginPath(); ctx.ellipse(sx, sy, r * .8, r * .62, 0, 0, 6.283); ctx.fill(); }
@@ -2899,7 +2916,7 @@ function applyView() {                                                          
   zoom = clamp(zoom, 1, maxZoom()); ts = fitTs * zoom;
   const hw = cssW / 2 / ts, hh = cssH / 2 / ts;
   camX = W <= 2 * hw ? W / 2 : clamp(camX, hw, W - hw); camY = H <= 2 * hh ? H / 2 : clamp(camY, hh, H - hh);
-  ox = cssW / 2 - camX * ts; oy = cssH / 2 - camY * ts;
+  ox = cssW / 2 - camX * ts; oy = cssH / 2 - camY * ts; stirAt = performance.now();
 }
 function zoomAt(f, sx, sy) {                                                         // zoom by factor f keeping screen point (sx, sy) fixed
   if (sx === undefined) { sx = cssW / 2; sy = cssH / 2; }
@@ -2915,9 +2932,10 @@ if (window.ResizeObserver) new ResizeObserver(() => { if (active) resize(); }).o
 window.addEventListener('resize', () => { if (active) resize(); });
 // Coming back to the tab (especially on iPad / iPhone): the browser may have thrown away the contents of the big off-screen canvases, which leaves a black map with only the
 // red / blue tint showing. Rebuild every cached canvas and the view when the page becomes visible again.
+function freeGfx() { for (const c of [cv, terrainCv, layerCv, fogCv]) if (c) c.width = c.height = 1; terrainK = -1; stripePat = mistPat = null; grads.clear(); fogSeen.clear(); }      // leaving: hold no screen-sized pictures
 function refreshGfx() {
   if (!active || !g) return;
-  terrainK = -1; terrainCv = null; stripePat = null; stripeS = -1; zone = { g: null, dz: null }; dirty = true;
+  terrainK = -1; stripePat = null; zone = { g: null, dz: null }; dirty = true; grads.clear();
   try { resize(); } catch (e) { /* ignore */ }
   try { draw(); } catch (e) { /* ignore */ }
 }
@@ -3005,7 +3023,7 @@ function refresh() {
   sugUpdate();
   const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
   $('f2Speed').style.display = rt && !net ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt || net ? 'none' : '';
-  $('f2End').innerHTML = rt ? (net ? ballotLabel() : rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
+  setHTML('f2End', rt ? (net ? ballotLabel() : rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space');
   const pt = humanTurn(), s = viewSide(), inc = g.income(s), ns = g.ns;
   $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
   const turnTxt = g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : net && pt ? 'YOUR TURN' : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
@@ -3080,6 +3098,7 @@ function refresh() {
     setHTML('f2Terr', t.label + ' (defence x' + t.def + ', move cost ' + (t.passable ? t.cost : 'impassable') + ') - ' + who + (t.note ? ' · ' + t.note : '') + (n ? ' - ' + (n.owner < 0 || !nSeen ? 'neutral ' : SIDE_NAME[n.owner].toLowerCase() + ' ') + (n.fort && nSeen ? 'fortified (level ' + n.fort + ') ' : '') + n.t.label.toLowerCase() + (n.contest > 0 && nSeen ? ' - CONTESTED, falls in ' + g.rds(n.contest) : '') + (n.t.cap && n.owner !== viewSide() ? ' (capturing costs ' + n.t.cap + ' HP)' : '') + (n.t.desc ? '. ' + n.t.desc : '') : '') + (h ? ' - ' + SIDE_NAME[h.side].toLowerCase() + ' ' + h.t.label + ' ' + Math.round(h.hp) + ' HP' : ''));
   } else setHTML('f2Terr', 'Hover or tap a tile for details.');
   const logEl = $('f2Log'); if (logShown < g.logs.length) { while (logShown < g.logs.length) logEl.appendChild(document.createTextNode(g.logs[logShown++] + '\n')); while (logEl.childNodes.length > 250) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight; }
+  if (g.logs.length > 600) { const cut = g.logs.length - 300; g.logs.splice(0, cut); logShown -= cut; }      // the page shows 250 lines; older ones are not kept
 }
 function setHTMLEl(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; const r2 = el.querySelector('.r2'); if (r2 && el.classList.contains('flBtn')) el.title = r2.textContent; } }
 function showOver() {
@@ -3274,7 +3293,7 @@ function playIntro(done) {
   };
   let handed = false; const hand = () => { if (handed) return; handed = true; done(); };
   $('f2').classList.add('intro');
-  const end = () => { if (ended) return; ended = true; hand(); $('f2').classList.remove('intro'); cancelAnimationFrame(introT); window.removeEventListener('keydown', end, true); el.removeEventListener('pointerdown', end); el.classList.remove('show'); el.style.opacity = ''; introSkip = null; };
+  const end = () => { if (ended) return; ended = true; hand(); $('f2').classList.remove('intro'); cancelAnimationFrame(introT); window.removeEventListener('keydown', end, true); el.removeEventListener('pointerdown', end); el.classList.remove('show'); el.style.opacity = ''; introSkip = null; c.width = c.height = 1; };
   introSkip = end; window.addEventListener('keydown', end, true); el.addEventListener('pointerdown', end);
   const frame = now => {
     const t = (now - T0) / 1000; if (t > 3.3) { end(); return; }
@@ -3652,9 +3671,9 @@ function netWrap(game) {                                                        
   const run = game.rtTick; game.rtTick = function (dt) { if (!net) return run.call(this, dt); net.depth++; try { return run.call(this, dt); } finally { net.depth--; } };
 }
 function netInstall(sv, rng) {                                                       // (re)load the shared position
-  const again = !!(g && g.online), view = { zoom, camX, camY, paused: rtPaused };
+  const again = !!(g && g.online), view = { zoom, camX, camY, paused: rtPaused, k: terrainK };
   const game = netGame(sv, rng); netWrap(game); bots = [null, null, null]; startGame(game);
-  if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; applyView(); refresh(); }
+  if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; terrainK = view.k; applyView(); refresh(); }      // same map: its picture stays good
   rtSpeed = NET_SPEED;
 }
 const NET_PRIVATE = ['move', 'build', 'research', 'exchange', 'fortify', 'heal', 'buildStruct', 'repair', 'paradrop', 'setAuto', 'stopAuto'];
@@ -3861,7 +3880,9 @@ function loop(now) {
   const dt = Math.min(120, now - lastTs); lastTs = now; acc += dt; let n = 0;
   while (acc >= 25 && n++ < 6) { tick(); acc -= 25; } if (n >= 6) acc = 0;
   if (++frameN % 5 === 0) refresh();
-  drawSmooth(); raf = requestAnimationFrame(loop);
+  // phones and tablets: draw at half rate while nothing moves, or when a frame takes long to draw (constant full load also gets a page reloaded)
+  if (!Play.lite || now - drawnAt >= 31 || (now - stirAt < 400 && drawCost < 9)) { const t0 = performance.now(); drawSmooth(); drawnAt = now; drawCost += (performance.now() - t0 - drawCost) * .1; }
+  raf = requestAnimationFrame(loop);
 }
 function open() {
   active = true; document.body.classList.add('fl2'); resize(); if (typeof initAudio === 'function') initAudio(); lastTs = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
@@ -3871,7 +3892,7 @@ function exit() {
   if (net || lobbyUi) leaveOnline();
   if (g && g.rt && !editing) { rtPaused = true; snapshot(); }                      // Rapid saves where it is
   active = false;                                                                  // turn-based games are not saved here: the checkpoint is the start of the turn
- cancelAnimationFrame(raf); showPanel(null);
+ cancelAnimationFrame(raf); showPanel(null); freeGfx();
   document.body.classList.remove('fl2'); document.body.classList.add('home');
   try { $('cardMore').focus(); } catch (e) { /* ignore */ }
 }

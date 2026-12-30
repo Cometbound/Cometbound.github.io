@@ -1049,6 +1049,7 @@ function paint() {
 
 // ------------------------------------------------------------------ layout
 function resize() {
+  if (!document.body.classList.contains('ray')) { cvs.width = cvs.height = 1; return; }      // not being played: hold no screen-sized picture in memory
   const vw = window.innerWidth, vh = window.innerHeight, aw = vw, ah = vw / vh < 1.15 ? Math.min(vh, vw / 1.15) : vh;   // fill the screen (portrait phones get a rotate hint)
   setRes(aw / ah);
   cvs.style.width = aw + 'px'; cvs.style.height = ah + 'px';
@@ -1082,7 +1083,7 @@ function goHome() {
   state = ST_TITLE; paused = false; mouseDown = false; touchFire = false; joyX = joyY = 0;
   ptrs.clear(); joyBase.style.display = joyKnob.style.display = 'none'; btnFire.classList.remove('down');
   for (const k in keys) keys[k] = false;
-  inHome = true; document.body.classList.remove('ray'); document.body.classList.add('home'); syncBody();
+  inHome = true; document.body.classList.remove('ray'); document.body.classList.add('home'); syncBody(); resize();
   document.getElementById('cardMore').focus();
 }
 

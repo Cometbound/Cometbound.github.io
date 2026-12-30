@@ -56,6 +56,7 @@ const GeoDuel = (() => {
   .gdSide { transition: background .4s, box-shadow .4s, border-color .4s; }
   .gdKoDim { inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(120,8,24,.55), rgba(2,3,12,.88) 70%); }
   .gdKoRays { left: 50%; top: 46%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; border-radius: 50%; background: repeating-conic-gradient(rgba(255,70,80,.34) 0deg 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, transparent 6%, #000 16%, transparent 62%); mask: radial-gradient(circle, transparent 6%, #000 16%, transparent 62%); }
+  .gdKoRays.lite { width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; -webkit-mask: none; mask: none; }
   .gdKo { left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-7deg); display: flex; gap: .08em; white-space: nowrap; font-size: clamp(96px, 30vmin, 270px); line-height: 1; font-weight: 900; font-style: italic; color: #ff2f3a; text-shadow: ${outline(5, '#fff')}, ${outline(8, '#1a0208')}, 0 14px 0 rgba(0,0,0,.6), 0 0 50px #ff3d43; }
   .gdKo span { display: inline-block; }
   .gdKoName { left: -10%; right: -10%; top: calc(42% + clamp(62px, 19vmin, 170px)); transform: rotate(-3deg); padding: .45em 12%; background: linear-gradient(90deg, transparent, #b3101f 18%, #ff3d43 50%, #b3101f 82%, transparent); color: #fff; font-size: clamp(15px, 3.8vmin, 32px); font-weight: 900; letter-spacing: .14em; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.6); overflow-wrap: anywhere; }
@@ -90,9 +91,20 @@ const GeoDuel = (() => {
     return ac;
   }
   const playable = url => new Promise(done => { const a = new Audio(); a.onloadedmetadata = () => done(true); a.onerror = () => done(false); setTimeout(() => done(false), 8000); a.preload = 'metadata'; a.src = url; });
+  // Decoded, the track takes 51 MB. Phones and tablets get it as 32 kHz mono (18 MB), and nobody keeps it once the music has stopped.
+  async function decode(data) {
+    const as = ctx => new Promise((yes, no) => { const p = ctx.decodeAudioData(data, yes, no); if (p && p.catch) p.catch(no); });
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext; let small = null;
+    if (Play.lite && Off) try { small = new Off(1, 1, 32000); } catch (e) { /* an old browser: as it is, then */ }
+    if (!small) return as(ac);
+    const full = await as(small); if (full.numberOfChannels < 2) return full;
+    const mono = ac.createBuffer(1, full.length, full.sampleRate), m = mono.getChannelData(0), a = full.getChannelData(0), b = full.getChannelData(1);
+    for (let i = 0; i < m.length; i++) m[i] = (a[i] + b[i]) / 2;
+    return mono;
+  }
   async function find() {
     for (const url of PLACES) {
-      try { const r = await fetch(url); if (!r.ok || !ac) continue; const data = await r.arrayBuffer(); return { url, buffer: await new Promise((yes, no) => ac.decodeAudioData(data, yes, no)) }; } catch (e) { /* not there, or not allowed: the next */ }
+      try { const r = await fetch(url); if (!r.ok || !ac) continue; const data = await r.arrayBuffer(); return { url, buffer: await decode(data) }; } catch (e) { /* not there, or not allowed: the next */ }
     }
     for (const url of PLACES) if (await playable(url)) return { url };      // a page opened straight from a folder may not fetch: let <audio> try
     return null;
@@ -118,13 +130,14 @@ const GeoDuel = (() => {
     if (voice) { if (voice.retry && !voice.playing()) voice.retry(); return paintMusic(); }
     if (!track) {
       if (!finding) finding = find().then(t => { finding = null; track = t; failed = !t; });
-      paintMusic(); await finding;
+      paintMusic(); await finding; if (!wanted) forget();
     }
     if (wanted && musicOn && track && !voice) voice = makeVoice(STAGES[stage]);
     paintMusic();
   }
   function quiet(sec) { if (voice) { voice.stop(sec); voice = null; } }
-  function stopMusic() { wanted = false; stage = 0; quiet(.4); for (const b of musicButtons) if (!b.isConnected) musicButtons.delete(b); paintMusic(); }
+  const forget = () => { if (!wanted && !voice) track = null; };        // let the memory go; the lobby loads it again
+  function stopMusic() { wanted = false; stage = 0; quiet(.4); setTimeout(forget, 1000); for (const b of musicButtons) if (!b.isConnected) musicButtons.delete(b); paintMusic(); }
   // Frontline 2 borrows the track as quiet company while its lobby is open
   const ambient = { button: () => musicButton(), start: () => { playMusic(); }, stop: () => { if (wanted) stopMusic(); } };
   function musicRound(n) {                                               // a later round, a later and fiercer part of the track
@@ -137,7 +150,7 @@ const GeoDuel = (() => {
       return playMusic();
     }
     musicOn = !musicOn; keep('geo.music', musicOn);
-    if (musicOn) playMusic(); else { quiet(.2); paintMusic(); }
+    if (musicOn) playMusic(); else { quiet(.2); paintMusic(); setTimeout(() => { if (!musicOn && !voice) track = null; }, 1000); }
   }
   const musicButton = cls => { const b = document.createElement('button'); b.type = 'button'; b.className = 'gdMusicBtn ' + (cls || ''); b.addEventListener('click', toggleMusic); musicButtons.add(b); b.innerHTML = musicLabel(); return b; };
   function sfxButton() {
@@ -324,6 +337,7 @@ const GeoDuel = (() => {
   }
 
   function showResult(r) {
+    if (K.view.LITE) K.view.clear();                                       // free the picture while the map is shown, before the next one loads
     clearFx(); shown = { hp: D.hp.slice(), mult: D.mult.slice() };
     D.phase = 'show'; D.result = r; D.hp = r.hp; D.mult = r.mult; D.wins = r.wins; D.until = Date.now() + SHOW_SECS * 1000;
     const L = window.L, layer = K.layer(), a = { lat: r.loc[0], lng: r.loc[1] };
@@ -358,7 +372,12 @@ const GeoDuel = (() => {
     els.fx.replaceChildren(); for (const el of [els.mine, els.opp]) el.classList.remove('hit', 'win', 'ko');
   }
   const fxAdd = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; els.fx.appendChild(d); return d; };
-  const anim = (el, frames, o) => (el.animate ? el.animate(frames, Object.assign({ fill: 'both', easing: 'ease-out' }, typeof o === 'number' ? { duration: o * 1000 } : o)) : null);
+  const anim = (el, frames, o) => {
+    if (!el.animate) return null;
+    const a = el.animate(frames, Object.assign({ fill: 'both', easing: 'ease-out' }, typeof o === 'number' ? { duration: o * 1000 } : o));
+    if (els && el.parentNode === els.fx && frames[frames.length - 1].opacity === 0) a.onfinish = () => el.remove();      // faded out: gone, not just invisible
+    return a;
+  };
   function count(el, from, to, sec, text) {                              // a number running from one value to another
     const t0 = performance.now(), step = () => { if (!el.isConnected) return; const a = Math.min(1, (performance.now() - t0) / (sec * 1000)); el.textContent = text(Math.round(from + (to - from) * (1 - Math.pow(1 - a, 3)))); if (a < 1) requestAnimationFrame(step); };
     step();
@@ -422,7 +441,7 @@ const GeoDuel = (() => {
     for (const el of els.fx.querySelectorAll('.gdHit')) el.remove();
     sfx('whoosh');
     anim(fxAdd('gdKoDim'), [{ opacity: 0 }, { opacity: 1, offset: .07 }, { opacity: 1, offset: .85 }, { opacity: 0 }], 4.2);
-    anim(fxAdd('gdKoRays'), [{ opacity: 0, scale: '.2', rotate: '0deg' }, { opacity: 1, scale: '1', rotate: '14deg', offset: .16 }, { opacity: .7, rotate: '55deg', offset: .82 }, { opacity: 0, rotate: '70deg' }], { duration: 4200, easing: 'linear' });
+    anim(fxAdd('gdKoRays' + (K.view.LITE ? ' lite' : '')), [{ opacity: 0, scale: '.2', rotate: '0deg' }, { opacity: 1, scale: '1', rotate: '14deg', offset: .16 }, { opacity: .7, rotate: '55deg', offset: .82 }, { opacity: 0, rotate: '70deg' }], { duration: 4200, easing: 'linear' });
     const ko = fxAdd('gdKo', '<span>K.</span><span>O.</span>');
     [...ko.children].forEach((ch, i) => anim(ch, [{ translate: (i ? '' : '-') + '70vw 0', rotate: (i ? '' : '-') + '55deg', scale: '2.2', opacity: 0 }, { opacity: 1, offset: .4 }, { translate: '0 0', rotate: '0deg', scale: '1', opacity: 1 }], { duration: 430, easing: 'cubic-bezier(.6,0,1,.7)' }));
     anim(ko, [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.08', offset: .86 }, { opacity: 0, scale: '1.5' }], { duration: 4000, easing: 'linear' });
@@ -433,10 +452,10 @@ const GeoDuel = (() => {
       const shake = Array.from({ length: 11 }, (_, i) => ({ translate: i === 10 ? '0 0' : ((i % 2 ? 1 : -1) * 20 * (1 - i / 10)) + 'px ' + (((i * 7) % 3 - 1) * 12 * (1 - i / 10)) + 'px' }));
       for (const el of [K.wrap, $('geoView')]) anim(el, shake, { duration: 600, fill: 'none' });
       const c = $('geo').getBoundingClientRect(), cx = c.width / 2, cy = c.height * .42, at = (el, x, y) => { el.style.left = x + 'px'; el.style.top = y + 'px'; return el; };
-      for (const [size, delay] of [[16, 0], [26, 110], [38, 240]]) anim(at(fxAdd('gdRing'), cx, cy), [{ scale: '.3', opacity: 1 }, { scale: String(size), opacity: 0 }], { duration: 800, delay });
+      const lite = K.view.LITE; for (const [size, delay] of lite ? [[10, 0], [16, 130]] : [[16, 0], [26, 110], [38, 240]]) anim(at(fxAdd('gdRing'), cx, cy), [{ scale: '.3', opacity: 1 }, { scale: String(size), opacity: 0 }], { duration: 800, delay });
       const reach = Math.max(c.width, c.height) * .55, tints = ['#fff', '#ff3d43', '#ff9a7a', '#ffe27a'];
-      for (let i = 0; i < 34; i++) {                                     // shards thrown from the middle, falling as they go
-        const sh = at(fxAdd('gdShard'), cx, cy), an = i / 34 * Math.PI * 2 + (i % 3) * .1, far = reach * (.45 + (i * 37 % 60) / 100); sh.style.background = tints[i % 4];
+      const bits = lite ? 18 : 34; for (let i = 0; i < bits; i++) {                                     // shards thrown from the middle, falling as they go
+        const sh = at(fxAdd('gdShard'), cx, cy), an = i / bits * Math.PI * 2 + (i % 3) * .1, far = reach * (.45 + (i * 37 % 60) / 100); sh.style.background = tints[i % 4];
         anim(sh, [{ translate: '0 0', rotate: '0deg', opacity: 1, scale: String(.6 + (i % 5) * .25) }, { translate: Math.cos(an) * far * .75 + 'px ' + Math.sin(an) * far * .6 + 'px', opacity: 1, offset: .5 }, { translate: Math.cos(an) * far + 'px ' + (Math.sin(an) * far * .7 + 220) + 'px', rotate: (i % 2 ? 1 : -1) * 500 + 'deg', opacity: 0, scale: '.3' }], 1.3 + (i % 4) * .18);
       }
       loser.classList.add('ko');
@@ -447,9 +466,9 @@ const GeoDuel = (() => {
       }
       const banner = fxAdd('gdKoName' + (out ? '' : ' won')); banner.textContent = out ? 'YOU ARE KNOCKED OUT' : s.names[lose].toUpperCase() + ' IS KNOCKED OUT';
       anim(banner, [{ opacity: 0, translate: '-60vw 0' }, { opacity: 1, translate: '0 0', offset: .12 }, { opacity: 1, translate: '1.5vw 0', offset: .86 }, { opacity: 0, translate: '60vw 0' }], { duration: 3300, delay: 250, easing: 'linear' });
-      if (!out) for (let i = 0; i < 70; i++) {                           // gold rain for the winner
+      if (!out) for (let i = 0; i < (lite ? 28 : 70); i++) {                           // gold rain for the winner
         const bit = at(fxAdd('gdShard'), c.width * ((i * 61) % 100) / 100, -20); bit.style.background = ['#ffe27a', '#22d3ee', '#fff', '#ffc933'][i % 4]; bit.style.clipPath = 'none'; bit.style.width = '8px'; bit.style.height = '14px';
-        anim(bit, [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: ((i % 7) - 3) * 18 + 'px ' + (c.height + 60) + 'px', rotate: (i % 2 ? 1 : -1) * 720 + 'deg', opacity: .8 }], { duration: 1900 + (i % 9) * 160, delay: (i % 14) * 70, easing: 'linear' });
+        anim(bit, [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: ((i % 7) - 3) * 18 + 'px ' + (c.height + 60) + 'px', rotate: (i % 2 ? 1 : -1) * 720 + 'deg', opacity: .8, offset: .97 }, { translate: ((i % 7) - 3) * 18 + 'px ' + (c.height + 70) + 'px', opacity: 0 }], { duration: 1900 + (i % 9) * 160, delay: (i % 14) * 70, easing: 'linear' });
       }
       else anim(fxAdd('gdVignette'), [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .5, offset: .3 }, { opacity: .9, offset: .45 }, { opacity: 0 }], 2.6);
     }, .43);

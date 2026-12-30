@@ -122,7 +122,7 @@ const GEO = (() => {
     const L = window.L;
     map = L.map('geoMap', { worldCopyJump: true, minZoom: 1, maxZoom: 18, zoomSnap: .5, attributionControl: true }).setView([20, 0], 1);
     map.attributionControl.setPrefix(false);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(CARTO_KEY), { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(CARTO_KEY), { subdomains: 'abcd', maxZoom: 20, keepBuffer: Play.lite ? 1 : 2, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
     layer = L.layerGroup().addTo(map);
     map.on('click', e => { if (hook) hook.click(e.latlng.wrap()); else if (state === 'guess') setGuess(e.latlng.wrap()); });
     if (window.ResizeObserver) new ResizeObserver(() => { if (map) map.invalidateSize({ animate: false }); }).observe($('geoMap'));
@@ -161,11 +161,12 @@ const GEO = (() => {
   // ------------------------------------------------------------------ the view of a place, for the single game and the duels
   // Google's free viewer cannot be told to stop walking, so No Move and NMPZ lay a pane of glass over it and do the looking here.
   // No Move keeps four views a quarter turn apart behind: they slide as you drag, and where you stop a sharp view is loaded at exactly
-  // that angle, so any direction can be looked at, up and down as well. NMPZ is one picture at one size: turning the phone only scales it.
+  // that angle, so any direction can be looked at, up and down as well. Every view is a whole Street View with its own 3D graphics, so a phone
+  // or tablet keeps just one (two while the next one loads), and each is shut down, not only taken off the page, when it is done with. NMPZ is one picture at one size: turning the phone only scales it.
   const VIEW = (() => {
     const MODE = { move: 'Move', nm: 'No Move', nmpz: 'NMPZ' };
     const HOW = { move: 'Look around, zoom and walk the roads.', nm: 'Look in any direction and zoom, but no walking.', nmpz: 'No moving, no panning, no zooming: one still view.' };
-    const FOV = 90, TILT = 60, DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const LITE = Play.lite, FOV = 90, TILT = 60, DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     const css = document.createElement('style');
     css.textContent = `
     @media (max-width: 899px) { #geo:not(.duel) #geoBarC { top: calc(2vmin + 48px + env(safe-area-inset-top)); white-space: nowrap; } }
@@ -178,7 +179,7 @@ const GEO = (() => {
     #gvGuard.on { display: block; } #gvGuard.drag { cursor: grab; } #gvGuard.drag:active { cursor: grabbing; }
     #gvTurn { position: absolute; z-index: 4; left: calc(2vmin + env(safe-area-inset-left)); bottom: calc(2vmin + env(safe-area-inset-bottom)); display: none; gap: 6px; align-items: center; }
     #gvTurn.on { display: flex; } #gvTurn button { width: 44px; height: 44px; padding: 0; font-size: 17px; } #gvFace { min-width: 78px; text-align: center; font-variant-numeric: tabular-nums; }
-    #geo.result #gvGuard, #geo.result #gvTurn { display: none; }
+    #geo.result #gvGuard, #geo.result #gvTurn, #geo.result #geoViewMsg { display: none; }
     #geoModes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #geoModes .ccBtn { margin: 0; min-width: 6.5em; }
     #geoModes .ccBtn.on { background: linear-gradient(180deg, #22d3ee, #0b7fa6); border-color: #c6f6ff; color: #fff; box-shadow: 0 0 16px rgba(34,211,238,.6); }
     @media (max-height: 520px) and (min-width: 761px) { #gvTurn { bottom: calc(26px + env(safe-area-inset-bottom)); } }
@@ -216,7 +217,7 @@ const GEO = (() => {
     function show(mode, loc, heading, ready) {
       build(); clear();
       V = { mode, loc, h0: north(heading), yaw: north(heading), pitch: 0, zoom: 1, base: [], sharp: null, next: null, first: null, W: 0, H: 0, drag: false, to: null };
-      if (mode === 'nm') { for (let i = 0; i < 4; i++) { const q = pane(north(heading + i * 90), 0); q.el.style.zIndex = 2; V.base.push(q); stage.appendChild(q.el); } V.first = V.base[0]; }
+      if (mode === 'nm') { for (let i = 0; i < (LITE ? 1 : 4); i++) { const q = pane(north(heading + i * 90), 0); q.el.style.zIndex = 2; V.base.push(q); stage.appendChild(q.el); } V.first = V.base[0]; }
       else {
         V.first = pane(V.h0, 0, mode === 'nmpz' ? 'fixed' : '');
         if (mode === 'nmpz') { V.W = box.clientWidth || innerWidth; V.H = box.clientHeight || innerHeight; V.first.el.style.width = V.W + 'px'; V.first.el.style.height = V.H + 'px'; }
@@ -239,18 +240,24 @@ const GEO = (() => {
       stage.style.transform = 'scale(' + V.zoom + ')';
       const p = Math.round(V.pitch); faceEl.textContent = DIRS[Math.round(V.yaw / 45) % 8] + ' ' + (Math.round(V.yaw) % 360) + '\u00b0' + (p ? (p > 0 ? ' \u2191' : ' \u2193') : '');
     }
-    const drop = q => { if (q) q.el.remove(); };
+    // Taking a frame off the page leaves its graphics memory held for a while (Safari above all): empty it first, then remove it
+    function drop(q) {
+      if (!q) return;
+      q.el.style.visibility = 'hidden'; q.el.classList.add('gone'); if (q === (V && V.sharp)) V.sharp = null;
+      try { q.f.contentWindow.location.replace('about:blank'); } catch (e) { q.f.src = 'about:blank'; }      // replace: leaves no step in the Back history
+      setTimeout(() => q.el.remove(), 500);
+    }
     function moving() { clearTimeout(settleT); if (V.next) { drop(V.next); V.next = null; } }
-    function settle() { clearTimeout(settleT); settleT = setTimeout(sharpen, 160); }
+    function settle() { clearTimeout(settleT); settleT = setTimeout(sharpen, LITE ? 320 : 160); }
     // the looking has stopped: load the view for exactly this direction, and show it over the sliding ones once it has drawn
     function sharpen() {
       if (!V || V.mode !== 'nm' || V.drag || V.to) return;
       const h = Math.round(V.yaw) % 360, p = Math.round(V.pitch), at = q => q && Math.abs(wrapDeg(q.h - h)) < .5 && Math.abs(q.p - p) < .5;
       V.yaw = h; V.pitch = p; moving();
       if (at(V.sharp)) return place();
-      if (V.base.some(at)) { drop(V.sharp); V.sharp = null; return place(); }
+      if (V.base.some(at)) { drop(V.sharp); return place(); }
       const q = V.next = pane(h, p), mine = V; q.el.style.zIndex = 1; stage.appendChild(q.el); place();
-      let t = 0; const swap = () => { if (V !== mine || V.next !== q) return; drop(V.sharp); V.sharp = q; V.next = null; q.el.style.zIndex = 3; q.el.classList.add('fresh'); };
+      let t = 0; const swap = () => { if (V !== mine || V.next !== q) return; const old = [V.sharp, ...(LITE ? V.base : [])]; V.sharp = q; V.next = null; if (LITE) V.base = []; q.el.style.zIndex = 3; q.el.classList.add('fresh'); setTimeout(() => old.forEach(drop), 260); };
       q.f.addEventListener('load', () => { clearTimeout(t); t = setTimeout(swap, 700); }, { once: true }); t = setTimeout(swap, 8000);
     }
     function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (V) V.to = null; }
@@ -290,16 +297,16 @@ const GEO = (() => {
     }
     function reset() {
       if (!V) return;
-      if (V.mode === 'move') { const f = V.first.f, url = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = url; }, 60); return; }
+      if (V.mode === 'move') { drop(V.first); V.first = pane(V.h0, 0); stage.appendChild(V.first.el); return; }
       if (V.mode !== 'nm') return;
-      halt(); moving(); drop(V.sharp); V.sharp = null; V.yaw = V.h0; V.pitch = 0; V.zoom = 1; place();
+      halt(); moving(); V.yaw = V.h0; V.pitch = 0; V.zoom = 1; if (V.base.length) drop(V.sharp); else settle(); place();
     }
     function clear() {
-      clearTimeout(settleT); clearTimeout(goT); halt(); V = null; if (!box) return;
-      stage.replaceChildren(); stage.style.transform = ''; guard.classList.remove('on'); turn.classList.remove('on');
+      clearTimeout(settleT); clearTimeout(goT); halt(); if (V) new Set([V.first, ...V.base, V.sharp, V.next]).forEach(drop); V = null; if (!box) return;
+      stage.style.transform = ''; guard.classList.remove('on'); turn.classList.remove('on');
     }
-    const state = () => V && { mode: V.mode, start: V.h0, yaw: V.yaw, pitch: V.pitch, zoom: V.zoom, backdrop: V.base.length, sharp: V.sharp && { h: V.sharp.h, p: V.sharp.p, url: V.sharp.f.src }, loading: !!V.next, url: V.first.f.src, width: V.W, height: V.H };
-    return { MODE, HOW, show, clear, reset, key, zoomBy, turn: glide, state };
+    const state = () => V && { mode: V.mode, start: V.h0, yaw: V.yaw, pitch: V.pitch, zoom: V.zoom, backdrop: V.base.length, sharp: V.sharp && { h: V.sharp.h, p: V.sharp.p, url: V.sharp.f.src }, loading: !!V.next, url: svURL(V.loc, V.h0, 0), width: V.W, height: V.H };
+    return { MODE, HOW, LITE, show, clear, reset, key, zoomBy, turn: glide, state };
   })();
 
   function showPanel(which) { for (const p of ['Start', 'Over']) $('geo' + p).classList.toggle('show', which === p); }
@@ -362,6 +369,7 @@ const GEO = (() => {
     if (state !== 'guess') return;
     stopTimer();
     const r = rounds[ri], actual = { lat: r.loc[0], lng: r.loc[1] }, L = window.L;
+    if (VIEW.LITE) VIEW.clear();                                                     // free the picture while the map is shown, before the next one loads
     state = 'result'; root.classList.add('result'); wrap.classList.remove('open');
     let lng = actual.lng;
     layer.clearLayers();
