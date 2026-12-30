@@ -96,9 +96,10 @@ const GEO = (() => {
     ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'],
   ];
 
-  let frameEl = $('geoFrame'); const root = $('geo'), wrap = $('geoMapWrap'), guessBtn = $('geoGuess');
+  const root = $('geo'), wrap = $('geoMapWrap'), guessBtn = $('geoGuess');
   let active = false, state = 'title';                 // title | guess | result | over | locked | duel
   let hook = null;                                     // a multiplayer duel (geoduel.js) takes over the map, the buttons and the keys
+  let mode = ['move', 'nm', 'nmpz'].includes(store.get('geo.mode', 'move')) ? store.get('geo.mode', 'move') : 'move';   // the single game's rules
   let map = null, layer = null, loadP = null, rounds = [], ri = 0, total = 0, guess = null, used = new Set(), curURL = '';
 
   // ------------------------------------------------------------------ map library
@@ -134,10 +135,11 @@ const GEO = (() => {
   }
 
   // ------------------------------------------------------------------ helpers
-  function svURL(loc, heading) {
+  function svURL(loc, heading, pitch) {                  // pitch: degrees above the horizon (the keyless viewer counts them downward)
+    const p = Math.round(pitch || 0);
     return GOOGLE_MAPS_KEY
-      ? 'https://www.google.com/maps/embed/v1/streetview?key=' + encodeURIComponent(GOOGLE_MAPS_KEY) + '&location=' + loc[0] + ',' + loc[1] + '&heading=' + heading + '&pitch=0&fov=90'
-      : 'https://www.google.com/maps?q=&layer=c&cbll=' + loc[0] + ',' + loc[1] + '&cbp=12,' + heading + ',0,0,0&source=embed&output=svembed';
+      ? 'https://www.google.com/maps/embed/v1/streetview?key=' + encodeURIComponent(GOOGLE_MAPS_KEY) + '&location=' + loc[0] + ',' + loc[1] + '&heading=' + heading + '&pitch=' + p + '&fov=90'
+      : 'https://www.google.com/maps?q=&layer=c&cbll=' + loc[0] + ',' + loc[1] + '&cbp=12,' + heading + ',0,0,' + (p ? -p : 0) + '&source=embed&output=svembed';
   }
   function distKm(a, b) {
     const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
@@ -156,6 +158,150 @@ const GEO = (() => {
     used.add(i); seen.push(i); store.set('geo.seen', JSON.stringify(seen.slice(-Math.floor(LOCS.length * .6))));
     return { loc: LOCS[i], heading: Math.floor(Math.random() * 360) };
   }
+  // ------------------------------------------------------------------ the view of a place, for the single game and the duels
+  // Google's free viewer cannot be told to stop walking, so No Move and NMPZ lay a pane of glass over it and do the looking here.
+  // No Move keeps four views a quarter turn apart behind: they slide as you drag, and where you stop a sharp view is loaded at exactly
+  // that angle, so any direction can be looked at, up and down as well. NMPZ is one picture at one size: turning the phone only scales it.
+  const VIEW = (() => {
+    const MODE = { move: 'Move', nm: 'No Move', nmpz: 'NMPZ' };
+    const HOW = { move: 'Look around, zoom and walk the roads.', nm: 'Look in any direction and zoom, but no walking.', nmpz: 'No moving, no panning, no zooming: one still view.' };
+    const FOV = 90, TILT = 60, DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const css = document.createElement('style');
+    css.textContent = `
+    @media (max-width: 899px) { #geo:not(.duel) #geoBarC { top: calc(2vmin + 48px + env(safe-area-inset-top)); white-space: nowrap; } }
+    #gvBox { position: absolute; inset: 0; overflow: hidden; } #gvStage { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    .gvPane { position: absolute; inset: 0; overflow: hidden; }
+    .gvPane.fixed { inset: auto; left: 50%; top: 50%; }
+    .gvPane iframe { position: absolute; left: 0; top: calc(-1 * var(--crop)); width: 100%; height: calc(100% + var(--crop)); border: 0; }
+    .gvPane.fresh { animation: gvIn .25s ease-out; } @keyframes gvIn { from { opacity: 0; } }
+    #gvGuard { position: absolute; inset: 0; z-index: 3; display: none; touch-action: none; }
+    #gvGuard.on { display: block; } #gvGuard.drag { cursor: grab; } #gvGuard.drag:active { cursor: grabbing; }
+    #gvTurn { position: absolute; z-index: 4; left: calc(2vmin + env(safe-area-inset-left)); bottom: calc(2vmin + env(safe-area-inset-bottom)); display: none; gap: 6px; align-items: center; }
+    #gvTurn.on { display: flex; } #gvTurn button { width: 44px; height: 44px; padding: 0; font-size: 17px; } #gvFace { min-width: 78px; text-align: center; font-variant-numeric: tabular-nums; }
+    #geo.result #gvGuard, #geo.result #gvTurn { display: none; }
+    #geoModes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #geoModes .ccBtn { margin: 0; min-width: 6.5em; }
+    #geoModes .ccBtn.on { background: linear-gradient(180deg, #22d3ee, #0b7fa6); border-color: #c6f6ff; color: #fff; box-shadow: 0 0 16px rgba(34,211,238,.6); }
+    @media (max-height: 520px) and (min-width: 761px) { #gvTurn { bottom: calc(26px + env(safe-area-inset-bottom)); } }
+    @media (max-width: 760px) { #gvTurn { bottom: auto; top: calc(2vmin + 96px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); gap: 4px; } #gvTurn button { width: 38px; height: 38px; } #gvFace { min-width: 70px; padding-left: 6px; padding-right: 6px; } #geo.duel #gvTurn { top: calc(2vmin + 164px + env(safe-area-inset-top)); } }`;
+    document.head.appendChild(css);
+
+    let V = null, box = null, stage, guard, turn, faceEl, settleT = 0, goT = 0, raf = 0;
+    const wrapDeg = a => ((a % 360) + 540) % 360 - 180, north = a => ((a % 360) + 360) % 360, tilt = p => Math.max(-TILT, Math.min(TILT, p));
+    function build() {
+      if (box) return;
+      const make = html => { const t = document.createElement('div'); t.innerHTML = html; return t.firstElementChild; };
+      box = make('<div id="gvBox"><div id="gvStage"></div></div>'); stage = box.firstChild; guard = make('<div id="gvGuard"></div>');
+      $('geoView').append(box, guard);
+      turn = make('<div id="gvTurn">' + [['l', '&#9664;', 'Turn left'], ['r', '&#9654;', 'Turn right'], ['u', '&#9650;', 'Look up'], ['d', '&#9660;', 'Look down'], ['i', '+', 'Zoom in'], ['o', '&minus;', 'Zoom out']]
+        .map(([k, t, n], i) => (i === 1 ? '<div class="geoPill" id="gvFace"></div>' : '') + '<button class="geoBtn" type="button" data-v="' + k + '" aria-label="' + n + '">' + t + '</button>').join('') + '</div>');
+      $('geo').appendChild(turn); faceEl = turn.querySelector('#gvFace');
+      const press = e => { const b = e.target.closest('button'); if (b) act(b.dataset.v, 45, 20); };
+      turn.addEventListener('pointerup', press); turn.addEventListener('click', e => { if (e.detail === 0) press(e); });      // quick taps must not be swallowed; detail 0 = keyboard
+      guards(guard);
+      if (window.ResizeObserver) new ResizeObserver(() => place()).observe(box); else window.addEventListener('resize', () => place());
+    }
+    function act(k, side, up) {
+      if (k === 'l') glide(-side, 0); else if (k === 'r') glide(side, 0); else if (k === 'u') glide(0, up); else if (k === 'd') glide(0, -up);
+      else if (k === 'i') zoomBy(1.35); else zoomBy(.74);
+    }
+    function pane(heading, pitch, cls) {
+      const el = document.createElement('div'); el.className = 'gvPane' + (cls ? ' ' + cls : '');
+      const f = document.createElement('iframe'), still = V.mode !== 'move'; f.title = 'Street View';
+      // without the motion sensors, turning or tilting a phone cannot swing the picture round in No Move and NMPZ
+      f.setAttribute('allow', still ? "accelerometer 'none'; gyroscope 'none'; magnetometer 'none'" : 'accelerometer; gyroscope; fullscreen');
+      f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade'); if (still) f.tabIndex = -1;
+      f.src = svURL(V.loc, heading, pitch); el.appendChild(f);
+      return { el, f, h: heading, p: pitch };
+    }
+    function show(mode, loc, heading, ready) {
+      build(); clear();
+      V = { mode, loc, h0: north(heading), yaw: north(heading), pitch: 0, zoom: 1, base: [], sharp: null, next: null, first: null, W: 0, H: 0, drag: false, to: null };
+      if (mode === 'nm') { for (let i = 0; i < 4; i++) { const q = pane(north(heading + i * 90), 0); q.el.style.zIndex = 2; V.base.push(q); stage.appendChild(q.el); } V.first = V.base[0]; }
+      else {
+        V.first = pane(V.h0, 0, mode === 'nmpz' ? 'fixed' : '');
+        if (mode === 'nmpz') { V.W = box.clientWidth || innerWidth; V.H = box.clientHeight || innerHeight; V.first.el.style.width = V.W + 'px'; V.first.el.style.height = V.H + 'px'; }
+        stage.appendChild(V.first.el);
+      }
+      if (mode !== 'move') box.setAttribute('inert', ''); else box.removeAttribute('inert');
+      guard.classList.toggle('on', mode !== 'move'); guard.classList.toggle('drag', mode === 'nm'); turn.classList.toggle('on', mode === 'nm');
+      const back = $('geoReset'); back.style.display = mode === 'nmpz' ? 'none' : ''; back.innerHTML = mode === 'nm' ? '&#8634; START VIEW' : '&#8634; START POINT';
+      place();
+      const mine = V; let done = false; const go = () => { if (!done && V === mine) { done = true; if (ready) ready(); } };
+      V.first.f.addEventListener('load', go, { once: true }); goT = setTimeout(go, 6000);       // never wait for ever for a load that was missed
+    }
+    function place() {
+      if (!V) return;
+      const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+      if (V.mode === 'nmpz') { V.first.el.style.transform = 'translate(-50%, -50%) scale(' + Math.min(w / V.W, h / V.H) + ')'; return; }
+      if (V.mode !== 'nm') return;
+      const ppd = w / FOV;
+      for (const q of [...V.base, V.sharp, V.next]) if (q) q.el.style.transform = 'translate(' + wrapDeg(q.h - V.yaw) * ppd + 'px,' + (V.pitch - q.p) * ppd + 'px)';
+      stage.style.transform = 'scale(' + V.zoom + ')';
+      const p = Math.round(V.pitch); faceEl.textContent = DIRS[Math.round(V.yaw / 45) % 8] + ' ' + (Math.round(V.yaw) % 360) + '\u00b0' + (p ? (p > 0 ? ' \u2191' : ' \u2193') : '');
+    }
+    const drop = q => { if (q) q.el.remove(); };
+    function moving() { clearTimeout(settleT); if (V.next) { drop(V.next); V.next = null; } }
+    function settle() { clearTimeout(settleT); settleT = setTimeout(sharpen, 160); }
+    // the looking has stopped: load the view for exactly this direction, and show it over the sliding ones once it has drawn
+    function sharpen() {
+      if (!V || V.mode !== 'nm' || V.drag || V.to) return;
+      const h = Math.round(V.yaw) % 360, p = Math.round(V.pitch), at = q => q && Math.abs(wrapDeg(q.h - h)) < .5 && Math.abs(q.p - p) < .5;
+      V.yaw = h; V.pitch = p; moving();
+      if (at(V.sharp)) return place();
+      if (V.base.some(at)) { drop(V.sharp); V.sharp = null; return place(); }
+      const q = V.next = pane(h, p), mine = V; q.el.style.zIndex = 1; stage.appendChild(q.el); place();
+      let t = 0; const swap = () => { if (V !== mine || V.next !== q) return; drop(V.sharp); V.sharp = q; V.next = null; q.el.style.zIndex = 3; q.el.classList.add('fresh'); };
+      q.f.addEventListener('load', () => { clearTimeout(t); t = setTimeout(swap, 700); }, { once: true }); t = setTimeout(swap, 8000);
+    }
+    function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (V) V.to = null; }
+    function glide(dy, dp) {                                               // a button or a key: swing there, not jump
+      if (!V || V.mode !== 'nm') return;
+      const from = { y: V.yaw, p: V.pitch }, to = { y: (V.to ? V.to.y : V.yaw) + dy, p: tilt((V.to ? V.to.p : V.pitch) + dp) };
+      halt(); moving(); V.to = to;
+      const mine = V, t0 = performance.now(), step = () => {
+        if (V !== mine) return;
+        const k = Math.min(1, (performance.now() - t0) / 220), e = 1 - (1 - k) * (1 - k);
+        V.yaw = north(from.y + (to.y - from.y) * e); V.pitch = from.p + (to.p - from.p) * e; place();
+        if (k < 1) raf = requestAnimationFrame(step); else { raf = 0; V.to = null; settle(); }
+      };
+      step();
+    }
+    function zoomBy(f) { if (!V || V.mode !== 'nm') return; V.zoom = Math.max(1, Math.min(3, V.zoom * f)); place(); }
+    function guards(g) {
+      const pts = new Map(); let pinch = 0;
+      const up = e => { if (!pts.delete(e.pointerId)) return; pinch = 0; if (!pts.size && V && V.mode === 'nm') { V.drag = false; settle(); } };
+      g.addEventListener('pointerdown', e => {
+        if (!V || V.mode !== 'nm') return; e.preventDefault(); if (e.isPrimary) pts.clear();
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); halt(); moving(); V.drag = true; try { g.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+      });
+      g.addEventListener('pointermove', e => {
+        const q = pts.get(e.pointerId); if (!q || !V || V.mode !== 'nm') return;
+        const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
+        if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoomBy(d / pinch); pinch = d; return; }
+        const per = FOV / (box.clientWidth * V.zoom); V.yaw = north(V.yaw - dx * per); V.pitch = tilt(V.pitch + dy * per); place();     // the picture follows the finger
+      });
+      g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+      g.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+    }
+    const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Equal: 'i', NumpadAdd: 'i', Minus: 'o', NumpadSubtract: 'o' };
+    function key(e) {
+      if (!V || V.mode !== 'nm' || !KEYS[e.code] || (e.target && e.target.closest && e.target.closest('#geoMap, input, select'))) return false;
+      e.preventDefault(); act(KEYS[e.code], 15, 10); return true;
+    }
+    function reset() {
+      if (!V) return;
+      if (V.mode === 'move') { const f = V.first.f, url = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = url; }, 60); return; }
+      if (V.mode !== 'nm') return;
+      halt(); moving(); drop(V.sharp); V.sharp = null; V.yaw = V.h0; V.pitch = 0; V.zoom = 1; place();
+    }
+    function clear() {
+      clearTimeout(settleT); clearTimeout(goT); halt(); V = null; if (!box) return;
+      stage.replaceChildren(); stage.style.transform = ''; guard.classList.remove('on'); turn.classList.remove('on');
+    }
+    const state = () => V && { mode: V.mode, start: V.h0, yaw: V.yaw, pitch: V.pitch, zoom: V.zoom, backdrop: V.base.length, sharp: V.sharp && { h: V.sharp.h, p: V.sharp.p, url: V.sharp.f.src }, loading: !!V.next, url: V.first.f.src, width: V.W, height: V.H };
+    return { MODE, HOW, show, clear, reset, key, zoomBy, turn: glide, state };
+  })();
+
   function showPanel(which) { for (const p of ['Start', 'Over']) $('geo' + p).classList.toggle('show', which === p); }
   let timerEnd = 0, timerId = 0, skipsLeft = MAX_SKIPS;
   function skipLabel() { const b = $('geoSkip'); b.textContent = 'NO IMAGE? SKIP (' + skipsLeft + ')'; b.disabled = skipsLeft <= 0; b.style.opacity = skipsLeft <= 0 ? '.45' : ''; b.style.cursor = skipsLeft <= 0 ? 'default' : ''; }
@@ -163,7 +309,7 @@ const GEO = (() => {
   function hud() {
     let t = '';
     if (state === 'guess') { const l = timeLeft(); t = ' &nbsp;&middot;&nbsp; <span class="' + (l <= 10 ? 'urgent' : '') + '">' + Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0') + '</span>'; }
-    $('geoHud').innerHTML = 'ROUND <b>' + (ri + 1) + '</b> / ' + ROUNDS + ' &nbsp;&middot;&nbsp; <b>' + fmt(total) + '</b> PTS' + t;
+    $('geoHud').innerHTML = 'ROUND <b>' + (ri + 1) + '</b> / ' + ROUNDS + (mode === 'move' ? '' : ' &nbsp;&middot;&nbsp; ' + VIEW.MODE[mode].toUpperCase()) + ' &nbsp;&middot;&nbsp; <b>' + fmt(total) + '</b> PTS' + t;
   }
   function stopTimer() { clearInterval(timerId); timerId = 0; }
   function startTimer() {
@@ -174,7 +320,13 @@ const GEO = (() => {
       hud();
     }, 250);
   }
-  function bestText() { const b = +store.get('geo.best', 0) || 0; return b ? 'Best: ' + fmt(b) + ' / ' + fmt(ROUNDS * MAX_PTS) : 'No record yet'; }
+  const bestKey = () => (mode === 'move' ? 'geo.best' : 'geo.best.' + mode);       // each mode has its own record
+  function bestText() { const b = +store.get(bestKey(), 0) || 0; return VIEW.MODE[mode] + (b ? ' best: ' + fmt(b) + ' / ' + fmt(ROUNDS * MAX_PTS) : ': no record yet'); }
+  function pickMode(m) {
+    mode = m; store.set('geo.mode', m);
+    for (const b of $('geoModes').children) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }
+    $('geoModeNote').textContent = VIEW.HOW[m]; $('geoStartBest').textContent = bestText();
+  }
 
   // ------------------------------------------------------------------ game flow
   // Each round gets a brand-new iframe (re-using one sometimes kept showing the old panorama), and the timer only starts once the new view has loaded.
@@ -182,13 +334,7 @@ const GEO = (() => {
   function loadView() {
     const r = rounds[ri]; curURL = svURL(r.loc, r.heading); const tok = ++loadTok;
     stopTimer(); timerEnd = Date.now() + ROUND_SECS * 1000; hud();
-    const old = frameEl, nf = document.createElement('iframe');
-    nf.id = 'geoFrame'; nf.title = 'Street View'; nf.setAttribute('allow', old.getAttribute('allow') || ''); nf.setAttribute('referrerpolicy', old.getAttribute('referrerpolicy') || 'no-referrer-when-downgrade'); nf.src = 'about:blank';
-    old.parentNode.insertBefore(nf, old); old.remove(); frameEl = nf;
-    let started = false;
-    const go = () => { if (started || tok !== loadTok) return; started = true; if (state === 'guess') startTimer(); };
-    setTimeout(() => { if (tok !== loadTok) return; nf.addEventListener('load', go, { once: true }); nf.src = curURL; }, 40);
-    setTimeout(go, 6000);                                                              // never leave a round without a timer if the load event is missed
+    VIEW.show(mode, r.loc, r.heading, () => { if (tok === loadTok && state === 'guess') startTimer(); });
   }
   function startRound() {
     skipsLeft = MAX_SKIPS; skipLabel();                 // 2 skips for every round
@@ -244,15 +390,15 @@ const GEO = (() => {
     if (state !== 'result') return;
     stopTimer();
     if (ri + 1 < ROUNDS) { ri++; startRound(); return; }
-    stopTimer(); loadTok++; state = 'over'; root.classList.remove('result', 'playing'); frameEl.src = 'about:blank';
-    const prev = +store.get('geo.best', 0) || 0, nb = total > prev; if (nb) store.set('geo.best', String(total));
+    stopTimer(); loadTok++; state = 'over'; root.classList.remove('result', 'playing'); VIEW.clear();
+    const prev = +store.get(bestKey(), 0) || 0, nb = total > prev; if (nb) store.set(bestKey(), String(total));
     $('geoOverScore').textContent = fmt(total) + ' / ' + fmt(ROUNDS * MAX_PTS);
     const ul = $('geoList'); ul.innerHTML = '';
     for (const r of rounds) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = (r.label || r.loc[2]) + '  ·  ' + (r.dist == null ? 'no pin' : fmtDist(r.dist)); b.textContent = fmt(r.pts); li.append(a, b); ul.appendChild(li); }
-    $('geoOverBest').textContent = nb ? 'New best!' : 'Best: ' + fmt(prev);
+    $('geoOverBest').textContent = VIEW.MODE[mode] + (nb ? ': new best!' : ' best: ' + fmt(prev));
     showPanel('Over');
   }
-  function refreshBest() { $('geoStartBest').textContent = bestText(); $('geoStartErr').textContent = ''; }
+  function refreshBest() { pickMode(mode); $('geoStartErr').textContent = ''; }
   function open() {
     active = true; state = 'title'; root.classList.remove('playing', 'result');
     refreshBest(); showPanel('Start');
@@ -260,7 +406,7 @@ const GEO = (() => {
   }
   function exit() {
     if (hook) hook.quit();
-    stopTimer(); loadTok++; active = false; state = 'title'; root.classList.remove('playing', 'result'); showPanel(null); frameEl.src = 'about:blank';
+    stopTimer(); loadTok++; active = false; state = 'title'; root.classList.remove('playing', 'result'); showPanel(null); VIEW.clear();
     document.body.classList.remove('geo'); document.body.classList.add('home');
     try { $('cardGeo').focus(); } catch (e) { /* ignore */ }
   }
@@ -268,8 +414,9 @@ const GEO = (() => {
   guessBtn.addEventListener('click', () => { if (hook) hook.button(); else if (state === 'guess') makeGuess(); else next(); });
   $('geoGrow').addEventListener('click', () => wrap.classList.toggle('open'));
   $('geoSkip').addEventListener('click', () => { if (hook) hook.skip(); else skip(); });
-  $('geoReset').addEventListener('click', () => { if (hook) hook.reset(); else if (state === 'guess') { frameEl.src = 'about:blank'; setTimeout(() => { if (state === 'guess') frameEl.src = curURL; }, 60); } });
+  $('geoReset').addEventListener('click', () => { if (hook) hook.reset(); else if (state === 'guess') VIEW.reset(); });
   $('geoPlay').addEventListener('click', start); $('geoAgain').addEventListener('click', start);
+  $('geoModes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickMode(b.dataset.m); });
   $('geoMenuBtn').addEventListener('click', () => { if (!hook || hook.menu()) exit(); });
   for (const id of ['geoStartMenu', 'geoOverMenu']) $(id).addEventListener('click', exit);
   $('geoMulti').addEventListener('click', () => GeoDuel.lobby());
@@ -277,6 +424,7 @@ const GEO = (() => {
     if (!active) return;
     if (hook) { hook.key(e); return; }
     if (e.code === 'Escape') { exit(); return; }
+    if (state === 'guess' && VIEW.key(e)) return;
     if (e.code === 'Enter' || e.code === 'Space') {
       if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
       e.preventDefault();
@@ -287,12 +435,12 @@ const GEO = (() => {
   const kit = {
     root, wrap, guessBtn, fmt, fmtDist, distKm, pointsFor, svURL, placeText, refineLabel, pin, loadLeaflet, initMap, exit,
     map: () => map, layer: () => layer, active: () => active,
-    take(h) { stopTimer(); loadTok++; hook = h; state = 'duel'; showPanel(null); frameEl.src = 'about:blank'; frameEl.style.display = 'none'; },
-    release() { hook = null; frameEl.style.display = ''; root.classList.remove('playing', 'result'); wrap.classList.remove('open'); if (layer) layer.clearLayers(); skipsLeft = MAX_SKIPS; skipLabel(); guessBtn.disabled = true; state = 'title'; if (active) { refreshBest(); showPanel('Start'); } },
+    take(h) { stopTimer(); loadTok++; hook = h; state = 'duel'; showPanel(null); VIEW.clear(); },
+    release() { hook = null; VIEW.clear(); root.classList.remove('playing', 'result'); wrap.classList.remove('open'); if (layer) layer.clearLayers(); skipsLeft = MAX_SKIPS; skipLabel(); guessBtn.disabled = true; state = 'title'; if (active) { refreshBest(); showPanel('Start'); } },
     newLocations() { used = new Set(); usedCC = new Set(); usedCont = new Set(); },
-    location: () => pickLoc(),
+    location: () => pickLoc(), view: VIEW,
   };
-  return { open, exit, kit, api: { state: () => state, rounds: () => rounds, total: () => total, setGuess: (lat, lng) => setGuess({ lat, lng }), locs: LOCS, map: () => map, url: () => curURL, newGame() { used = new Set(); usedCC = new Set(); usedCont = new Set(); rounds = []; for (let i = 0; i < ROUNDS; i++) rounds.push(pickLoc()); return rounds; } } };
+  return { open, exit, kit, api: { state: () => state, rounds: () => rounds, total: () => total, setGuess: (lat, lng) => setGuess({ lat, lng }), locs: LOCS, map: () => map, url: () => curURL, view: VIEW.state, mode: () => mode, newGame() { used = new Set(); usedCC = new Set(); usedCont = new Set(); rounds = []; for (let i = 0; i < ROUNDS; i++) rounds.push(pickLoc()); return rounds; } } };
 })();
 
 document.getElementById('cardGeo').addEventListener('click', () => {

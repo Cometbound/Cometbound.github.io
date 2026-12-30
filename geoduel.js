@@ -7,8 +7,7 @@ const GeoDuel = (() => {
   'use strict';
   const K = GEO.kit, $ = id => document.getElementById(id);
   const HP = 5000, HP_MIN = 500, HP_MAX = 50000, ROUND_SECS = 60, HURRY = 15, STEP = .5, MAX_ROUNDS = 20, SHOW_SECS = 10, LOAD_WAIT = 8, GRACE = 2.5;
-  const MODE = { move: 'Move', nm: 'No Move', nmpz: 'NMPZ' };
-  const HOW = { move: 'Look around, zoom and walk the roads.', nm: 'Turn and zoom, but no walking.', nmpz: 'No moving, no panning, no zooming: one still view.' };
+  const { MODE, HOW } = K.view;
   const FORMATS = {
     bo3: { name: 'Best of 3 · Move, No Move, NMPZ', games: ['move', 'nm', 'nmpz'] },
     bo5: { name: 'Best of 5 · Move, No Move, Move, No Move, NMPZ', games: ['move', 'nm', 'move', 'nm', 'nmpz'] },
@@ -19,17 +18,11 @@ const GeoDuel = (() => {
   };
 
   // ------------------------------------------------------------------ look
+  // outlines are drawn with shadows all round: a text stroke also traces the overlapping pieces inside letters and digits
+  const outline = (px, color) => Array.from({ length: 24 }, (_, i) => (px * Math.cos(i / 12 * Math.PI)).toFixed(1) + 'px ' + (px * Math.sin(i / 12 * Math.PI)).toFixed(1) + 'px 0 ' + color).join(', ');
   const css = document.createElement('style');
   css.textContent = `
   .geoPin.o { background: #ff4d43; }
-  #gdViews { position: absolute; inset: 0; overflow: hidden; }
-  #gdZoom { position: absolute; inset: 0; transform-origin: 50% 50%; }
-  .gdFrame { position: absolute; left: 0; top: calc(-1 * var(--crop)); width: 100%; height: calc(100% + var(--crop)); border: 0; opacity: 0; }
-  .gdFrame.on { opacity: 1; z-index: 2; }
-  #gdGuard { position: absolute; inset: 0; z-index: 3; display: none; touch-action: none; }
-  #gdGuard.on { display: block; } #gdGuard.drag { cursor: grab; } #gdGuard.drag:active { cursor: grabbing; }
-  #gdTurn { position: absolute; z-index: 4; left: calc(2vmin + env(safe-area-inset-left)); bottom: calc(2vmin + env(safe-area-inset-bottom)); display: none; gap: 6px; align-items: center; }
-  #gdTurn.on { display: flex; } #gdTurn button { width: 44px; height: 44px; padding: 0; font-size: 18px; } #gdFace { min-width: 74px; text-align: center; }
   #geo.duel #geoBarC { top: calc(2vmin + 52px + env(safe-area-inset-top)); white-space: nowrap; }
   .gdSide { position: absolute; z-index: 6; top: calc(2vmin + 52px + env(safe-area-inset-top)); width: min(40vw, 270px); padding: 7px 10px 8px; border-radius: 12px; background: rgba(8,14,36,.86); border: 2px solid rgba(255,255,255,.2); pointer-events: none; font-size: 12px; }
   #gdMe { left: calc(2vmin + env(safe-area-inset-left)); } #gdOpp { right: calc(2vmin + env(safe-area-inset-right)); text-align: right; }
@@ -43,20 +36,17 @@ const GeoDuel = (() => {
   #gdNote { position: absolute; z-index: 6; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 90vw; padding: 12px 22px; border-radius: 14px; background: rgba(6,10,28,.9); border: 2px solid #35a7ff; font-weight: 900; font-size: clamp(14px, 3.4vmin, 24px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
   #gdNote.on { opacity: 1; } #gdNote small { display: block; font-weight: 600; font-size: .66em; color: #a9bbe6; margin-top: 3px; }
   #gdMusic { font-size: 11px; }
-  #geo.result #gdViews + #gdGuard, #geo.result #gdTurn { display: none; }
   #geo.result #geoMap { height: min(46vh, 520px); }
   #geo.duel.result #geoMapWrap { top: calc(50% + 34px); }
   @media (max-height: 520px) { #geo.duel.result #geoMap { height: 40vh; } .gdSide { padding: 4px 8px; font-size: 10.5px; } }
   @media (max-width: 899px) { .gdSide { top: calc(2vmin + 96px + env(safe-area-inset-top)); } }
-  @media (max-height: 520px) and (min-width: 761px) { #gdTurn { bottom: calc(26px + env(safe-area-inset-bottom)); } }
-  @media (max-width: 760px) { #gdTurn { bottom: auto; top: calc(2vmin + 164px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); } #gdTurn button { width: 40px; height: 40px; }
-    #geo.duel .geoBtn { padding-left: 9px; padding-right: 9px; font-size: 10.5px; } #geo.duel.result #geoMapWrap { top: calc(50% + 62px); } #geo.duel.result #geoMap { height: 36vh; } }
+  @media (max-width: 760px) { #geo.duel .geoBtn { padding-left: 9px; padding-right: 9px; font-size: 10.5px; } #geo.duel.result #geoMapWrap { top: calc(50% + 62px); } #geo.duel.result #geoMap { height: 36vh; } }
   @media (max-height: 520px) { #geo.duel #geoBarC { top: calc(2vmin + env(safe-area-inset-top)); } .gdSide, #geo.result .gdSide { top: calc(2vmin + 42px + env(safe-area-inset-top)); } #gdMusic { display: none; }
     #geo.duel.result .gdSide { width: min(24vw, 190px); } #geo.duel.result #geoMapWrap { top: calc(50% + 16px); width: min(48vw, 520px); } }
   #gdFx { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
   #gdFx > * { position: absolute; }
   .gdHit { left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 26px var(--hit); }
-  .gdHit b { display: block; font-size: clamp(54px, 15vmin, 140px); line-height: 1; letter-spacing: .02em; -webkit-text-stroke: 2px var(--hit); }
+  .gdHit b { display: block; font-size: clamp(54px, 15vmin, 140px); line-height: 1; letter-spacing: .02em; text-shadow: ${outline(2.5, 'var(--hit)')}, 0 6px 0 rgba(0,0,0,.55), 0 0 26px var(--hit); }
   .gdHit small { display: block; font-size: clamp(13px, 3vmin, 24px); letter-spacing: .08em; } .gdHit em { display: inline-block; margin-left: .5em; padding: 0 .45em; border-radius: 8px; background: #ffe27a; color: #1a1200; font-style: normal; text-shadow: none; }
   .gdComet { left: 0; top: 0; width: 150px; height: 18px; margin: -9px 0 0 -141px; transform-origin: 141px 9px; border-radius: 99px; background: linear-gradient(90deg, transparent, var(--hit) 70%, #fff); filter: drop-shadow(0 0 10px var(--hit)); }
   .gdRing { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 24px var(--hit), inset 0 0 18px var(--hit); }
@@ -64,7 +54,15 @@ const GeoDuel = (() => {
   .gdVignette { inset: 0; box-shadow: inset 0 0 16vmin 5vmin rgba(255,30,45,.85); }
   .gdSide.hit { border-color: #ff4d43; box-shadow: 0 0 26px rgba(255,61,67,.9); background: rgba(90,10,22,.92); } .gdSide.win { border-color: #ffe27a; box-shadow: 0 0 22px rgba(255,226,122,.75); }
   .gdSide { transition: background .4s, box-shadow .4s, border-color .4s; }
-  .gdKo { left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-8deg); font-size: clamp(70px, 22vmin, 210px); font-weight: 900; color: #ff3d43; -webkit-text-stroke: 3px #fff; text-shadow: 0 8px 0 rgba(0,0,0,.55); }
+  .gdKoDim { inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(120,8,24,.55), rgba(2,3,12,.88) 70%); }
+  .gdKoRays { left: 50%; top: 46%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; border-radius: 50%; background: repeating-conic-gradient(rgba(255,70,80,.34) 0deg 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, transparent 6%, #000 16%, transparent 62%); mask: radial-gradient(circle, transparent 6%, #000 16%, transparent 62%); }
+  .gdKo { left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-7deg); display: flex; gap: .08em; white-space: nowrap; font-size: clamp(96px, 30vmin, 270px); line-height: 1; font-weight: 900; font-style: italic; color: #ff2f3a; text-shadow: ${outline(5, '#fff')}, ${outline(8, '#1a0208')}, 0 14px 0 rgba(0,0,0,.6), 0 0 50px #ff3d43; }
+  .gdKo span { display: inline-block; }
+  .gdKoName { left: -10%; right: -10%; top: calc(42% + clamp(62px, 19vmin, 170px)); transform: rotate(-3deg); padding: .45em 12%; background: linear-gradient(90deg, transparent, #b3101f 18%, #ff3d43 50%, #b3101f 82%, transparent); color: #fff; font-size: clamp(15px, 3.8vmin, 32px); font-weight: 900; letter-spacing: .14em; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.6); overflow-wrap: anywhere; }
+  .gdKoName.won { background: linear-gradient(90deg, transparent, #9a6a00 18%, #ffc933 50%, #9a6a00 82%, transparent); }
+  .gdFlash { inset: 0; background: #fff; }
+  .gdShard { width: 22px; height: 22px; margin: -11px 0 0 -11px; clip-path: polygon(50% 0, 100% 100%, 0 70%); }
+  .gdSide.ko { filter: grayscale(1) brightness(.7); border-style: dashed; }
   #gdEnd .gdBig { font-size: clamp(20px, 4.6vmin, 40px); font-weight: 900; color: #ffe27a; }`;
   document.head.appendChild(css);
 
@@ -126,7 +124,9 @@ const GeoDuel = (() => {
     paintMusic();
   }
   function quiet(sec) { if (voice) { voice.stop(sec); voice = null; } }
-  function stopMusic() { wanted = false; stage = 0; quiet(.4); paintMusic(); }
+  function stopMusic() { wanted = false; stage = 0; quiet(.4); for (const b of musicButtons) if (!b.isConnected) musicButtons.delete(b); paintMusic(); }
+  // Frontline 2 borrows the track as quiet company while its lobby is open
+  const ambient = { button: () => musicButton(), start: () => { playMusic(); }, stop: () => { if (wanted) stopMusic(); } };
   function musicRound(n) {                                               // a later round, a later and fiercer part of the track
     const next = Math.max(0, Math.min(n, STAGES.length) - 1); if (next === stage) return;
     stage = next; if (voice) { quiet(FADE); voice = makeVoice(STAGES[stage]); }
@@ -176,7 +176,7 @@ const GeoDuel = (() => {
     hit: () => { boom(); tone(660, .02, .25, { to: 1320, type: 'triangle', vol: .12 }); },
     hurt: () => { boom(); tone(220, .03, .45, { to: 90, type: 'sawtooth', vol: .2 }); },
     level: () => { tone(520, 0, .18); tone(520, .2, .25); },
-    ko: () => { tone(90, 0, 1, { to: 30, vol: .6 }); hiss(0, .7, 2500, 100, .4, 'lowpass'); [392, 311, 233].forEach((f, i) => tone(f, .18 + i * .16, .3, { type: 'sawtooth', vol: .12 })); },
+    ko: () => { tone(90, 0, 1.2, { to: 28, vol: .65 }); hiss(0, .8, 3500, 90, .5, 'lowpass'); hiss(.02, .12, 5000, 3000, .3); [392, 311, 233].forEach((f, i) => tone(f, .18 + i * .16, .3, { type: 'sawtooth', vol: .12 })); for (const at of [.8, 1.05, 1.3]) { tone(1568, at, .6, { type: 'triangle', vol: .16 }); tone(2217, at, .45, { vol: .08 }); } },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .14, .3, { type: 'triangle' })),
     lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .2, .35, { type: 'sawtooth', vol: .1 })),
   };
@@ -219,20 +219,14 @@ const GeoDuel = (() => {
 
   function buildUi() {
     const root = $('geo'), make = html => { const t = document.createElement('div'); t.innerHTML = html; return t.firstElementChild; };
-    const views = make('<div id="gdViews"><div id="gdZoom"></div></div>'), guard = make('<div id="gdGuard"></div>');
-    $('geoView').append(views, guard);
     const side = id => make('<div id="' + id + '" class="gdSide"><div class="gdName"><span></span><b></b></div><div class="gdBar"><u></u><i></i></div><div class="gdHpRow"><em></em><span class="gdPips"></span></div></div>');
     const mine = side('gdMe'), opp = side('gdOpp'), note = make('<div id="gdNote" role="status"></div>');
-    const turn = make('<div id="gdTurn"><button class="geoBtn" type="button" data-t="-1" aria-label="Turn left">&#9664;</button><div class="geoPill" id="gdFace"></div><button class="geoBtn" type="button" data-t="1" aria-label="Turn right">&#9654;</button><button class="geoBtn" type="button" data-z="1.35" aria-label="Zoom in">+</button><button class="geoBtn" type="button" data-z="0.74" aria-label="Zoom out">&minus;</button></div>');
     const mus = musicButton('geoBtn'); mus.id = 'gdMusic'; $('geoBarL').appendChild(mus);
     const end = make('<div id="gdEnd" class="ccPanel"><h2></h2><p class="gdBig"></p><p class="gdWhy"></p><div class="ccRow"><button class="ccBtn primary" type="button" data-a="again">Back to lobby</button><button class="ccBtn" type="button" data-a="menu">Menu</button></div></div>');
     const fx = make('<div id="gdFx"></div>');
-    root.append(mine, opp, note, turn, fx, end);
-    const press = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) rotate(+b.dataset.t); else zoomBy(+b.dataset.z); };
-    turn.addEventListener('pointerup', press); turn.addEventListener('click', e => { if (e.detail === 0) press(e); });      // quick taps must not be swallowed; detail 0 = keyboard
+    root.append(mine, opp, note, fx, end);
     end.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'again') { quit(); lobby(); playMusic(); } else K.exit(); });
-    guardEvents(guard);
-    els = { views, guard, mine, opp, note, turn, fx, end, mus };
+    els = { mine, opp, note, fx, end, mus };
   }
   function removeUi() {
     if (!els) return;
@@ -242,56 +236,6 @@ const GeoDuel = (() => {
   function note(html, sec) {
     if (!els) return; els.note.innerHTML = html; els.note.classList.add('on');
     clearTimeout(note.t); note.t = setTimeout(() => { if (els) els.note.classList.remove('on'); }, (sec || 2.5) * 1000);
-  }
-
-  // ------------------------------------------------------------------ the views of one round
-  let V = null;                                                          // { mode, list, at, zoom, px, py, heading }
-  function frame(url) {
-    const f = document.createElement('iframe'); f.className = 'gdFrame'; f.title = 'Street View';
-    f.setAttribute('allow', 'accelerometer; gyroscope; fullscreen'); f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade'); f.src = url; return f;
-  }
-  // No Move cannot be done inside Google's free viewer (its arrows cannot be switched off), so it is covered by a
-  // glass pane: four views a quarter turn apart are loaded, and dragging turns between them; zooming enlarges one.
-  function showViews(mode, loc, heading, ready) {
-    const box = els.views.firstElementChild; box.replaceChildren();
-    const count = mode === 'nm' ? 4 : 1;
-    V = { mode, heading, at: 0, zoom: 1, px: 0, py: 0, list: [] };
-    for (let i = 0; i < count; i++) { const f = frame(K.svURL(loc, (heading + i * 90) % 360)); V.list.push(f); box.appendChild(f); }
-    V.list[0].classList.add('on');
-    if (mode !== 'move') { box.setAttribute('inert', ''); for (const f of V.list) f.tabIndex = -1; } else box.removeAttribute('inert');
-    els.guard.classList.toggle('on', mode !== 'move'); els.guard.classList.toggle('drag', mode === 'nm');
-    els.turn.classList.toggle('on', mode === 'nm'); $('geoReset').style.display = mode === 'move' ? '' : 'none';
-    applyZoom(); face();
-    const mine = V; let done = false; const go = () => { if (!done && V === mine) { done = true; ready(); } };
-    V.list[0].addEventListener('load', go, { once: true }); later(go, 6);
-  }
-  const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  function face() { if (V) $('gdFace').textContent = 'Facing ' + DIRS[Math.round(((V.heading + V.at * 90) % 360) / 45) % 8]; }
-  function rotate(d) {
-    if (!V || V.mode !== 'nm') return;
-    V.list[V.at].classList.remove('on'); V.at = (V.at + d + 4) % 4; V.list[V.at].classList.add('on'); V.zoom = 1; V.px = V.py = 0; applyZoom(); face();
-  }
-  function applyZoom() {
-    if (!V || !els) return;
-    const box = els.views.firstElementChild, w = box.clientWidth, h = box.clientHeight, mx = w * (V.zoom - 1) / 2, my = h * (V.zoom - 1) / 2;
-    V.px = Math.max(-mx, Math.min(mx, V.px)); V.py = Math.max(-my, Math.min(my, V.py));
-    box.style.transform = 'translate(' + V.px + 'px,' + V.py + 'px) scale(' + V.zoom + ')';
-  }
-  function zoomBy(f) { if (!V || V.mode !== 'nm') return; const z = Math.max(1, Math.min(3, V.zoom * f)); V.px *= z / V.zoom; V.py *= z / V.zoom; V.zoom = z; applyZoom(); }
-  function guardEvents(g) {
-    const pts = new Map(); let over = 0, pinch = 0;
-    const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) over = 0; };
-    g.addEventListener('pointerdown', e => { if (!V || V.mode !== 'nm') return; e.preventDefault(); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); over = 0; try { g.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } });
-    g.addEventListener('pointermove', e => {
-      const p = pts.get(e.pointerId); if (!p || !V) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoomBy(d / pinch); pinch = d; return; }
-      const bx = V.px; V.px += dx; V.py += dy; applyZoom();
-      over += dx - (V.px - bx);                                           // whatever the zoomed picture could not follow goes into turning
-      if (Math.abs(over) > 80) { rotate(over > 0 ? -1 : 1); over = 0; }
-    });
-    g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-    g.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive: false });
   }
 
   // ------------------------------------------------------------------ both players
@@ -374,7 +318,7 @@ const GeoDuel = (() => {
     K.guessBtn.disabled = true; K.guessBtn.textContent = 'Loading the view…'; $('geoSkip').style.display = ''; $('geoSkip').textContent = 'NO IMAGE? SKIP'; $('geoSkip').disabled = false; $('geoSkip').style.opacity = ''; $('geoSkip').style.cursor = '';
     hud(); tick();
     const id = m.id;
-    showViews(m.mode, m.loc.loc, m.loc.heading, () => { if (D && D.round === id && D.phase === 'load') toHost({ k: 'ready', n: id }); });
+    K.view.show(m.mode, m.loc.loc, m.loc.heading, () => { if (D && D.round === id && D.phase === 'load') toHost({ k: 'ready', n: id }); });
     requestAnimationFrame(() => { const map = K.map(); map.invalidateSize({ animate: false }); map.setView([20, 0], 1, { animate: false }); });
     if (!m.again) note((m.games.length > 1 && m.n === 1 ? 'Game ' + (m.gi + 1) + ': ' : 'Round ' + m.n + ': ') + MODE[m.mode] + '<small>' + HOW[m.mode] + '</small>', 2.6);
   }
@@ -411,7 +355,7 @@ const GeoDuel = (() => {
   let shown = null;                                                      // what the cards still say while the blow is on its way
   function clearFx() {
     shown = null; if (!els) return;
-    els.fx.replaceChildren(); for (const el of [els.mine, els.opp]) el.classList.remove('hit', 'win');
+    els.fx.replaceChildren(); for (const el of [els.mine, els.opp]) el.classList.remove('hit', 'win', 'ko');
   }
   const fxAdd = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; els.fx.appendChild(d); return d; };
   const anim = (el, frames, o) => (el.animate ? el.animate(frames, Object.assign({ fill: 'both', easing: 'ease-out' }, typeof o === 'number' ? { duration: o * 1000 } : o)) : null);
@@ -457,7 +401,6 @@ const GeoDuel = (() => {
   }
   function impact(r, before, loser, winner, x, y, iLose, lose) {
     shown = null; hud(); sfx(iLose ? 'hurt' : 'hit');                     // the bar drops, its white shadow follows
-    if (r.hp[lose] <= 0) later(() => sfx('ko'), .35);
     const hpText = loser.querySelector('em'); count(hpText, before.hp[lose], r.hp[lose], 1.1, v => K.fmt(v) + ' HP');
     loser.classList.add('hit'); winner.classList.add('win'); later(() => { loser.classList.remove('hit'); winner.classList.remove('win'); }, 1.6);
     const shake = n => Array.from({ length: 9 }, (_, i) => ({ translate: i === 8 ? '0 0' : ((i % 2 ? 1 : -1) * n * (1 - i / 8)) + 'px ' + (((i * 7) % 3 - 1) * n * .5 * (1 - i / 8)) + 'px' }));
@@ -471,7 +414,45 @@ const GeoDuel = (() => {
     const drop = fxAdd('gdHit', '<b style="font-size:clamp(20px,5vmin,40px)">−' + K.fmt(r.damage) + '</b>'); drop.style.left = x + 'px'; drop.style.top = (y + 46) + 'px';
     anim(drop, [{ opacity: 0, translate: '0 -14px' }, { opacity: 1, translate: '0 0', offset: .12 }, { opacity: 1, offset: .7 }, { opacity: 0, translate: '0 22px' }], 2);
     if (iLose) anim(fxAdd('gdVignette'), [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 0 }], 1.1);
-    if (r.hp[lose] <= 0) { const ko = fxAdd('gdKo', 'K.O.'); anim(ko, [{ scale: '3', opacity: 0 }, { scale: '1', opacity: 1, offset: .18 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2200, delay: 350 }); }
+    if (r.hp[lose] <= 0) later(() => { if (els && D && D.result === r) knockout(r, lose, loser); }, .5);
+  }
+  // the knockout: the screen darkens, "K." and "O." fly in and slam together, and the loser's health bar bursts apart
+  function knockout(r, lose, loser) {
+    const out = lose === me, mine = D.result, still = () => D && els && D.result === mine;
+    for (const el of els.fx.querySelectorAll('.gdHit')) el.remove();
+    sfx('whoosh');
+    anim(fxAdd('gdKoDim'), [{ opacity: 0 }, { opacity: 1, offset: .07 }, { opacity: 1, offset: .85 }, { opacity: 0 }], 4.2);
+    anim(fxAdd('gdKoRays'), [{ opacity: 0, scale: '.2', rotate: '0deg' }, { opacity: 1, scale: '1', rotate: '14deg', offset: .16 }, { opacity: .7, rotate: '55deg', offset: .82 }, { opacity: 0, rotate: '70deg' }], { duration: 4200, easing: 'linear' });
+    const ko = fxAdd('gdKo', '<span>K.</span><span>O.</span>');
+    [...ko.children].forEach((ch, i) => anim(ch, [{ translate: (i ? '' : '-') + '70vw 0', rotate: (i ? '' : '-') + '55deg', scale: '2.2', opacity: 0 }, { opacity: 1, offset: .4 }, { translate: '0 0', rotate: '0deg', scale: '1', opacity: 1 }], { duration: 430, easing: 'cubic-bezier(.6,0,1,.7)' }));
+    anim(ko, [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.08', offset: .86 }, { opacity: 0, scale: '1.5' }], { duration: 4000, easing: 'linear' });
+    later(() => {                                                        // the slam
+      if (!still()) return; sfx('ko');
+      anim(fxAdd('gdFlash'), [{ opacity: .9 }, { opacity: 0 }], .38);
+      anim(ko, [{ translate: '0 0' }, { translate: '-14px 9px' }, { translate: '11px -8px' }, { translate: '-8px -5px' }, { translate: '6px 4px' }, { translate: '0 0' }], { duration: 420, composite: 'add', fill: 'none' });
+      const shake = Array.from({ length: 11 }, (_, i) => ({ translate: i === 10 ? '0 0' : ((i % 2 ? 1 : -1) * 20 * (1 - i / 10)) + 'px ' + (((i * 7) % 3 - 1) * 12 * (1 - i / 10)) + 'px' }));
+      for (const el of [K.wrap, $('geoView')]) anim(el, shake, { duration: 600, fill: 'none' });
+      const c = $('geo').getBoundingClientRect(), cx = c.width / 2, cy = c.height * .42, at = (el, x, y) => { el.style.left = x + 'px'; el.style.top = y + 'px'; return el; };
+      for (const [size, delay] of [[16, 0], [26, 110], [38, 240]]) anim(at(fxAdd('gdRing'), cx, cy), [{ scale: '.3', opacity: 1 }, { scale: String(size), opacity: 0 }], { duration: 800, delay });
+      const reach = Math.max(c.width, c.height) * .55, tints = ['#fff', '#ff3d43', '#ff9a7a', '#ffe27a'];
+      for (let i = 0; i < 34; i++) {                                     // shards thrown from the middle, falling as they go
+        const sh = at(fxAdd('gdShard'), cx, cy), an = i / 34 * Math.PI * 2 + (i % 3) * .1, far = reach * (.45 + (i * 37 % 60) / 100); sh.style.background = tints[i % 4];
+        anim(sh, [{ translate: '0 0', rotate: '0deg', opacity: 1, scale: String(.6 + (i % 5) * .25) }, { translate: Math.cos(an) * far * .75 + 'px ' + Math.sin(an) * far * .6 + 'px', opacity: 1, offset: .5 }, { translate: Math.cos(an) * far + 'px ' + (Math.sin(an) * far * .7 + 220) + 'px', rotate: (i % 2 ? 1 : -1) * 500 + 'deg', opacity: 0, scale: '.3' }], 1.3 + (i % 4) * .18);
+      }
+      loser.classList.add('ko');
+      const bar = loser.querySelector('.gdBar').getBoundingClientRect();
+      for (let i = 0; i < 10; i++) {                                     // the health bar comes apart and drops
+        const bit = at(fxAdd('gdShard'), bar.left - c.left + bar.width * (i + .5) / 10, bar.top - c.top + bar.height / 2); bit.style.background = i % 2 ? '#ff3d43' : '#fff'; bit.style.clipPath = 'none'; bit.style.width = bar.width / 11 + 'px'; bit.style.height = '9px';
+        anim(bit, [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: (i - 4.5) * 9 + 'px ' + (130 + (i * 53) % 90) + 'px', rotate: (i % 2 ? 1 : -1) * (90 + i * 25) + 'deg', opacity: 0 }], { duration: 1100, delay: i * 25, easing: 'cubic-bezier(.3,0,.8,.6)' });
+      }
+      const banner = fxAdd('gdKoName' + (out ? '' : ' won')); banner.textContent = out ? 'YOU ARE KNOCKED OUT' : s.names[lose].toUpperCase() + ' IS KNOCKED OUT';
+      anim(banner, [{ opacity: 0, translate: '-60vw 0' }, { opacity: 1, translate: '0 0', offset: .12 }, { opacity: 1, translate: '1.5vw 0', offset: .86 }, { opacity: 0, translate: '60vw 0' }], { duration: 3300, delay: 250, easing: 'linear' });
+      if (!out) for (let i = 0; i < 70; i++) {                           // gold rain for the winner
+        const bit = at(fxAdd('gdShard'), c.width * ((i * 61) % 100) / 100, -20); bit.style.background = ['#ffe27a', '#22d3ee', '#fff', '#ffc933'][i % 4]; bit.style.clipPath = 'none'; bit.style.width = '8px'; bit.style.height = '14px';
+        anim(bit, [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: ((i % 7) - 3) * 18 + 'px ' + (c.height + 60) + 'px', rotate: (i % 2 ? 1 : -1) * 720 + 'deg', opacity: .8 }], { duration: 1900 + (i % 9) * 160, delay: (i % 14) * 70, easing: 'linear' });
+      }
+      else anim(fxAdd('gdVignette'), [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .5, offset: .3 }, { opacity: .9, offset: .45 }, { opacity: 0 }], 2.6);
+    }, .43);
   }
   function showEnd(r) {
     if (!D || D.phase !== 'show' || D.result !== r) return;
@@ -482,7 +463,7 @@ const GeoDuel = (() => {
     if (!D || D.phase === 'end') return;
     D.phase = 'end'; clearTimers(); clearFx();
     if (!els) { K.loadLeaflet(); buildUi(); K.take(hooks); $('geo').classList.add('duel'); }
-    $('geo').classList.remove('playing', 'result'); els.turn.classList.remove('on'); els.guard.classList.remove('on'); els.views.firstElementChild.replaceChildren(); els.note.classList.remove('on');
+    $('geo').classList.remove('playing', 'result'); K.view.clear(); els.note.classList.remove('on');
     els.mine.style.display = els.opp.style.display = 'none';
     els.end.querySelector('h2').textContent = 'Duel over';
     els.end.querySelector('.gdBig').textContent = draw ? 'A draw' : won === null ? 'Match ended' : won ? 'Victory!' : 'Defeat';
@@ -565,7 +546,7 @@ const GeoDuel = (() => {
     click(ll) { if (!D || D.phase !== 'guess' || D.sent) return; sfx('pin'); D.pin = { lat: ll.lat, lng: ll.lng }; const layer = K.layer(); layer.clearLayers(); window.L.marker([ll.lat, ll.lng], { icon: K.pin('g'), interactive: false }).addTo(layer); K.guessBtn.disabled = false; K.guessBtn.textContent = 'Guess'; },
     button() { if (!D) return; if (D.phase === 'guess') { if (D.pin) send(D.pin); } else if (D.phase === 'show' && D.result.match) showEnd(D.result); },
     skip() { if (!D || (D.phase !== 'load' && D.phase !== 'guess') || D.sent) return; $('geoSkip').disabled = true; $('geoSkip').textContent = 'SKIP ASKED'; toHost({ k: 'skip', n: D.round }); },
-    reset() { if (!D || !V || V.mode !== 'move' || D.phase !== 'guess') return; const f = V.list[0], url = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = url; }, 60); },
+    reset() { if (D && D.phase === 'guess') K.view.reset(); },
     menu() {                                                             // leaving a live match takes a second press
       if (!D || D.phase === 'end') return true;
       if (hooks.armed && Date.now() - hooks.armed < 3000) return true;
@@ -575,8 +556,7 @@ const GeoDuel = (() => {
       if (e.code === 'Escape') { if (hooks.menu()) K.exit(); return; }
       const on = e.target && e.target.tagName; if (on === 'INPUT' || on === 'SELECT') return;
       if (e.code === 'Enter' || e.code === 'Space') { if (on === 'BUTTON') return; e.preventDefault(); if (D && D.phase === 'guess') hooks.button(); }     // a focused button presses itself
-      else if (e.code === 'ArrowLeft') rotate(-1); else if (e.code === 'ArrowRight') rotate(1);
-      else if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomBy(1.35); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomBy(.74);
+      else K.view.key(e);
     },
     quit() { quit(); },
   };
@@ -584,9 +564,9 @@ const GeoDuel = (() => {
     if (lobbyUi) { lobbyUi.close(); lobbyUi = null; }
     onMusic = null; clearTimers(); clearFx(); stopMusic();
     if (s) { s.leave(); s = null; }
-    const was = !!els; D = null; H = null; V = null; hooks.armed = 0; removeUi(); $('geo').classList.remove('duel'); $('geoHud')._h = null;
+    const was = !!els; D = null; H = null; hooks.armed = 0; removeUi(); $('geo').classList.remove('duel'); $('geoHud')._h = null;
     if (was) K.release();
   }
   const sound = () => ({ stage, from: STAGES[stage], playing: !!(voice && voice.playing()), url: track && track.url, web: !!(track && track.buffer), effects: played.slice() });
-  return { lobby, quit, api: { state: () => D, host: () => H, views: () => V, sound, FORMATS } };
+  return { lobby, quit, ambient, api: { state: () => D, host: () => H, views: () => K.view.state(), sound, FORMATS } };
 })();

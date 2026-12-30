@@ -101,7 +101,7 @@ const GAMEMODES = [
   { k: 'fog', name: 'Fog of War', desc: 'Mist hides the map. Your units see as far as they can move or shoot; structures see only a little. Enemy units and who owns a structure are unknown outside that, and you cannot airstrike what you cannot see.' },
   { k: 'convoy', name: 'Carry the Convoy', desc: 'One side drives an unarmed convoy truck from its base to the flag in front of the enemy base; the other side must destroy it, and cannot lose any other way. Choose your role. Two players only.' },
   { k: 'break', name: 'Breakthrough', desc: 'The attacker must hold 40% of the Line, a barbed-wire band in the defender\'s half, for two turns in a row (or take the enemy HQ). The defender wins by lasting until round 25. Two players only.' },
-  { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Against bots only; pause whenever you like.' },
+  { k: 'rapid', name: 'Rapid', desc: 'Real time, no rounds: industry and manpower flow in continuously, units march at their own speed and fire on their own when an enemy is in range. Against bots you can pause whenever you like; online, the speed is fixed and everyone must agree to pause.' },
 ];
 const AUTO_EVERY = [12, 20, 30], AUTO_START = 4;
 const RT_FIRE_PAUSE = 1.2;
@@ -2207,9 +2207,9 @@ function groupBar() {
   const tip = boxMode ? 'Drag a box around your units' : n ? n + ' selected: tap where to go' : 'Tap a unit, or select several';
   if ($('f2GTip').textContent !== tip) $('f2GTip').textContent = tip;
 }
-function toggleRt() { if (!g || !g.rt || g.winner >= 0) return; if (net) { if (net.host) netOrder(['pause', [!rtPaused]], 0); else net.s.send({ k: 'cmd', c: ['pause', [!rtPaused]] }); return; } rtPaused = !rtPaused; if (rtPaused) snapshot(); playSfx('endturn'); refresh(); }
+function toggleRt() { if (!g || !g.rt || g.winner >= 0) return; if (net) { ballotSend(!(net.ballot && net.ballot.yes.includes(net.side))); return; } rtPaused = !rtPaused; if (rtPaused) snapshot(); playSfx('endturn'); refresh(); }
 const RT_SPEEDS = [0.5, 1, 2];
-function cycleSpeed() { if (!g || !g.rt) return; const next = RT_SPEEDS[(RT_SPEEDS.indexOf(rtSpeed) + 1) % RT_SPEEDS.length]; if (net) { if (net.host) netOrder(['speed', [next]], 0); else { g.say('Only the player who opened the game sets the speed.'); refresh(); } return; } rtSpeed = next; playSfx('click'); refresh(); }
+function cycleSpeed() { if (!g || !g.rt || net) return; const next = RT_SPEEDS[(RT_SPEEDS.indexOf(rtSpeed) + 1) % RT_SPEEDS.length]; rtSpeed = next; playSfx('click'); refresh(); }
 function startBuild(t) {
   if (!humanTurn() || !t) return; const s = me();
   if (g.ind[s] < t.ind || g.man[s] < t.man) { playSfx('deny'); return; }
@@ -2921,7 +2921,7 @@ function refreshGfx() {
   try { resize(); } catch (e) { /* ignore */ }
   try { draw(); } catch (e) { /* ignore */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && active && g && g.rt && !editing) { rtPaused = true; snapshot(); } if (!document.hidden) { refreshGfx(); setTimeout(refreshGfx, 250); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && active && g && g.rt && !editing && !net) { rtPaused = true; snapshot(); } if (!document.hidden) { refreshGfx(); setTimeout(refreshGfx, 250); } });
 window.addEventListener('pageshow', () => { refreshGfx(); setTimeout(refreshGfx, 250); });
 window.addEventListener('focus', () => { if (active && g) { terrainK = -1; dirty = true; } });
 window.addEventListener('orientationchange', () => setTimeout(refreshGfx, 300));
@@ -3004,8 +3004,8 @@ function refresh() {
   autoUi(viewSide());
   sugUpdate();
   const rt = g.rt; if (rt && mode === 1 && humanTurn()) spawn = g.spawnTiles(me());
-  $('f2Speed').style.display = rt ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
-  $('f2End').innerHTML = rt ? (rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
+  $('f2Speed').style.display = rt && !net ? '' : 'none'; $('f2Speed').textContent = 'Speed: ' + rtSpeed + '× [V]'; $('f2Sug').style.display = rt ? 'none' : '';
+  $('f2End').innerHTML = rt ? (net ? ballotLabel() : rtPaused ? '&#9654; Resume &middot; Space' : '&#10074;&#10074; Pause &middot; Space') : 'End turn &middot; Space';
   const pt = humanTurn(), s = viewSide(), inc = g.income(s), ns = g.ns;
   $('f2Side').classList.toggle('waiting', g.winner < 0 && !pt);                       // while the bots move, only the status, the map notes and the log stay
   const turnTxt = g.winner >= 0 ? 'GAME OVER' : rt ? (rtPaused ? 'PAUSED' : 'LIVE') : net && pt ? 'YOUR TURN' : duo ? SIDE_NAME[g.turn].toUpperCase() + "'S TURN" : pt ? 'YOUR TURN' : (ns === 3 ? SIDE_NAME[g.turn].toUpperCase() : 'ENEMY') + ' TURN';
@@ -3349,7 +3349,7 @@ function renderCombo() {
   const { m, ns } = combo, btn = (on, attr, i, off) => '<button class="flMode stMod' + (on ? ' on' : '') + '" ' + attr + ' aria-pressed="' + !!on + '"' + (off ? ' disabled' : '') + ' type="button">' + GM_ICON[i] + GAMEMODES[i].name + '</button>';
   $('f2ComboGoal').innerHTML = '<span class="stLbl">Goal</span>' + [0, 2, 3].map(i => btn(m.gm === i, 'data-goal="' + i + '"', i, i && ns === 3)).join('');
   $('f2ComboAdd').innerHTML = '<span class="stLbl">Add</span>' + btn(m.fog, 'data-add="fog"', 1) + btn(m.rt, 'data-add="rt"', RAPID);
-  $('f2ComboNote').textContent = (ns === 3 ? 'Carry the Convoy and Breakthrough need 2 players. ' : '') + (m.rt ? 'Rapid is played against bots only.' : 'Pick a goal, then what to add to it.');
+  $('f2ComboNote').textContent = (ns === 3 ? 'Carry the Convoy and Breakthrough need 2 players. ' : '') + 'Pick a goal, then what to add to it.';
 }
 function closeCombo(apply) { if (!combo) return; const c = combo; combo = null; $('f2Combo').classList.remove('show'); if (apply) c.done(c.m); }
 $('f2Combo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !combo) return; if (b.dataset.goal !== undefined) { combo.m.gm = +b.dataset.goal; renderCombo(); } else if (b.dataset.add) { combo.m[b.dataset.add] = !combo.m[b.dataset.add]; renderCombo(); } });
@@ -3652,9 +3652,10 @@ function netWrap(game) {                                                        
   const run = game.rtTick; game.rtTick = function (dt) { if (!net) return run.call(this, dt); net.depth++; try { return run.call(this, dt); } finally { net.depth--; } };
 }
 function netInstall(sv, rng) {                                                       // (re)load the shared position
-  const again = !!(g && g.online), view = { zoom, camX, camY, paused: rtPaused, speed: rtSpeed };
+  const again = !!(g && g.online), view = { zoom, camX, camY, paused: rtPaused };
   const game = netGame(sv, rng); netWrap(game); bots = [null, null, null]; startGame(game);
-  if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; rtSpeed = view.speed; applyView(); refresh(); } else rtSpeed = 1;
+  if (again) { zoom = view.zoom; camX = view.camX; camY = view.camY; rtPaused = view.paused; applyView(); refresh(); }
+  rtSpeed = NET_SPEED;
 }
 const NET_PRIVATE = ['move', 'build', 'research', 'exchange', 'fortify', 'heal', 'buildStruct', 'repair', 'paradrop', 'setAuto', 'stopAuto'];
 function netApply(c, from) {
@@ -3679,12 +3680,12 @@ function netStir(from) {                                                        
 }
 function netCalm() { clearTimeout(netStir.t); const el = $('f2Stir'); if (el) el.classList.remove('on'); }
 function netRun(c) {                                                                 // carry out a stamped order (Rapid)
-  if (c[0] === 'pause') { rtPaused = !!c[1][0]; playSfx('endturn'); } else if (c[0] === 'speed') rtSpeed = RT_SPEEDS.includes(c[1][0]) ? c[1][0] : 1; else netApply(c);
+  if (c[0] === 'pause') { rtPaused = !!c[1][0]; playSfx('endturn'); net.ballot = net.vote = null; ballotShow(); } else netApply(c);
   refresh();
 }
 function netOrder(c, from) {                                                         // the Rapid host: do it now and tell everyone at which tick
   if (!Array.isArray(c) || !Array.isArray(c[1])) return;
-  if (c[0] === 'speed' ? from !== 0 : c[0] !== 'pause' && !netMay(g, c, from)) return;
+  if (c[0] !== 'pause' && !netMay(g, c, from)) return;
   netRun(c); net.s.send({ k: 'c', n: net.tick, c });
 }
 function netClock() {                                                                // 40 times a second in an online Rapid game
@@ -3717,10 +3718,56 @@ function netRecv(d, from) {
   } else if (d.k === 'need') {                                                        // someone drifted: send the whole position
     if (g.rt ? net.host : d.of === net.side) { const sv = g.serialize(), rng = g.rng.s; net.s.send({ k: 'state', sv, rng, tick: net.tick }); if (g.rt) netInstall(sv, rng); }
   } else if (d.k === 'state') { if (!g.rt || (from === 0 && !net.host)) { netInstall(d.sv, d.rng); net.tick = d.tick; net.inbox = []; } }
-  else if (d.k === 'cmd') { if (net.host && g.rt) netOrder(d.c, from); }
+  else if (d.k === 'cmd') { if (net.host && g.rt && d.c && d.c[0] !== 'pause') netOrder(d.c, from); }      // pausing goes by agreement only
+  else if (d.k === 'vote') { if (net.host && g.rt) ballotCount(from, !!d.want, !!d.yes); }
+  else if (d.k === 'ballot') { if (!net.host && from === 0) ballotSet(d.b, d.no, d.late); }
   else if ((d.k === 'c' || d.k === 't') && !net.host && from === 0) net.inbox.push(d);
 }
 const netNames = () => net.s.names.filter((_, i) => i !== net.side).join(' and ');
+// ---- online Rapid: stopping and starting the clock is put to everyone. The player who opened the game counts the votes.
+const NET_SPEED = 1, BALLOT_SECS = 25;
+const voters = () => net.s.names.map((_, i) => i).filter(i => !g.alive || g.alive[i]);
+function ballotSend(yes) {                                                           // yes: ask for, or agree to, the other state; no: refuse or take back
+  if (!net || !g || !g.online || !g.rt || g.winner >= 0 || !voters().includes(net.side)) return;
+  if (net.host) ballotCount(net.side, !rtPaused, yes); else net.s.send({ k: 'vote', want: !rtPaused, yes });
+}
+function ballotCount(from, want, yes) {
+  if (!g || g.winner >= 0 || want === rtPaused || !voters().includes(from)) return;    // out of date: the clock is already that way
+  if (!yes) { if (net.vote) ballotOut(null, net.vote.yes.includes(from) ? undefined : from); return; }      // taking your own request back needs no announcement
+  if (!net.vote) { net.vote = { want, yes: [] }; const v = net.vote; setTimeout(() => { if (net && net.vote === v) ballotOut(null, undefined, true); }, BALLOT_SECS * 1000); }
+  if (!net.vote.yes.includes(from)) net.vote.yes.push(from);
+  if (voters().every(i => net.vote.yes.includes(i))) netOrder(['pause', [want]], 0); else ballotOut({ want, yes: net.vote.yes.slice() });
+}
+function ballotOut(b, no, late) { if (!b) net.vote = null; net.s.send({ k: 'ballot', b, no, late }); ballotSet(b, no, late); }
+function ballotSet(b, no, late) {
+  const fresh = b && !net.ballot && !b.yes.includes(net.side), mineWas = net.ballot && net.ballot.yes.includes(net.side);
+  net.ballot = b || null; if (fresh) playSfx('yourturn');
+  ballotShow(b ? '' : late && mineWas ? 'No answer: nothing changed' : no !== undefined && no !== net.side ? net.s.names[no] + (rtPaused ? ' is not ready yet' : ' wants to keep playing') : '');
+  refresh();
+}
+function ballotLabel() {
+  const b = net.ballot;
+  if (b) return b.yes.includes(net.side) ? '&#8987; Waiting &middot; Space cancels' : '&#10003; Agree to ' + (b.want ? 'pause' : g.time ? 'resume' : 'start') + ' &middot; Space';
+  return rtPaused ? (g.time ? '&#9654; Ask to resume &middot; Space' : '&#9654; Ready &middot; Space') : '&#10074;&#10074; Ask to pause &middot; Space';
+}
+function ballotShow(notice) {                                                        // the question (or a short answer) over the map
+  let el = $('f2Vote');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'f2Vote'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span></span><div><button type="button" data-v="1"></button><button type="button" data-v="0"></button></div>';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) ballotSend(b.dataset.v === '1'); });
+    $('f2Main').appendChild(el);
+  }
+  clearTimeout(ballotShow.t);
+  const b = net && net.ballot, [yes, no] = el.lastChild.children;
+  el.classList.toggle('on', !!(b || notice)); el.lastChild.style.display = b ? '' : 'none';
+  if (!b) { el.firstChild.textContent = notice || ''; if (notice) ballotShow.t = setTimeout(() => el.classList.remove('on'), 2600); return; }
+  const mine = b.yes.includes(net.side), verb = b.want ? 'pause' : g.time ? 'resume' : 'start';
+  const asked = b.yes.map(i => net.s.names[i]).join(' and '), others = voters().filter(i => !b.yes.includes(i)).map(i => net.s.names[i]).join(' and ');
+  el.firstChild.textContent = mine ? 'Waiting for ' + others + ' to agree to ' + verb : asked + (b.want ? ' wants to pause' : g.time ? ' wants to resume' : ' is ready to start');
+  yes.style.display = mine ? 'none' : ''; yes.textContent = b.want ? 'Pause' : g.time ? 'Resume' : 'Start';
+  no.textContent = mine ? 'Cancel' : b.want ? 'Keep playing' : 'Not yet';
+}
 const NET_IDLE = { turn: 180, rt: 120, warn: 30 };                                    // seconds without a tap or key before an online match is called off
 function netWaiting() {                                                              // who is expected to be doing something
   if (!net || !g || !g.online || g.winner >= 0) return null;
@@ -3731,7 +3778,7 @@ function netIdle(name, spell) {
   if (!net || !g || !g.online || g.winner >= 0) return;
   net.gone = true; g.winner = g.ns; g.aborted = true; rtPaused = true; overT = -1;
   g.endReason = 'Match aborted: ' + (name ? name + ' was' : 'you were') + ' inactive for ' + spell + '.';
-  refresh(); showOver();
+  net.ballot = net.vote = null; ballotShow(); refresh(); showOver();
 }
 function netGone(name) {
   if (!net) return;
@@ -3741,20 +3788,20 @@ function netGone(name) {
   const lost = name === null;
   g.winner = !lost && g.ns === 2 ? net.side : g.ns; rtPaused = true; overT = -1;    // a number past the last side: over, with no winner
   g.endReason = lost ? 'The connection to the server was lost.' : (name || 'Your opponent') + ' left the game.';
-  refresh(); showOver();
+  net.ballot = net.vote = null; ballotShow(); refresh(); showOver();
 }
 function leaveOnline() {
-  if (lobbyUi) { lobbyUi.close(); lobbyUi = null; }
+  if (lobbyUi) { lobbyUi.close(); lobbyUi = null; GeoDuel.ambient.stop(); }
   if (!net) return;
-  clearInterval(net.bg); net.s.leave(); net = null; netCalm();
+  clearInterval(net.bg); net.s.leave(); net = null; netCalm(); ballotShow();
   if (g && g.online) { g = null; duo = false; resetUi(); dirty = true; }
   netChrome(false);
 }
 function netChrome(on) {                                                             // what an online match hides or renames
-  $('f2Menu').textContent = on ? 'LEAVE MATCH' : 'SAVE & EXIT'; $('f2Sug').style.visibility = $('f2Eval').style.visibility = on ? 'hidden' : '';
+  $('f2Menu').textContent = on ? 'LEAVE MATCH' : 'SAVE & EXIT'; $('f2Group').style.marginBottom = on ? '16px' : '';      // clear of the server chip $('f2Sug').style.visibility = $('f2Eval').style.visibility = on ? 'hidden' : '';
 }
 function netStart(session, host) {                                                   // the lobby has paired the players
-  lobbyUi = null;
+  lobbyUi = null; GeoDuel.ambient.stop();                                              // the music is for the wait, not the match
   if (g && !g.online) { if (g.rt) snapshot(); g = null; resetUi(); dirty = true; }      // the solo game stays saved; clear it from the screen
   net = { s: session, side: session.you, host: session.you === 0, depth: 0, tick: 0, inbox: [], asked: 0, bg: 0, armed: 0 };
   net.bg = setInterval(() => {                                                       // a hidden tab gets no frames: the Rapid host must keep the clock going
@@ -3780,7 +3827,9 @@ function openLobby(host) {                                                      
   const st = host.st, m = modsOf(host.custom || st), ns = host.custom ? host.custom.ns : st.ns;
   const box = document.createElement('div'), lab = document.createElement('label'), sel = document.createElement('select'); lab.textContent = 'Your buff ';
   for (let i = -1; i < BUFFS.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i < 0 ? 'Random buff' : BUFFS[i].name; sel.appendChild(o); }
-  sel.value = host.custom ? -1 : st.buff[0]; lab.appendChild(sel); box.appendChild(lab); if (host.custom) box.style.display = 'none';
+  sel.value = host.custom ? -1 : st.buff[0]; lab.appendChild(sel); if (!host.custom) box.appendChild(lab);
+  const row = document.createElement('div'); row.className = 'cbp-row'; row.appendChild(GeoDuel.ambient.button()); box.appendChild(row); box.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+  GeoDuel.ambient.start();                                                             // still inside the click, so the browser allows it
   const role = !host.custom && (m.gm === 2 || m.gm === 3) ? (m.gm === 3 ? ['you would defend', 'you would attack'][st.role] : ['you would ambush', 'you would carry the convoy'][st.role]) : '';
   const info = [host.custom ? 'Custom map' : '', modeName(host.custom || st), host.custom || !st.world ? '' : WORLDS[st.world].name + ' map', role, ns === 3 ? '3 players' : ''].filter(Boolean).join(' · ');
   lobbyUi = Play.open({
@@ -3789,9 +3838,9 @@ function openLobby(host) {                                                      
     idle: netWaiting, onIdle: netIdle,
     create: () => ({ seats: ns, info, setup: {} }),
     extra: () => ({ buff: +sel.value }),
-    onGesture: () => { if (typeof initAudio === 'function') initAudio(); },
+    onGesture: () => { if (typeof initAudio === 'function') initAudio(); GeoDuel.ambient.start(); },
     onStart: s => netStart(s, host),
-    onBack: () => { lobbyUi = null; openStart(!!(g && g.winner < 0)); },
+    onBack: () => { lobbyUi = null; GeoDuel.ambient.stop(); openStart(!!(g && g.winner < 0)); },
   });
 }
 
